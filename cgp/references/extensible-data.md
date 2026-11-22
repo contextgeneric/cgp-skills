@@ -77,7 +77,7 @@ derives agree with it for a variant with no fields, which is `Nil` in both. An e
 or named-field variants can therefore have a structural description even though the constructor and
 extractor derives reject it.
 
-## Records: the whole-struct field view
+## Record fields
 
 `#[derive(HasFields)]` describes a struct through its `Fields` associated type. The type is a
 [`Product!`](type-level-primitives.md) containing a `Field<Symbol!("name"), Type>` entry for each
@@ -94,7 +94,7 @@ impl HasFields for Person {
 
 Write this shape as `Struct! { first_name: String, last_name: String }` wherever code names it;
 the macro expands to exactly the derived `Fields`. See
-[type-level primitives](type-level-primitives.md#shapes-struct-and-enum).
+[type-level primitives](type-level-primitives.md#struct-and-enum).
 
 The derive generates conversions between the struct and its field representation. `ToFields`
 consumes a value to produce its field product, `FromFields` rebuilds the value, and `ToFieldsRef`
@@ -105,7 +105,7 @@ Derive `HasField` as well when code needs access to individual fields by tag. `H
 supplies the per-field access used by getters, while `HasFields` describes the complete
 structure. See [functions and getters](functions-and-getters.md).
 
-## Records: building a struct field by field
+## Building records
 
 `#[derive(CgpRecord)]` and `#[derive(BuildField)]` support incremental construction checked at
 compile time. They generate a partial-record struct named `__Partial{Name}` with a `MapType` marker
@@ -143,7 +143,7 @@ requires every field remains the default. On an all-optional builder, `finalize_
 `Default` on every field's type, set or not, because a set field is still `IsOptional`;
 `finalize_optional` needs none.
 
-## Records: the extensible builder pattern
+## The extensible builder pattern
 
 `CanBuildFrom` merges a source struct’s fields into a target builder with one `build_from` call. It
 walks the source’s field product, taking each field with `TakeField` and inserting it with
@@ -177,7 +177,7 @@ The dispatcher is generic over the target struct and provider list. Change one p
 replace a subsystem, or use code-based dispatch to select among target structs. See
 [handlers](handlers.md) for `BuildAndMergeOutputs` and related routing.
 
-## Variants: constructing and deconstructing an enum
+## Constructing and deconstructing variants
 
 `#[derive(HasFields)]` represents an enum’s variants as a [`Sum!`](type-level-primitives.md) of
 `Field<Symbol!("Variant"), Type>` entries using `Either` and `Void`, written as an enum body with
@@ -231,7 +231,7 @@ values, over a second companion `__PartialRef{Name}` that the same `ExtractField
 with a confusing `E0308` (`expected 9, found 6`, the lengths of the two tags) rather than a message
 about the variant.
 
-## Variants: the extensible visitor pattern
+## The extensible visitor pattern
 
 The extensible visitor pattern routes each enum value to a provider for its current variant. New
 variants can be added without changing existing handlers, and handlers can serve several enums that

@@ -8,7 +8,7 @@ Each tier separates the implementation from the type it serves more fully, at th
 declarations or wiring. Stop at the tier that solves the problem. The examples assume
 `use cgp::prelude::*;` and `use serde::Serializer;`, and describe CGP v0.8.0.
 
-## The questions that decide the tier
+## The context and the target
 
 Identify the context and the operation's target before choosing a tier. These roles determine where
 provider choices belong and whether different applications can make independent choices.
@@ -80,7 +80,7 @@ impl<Value: AsRef<[u8]>> CanSerializeBytes for Value {
 This form reuses the implementation without wiring. It does not let a context choose another
 implementation for types already covered by the blanket impl.
 
-## Tier 2: one unique implementation per type per interface
+## Tier 2: one implementation per type
 
 Use ordinary per-type trait impls when types need different behavior but each type needs only one
 implementation. Coherence permits one impl per type for this interface:
@@ -108,7 +108,7 @@ Per-type impls let types serialize differently, but each type must supply an imp
 the forwarding method. A single type still cannot choose between two implementations of the same
 trait.
 
-## Tier 3: multiple implementations per type, globally unique wiring
+## Tier 3: one provider per wired type
 
 Use providers to share implementations while preserving an existing trait's interface. In this
 example, `Serialize` remains self-targeted and each wired value type is its context.
@@ -162,7 +162,7 @@ delegate_components! { TestApp { StorageObjectFetcherComponent: FetchLocalObject
 common CGP arrangement does not need a target parameter: each context chooses an implementation of
 an operation about itself. Tier 4 extends that choice to a separate target type.
 
-## Tier 4: unique wiring per type, per context
+## Tier 4: one provider per target type
 
 Use a parameter-targeted component when each context must choose behavior for a separate value type.
 The serialized value moves from `Self` to a `Value` parameter, and `Self` becomes the environmental
@@ -211,7 +211,7 @@ is a changed interface and explicit wiring for the value types the application u
 `UseDelegate<new ValueSerializerComponents { … }>`. That form remains for compatibility; prefer
 `open` for new wiring. See [wiring](wiring.md) for both forms.
 
-## Tier 5: explicit wiring per type, per provider
+## Tier 5: an inner provider chosen locally
 
 Use a [higher-order provider](higher-order-providers.md) when one nested operation must differ from
 the context's usual choice. Its inner provider can default to `UseContext`, which resolves through

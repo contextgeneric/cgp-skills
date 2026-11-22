@@ -18,7 +18,7 @@ supplies `HasErrorType`, `CanRaiseError`, and `CanWrapError`, but the component 
 `cgp::core::error` and the generic error providers under `cgp::extra::error`. For example, import
 `cgp::core::error::ErrorRaiserComponent` and `cgp::extra::error::RaiseFrom` when wiring `RaiseFrom`.
 
-## `HasErrorType`: the shared abstract error
+## `HasErrorType`
 
 `HasErrorType` defines the shared `Error` type used by a context’s fallible operations. It is
 declared with `#[cgp_type]` and behaves like other [abstract types](abstract-types.md): the context
@@ -73,7 +73,7 @@ standalone backends `cgp-error-anyhow`, `cgp-error-eyre`, and `cgp-error-std` pr
 providers for their respective libraries; see [error backends](error-backends.md). A context can
 also choose the type directly with `impl HasErrorType for App { type Error = String; }`.
 
-## `CanRaiseError` and `CanWrapError`: producing and enriching the error
+## `CanRaiseError` and `CanWrapError`
 
 `CanRaiseError<SourceError>` converts a concrete source error into the context’s abstract error.
 `CanWrapError<Detail>` adds detail to an existing abstract error. Both import `Error` with
@@ -139,7 +139,7 @@ impl Loader {
 `CanWrapError<String>` to add detail. These [impl-side dependencies](components.md) are satisfied by
 the context’s providers. Wiring determines the concrete error returned by `load`.
 
-## Wiring the behavior: generic error providers
+## The generic error providers
 
 Wire `ErrorRaiserComponent` and `ErrorWrapperComponent` to select how a context creates and enriches
 errors. The `cgp-error-extra` crate supplies zero-sized providers that work across error types,

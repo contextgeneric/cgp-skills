@@ -117,7 +117,7 @@ Handler providers use the ordinary provider structure. For example, built-in `Us
 implements `Computer` by forwarding computation to the value in the context’s tagged field. The
 combinators below compose and adapt these providers.
 
-## Task runners: `CanRun` and `CanSendRun`
+## Task runners
 
 Use runners for tasks that return `Result<(), Error>` rather than transforming input. `CanRun<Code>`
 is the async interface, and `CanSendRun<Code>` exposes a `Send` future for spawning:
@@ -146,7 +146,7 @@ A context can select task providers by `Code`. With `RunnerComponent` delegated 
 different providers. A runner uses `HasRuntime` for runtime access. See [recovering `Send`
 bounds](#recovering-send-bounds) for the `CanSendRun` pattern.
 
-## The runtime: `HasRuntimeType` and `HasRuntime`
+## The runtime
 
 CGP keeps runtime access abstract so code can use a production executor, a test mock, or another
 runtime selected by its context. `HasRuntimeType` defines the associated `Runtime` type, chosen

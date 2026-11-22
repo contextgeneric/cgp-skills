@@ -16,7 +16,7 @@ the command that would act on it. Run no update of the project, the tool, or thi
 user's approval. Read the project's `cgp` version from its `Cargo.lock` entry, or from the
 requirement in `Cargo.toml` when there is no lock file, and the tool's from `cargo cgp --version`.
 
-## The project's `cgp` is older than v0.8.0
+## Older than v0.8.0
 
 This skill does not support it. Older releases accept different syntax, so treat the skill's
 examples as unverified for that project. Where the code needs it, read the CGP source at the
@@ -24,7 +24,7 @@ project's version, the `cgp` crate's documentation on docs.rs for that version, 
 [CGP knowledge base](https://github.com/contextgeneric/cgp-knowledge-base), and trust the source
 where it disagrees with this skill.
 
-## The project's `cgp` is on a line a notice below drops
+## A dropped line
 
 A breaking change can end this skill's support for an older line. Each such line gets a row here,
 naming the tag of `cgp-skills` that last supported it. Tell the user to install the skill from that
@@ -44,7 +44,7 @@ tag for this project, replacing the current install, with their route's form of 
 | --- | --- |
 | none | none |
 
-## The project's `cgp` is older than the newest release described
+## Older than the newest release
 
 A newer `cgp` exists. Tell the user once in the session, at the start of your answer and naming the
 release, and not again once the user chooses to stay.
@@ -57,7 +57,7 @@ code changes, which the changes listed below describe.
 Write code for the project's version, not the newest. Use no form that a change below marks as
 added after the project's version, and use the older form it replaces.
 
-## The project's `cgp` is newer than the newest release described
+## Newer than the newest release
 
 The installed skill may be behind `main`. This case starts from the table in this file, the
 installed copy, not from `main`'s: the project has outgrown this copy, whatever `main` says. This

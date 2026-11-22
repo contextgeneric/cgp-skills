@@ -34,19 +34,19 @@ covers. The primer introduces each construct; the `references/` sub-skills suppl
 full expansion, corner cases, and worked examples. For example,
 [components](references/components.md) explains how `#[cgp_impl]` rewrites `self`, and
 [macro-grammar](references/macro-grammar.md) specifies which attribute forms parse. Use the
-[sub-skill index](#sub-skills-load-the-one-that-owns-your-task) to find the references your task
+[sub-skill index](#sub-skills) to find the references your task
 requires.
 
 CGP's procedural macros expand to ordinary Rust traits and impls. Understanding those expansions
 helps explain how the constructs work and why their errors occur. This primer includes expansions
 where they help establish that connection.
 
-## Tooling: use cargo-cgp for readable errors and expansions
+## Tooling
 
 Use `cargo-cgp` when it is available to diagnose CGP compile errors. Its `check` command replaces
 `cargo check` for diagnosis and rewrites CGP errors into a compact summary that leads with the root
 cause. Each rewritten message retains rustc's error code, adds a `[CGP-Exxx]` tag, and shows the
-dependency chain. Its [`expand`](#reading-what-a-macro-generated-cargo-cgp-expand) command displays
+dependency chain. Its [`expand`](#cargo-cgp-expand) command displays
 the generated code. Recommend `cargo-cgp` for checking CGP code, and prefer it when diagnosing a
 wiring failure.
 
@@ -91,7 +91,7 @@ flags. The
 [troubleshooting page](https://contextgeneric.dev/docs/tooling/cargo-cgp/troubleshooting#a-check-hangs-or-prints-different-output-between-runs)
 explains how to tell a compiler bug from a cargo-cgp one.
 
-### Reading what a macro generated: `cargo cgp expand`
+### `cargo cgp expand`
 
 Read the macro expansion when a diagnostic leaves the generated impls unclear. `cargo cgp expand`
 prints the expanded crate with CGP's type-level constructs restored to readable macro notation.
@@ -563,7 +563,7 @@ A consumer trait is still an ordinary trait. When you do not need multiple imple
 
 ---
 
-## Wiring: connecting a context to providers
+## Wiring
 
 Wiring records, on a context type, which provider supplies each component. The underlying mechanism
 is the `DelegateComponent` trait, a type-level table whose key is the `…Component` marker and whose
@@ -675,7 +675,7 @@ wiring them.
 
 ---
 
-## Checking: verifying wiring at compile time
+## Checking
 
 CGP wiring is **lazy**. Defining a `delegate_components!` entry does not itself check that the
 provider's transitive dependencies are satisfied. A missing dependency therefore surfaces only when
@@ -816,7 +816,7 @@ predicates, including associated-type equality, beyond the forms accepted by `#[
 Use it when a function body borrows a generic value that should not become a trait parameter.
 For example, `#[impl_generics(Name: Display)]` can support an `#[implicit] name: &Name` argument.
 
-### Getters: `#[cgp_auto_getter]`, `#[cgp_getter]`, `UseField`
+### Getters
 
 Prefer `#[implicit]` arguments for reading fields from the provider's own context. They cover
 fields shared by several providers and borrow plain `&T` arguments without cloning.
@@ -999,7 +999,7 @@ wrappers; load [error backends](references/error-backends.md) before wiring one.
 
 ---
 
-## Handlers: the computation family
+## Handlers
 
 CGP models computation as a family of components along the axes of synchronous versus async,
 infallible versus fallible, and input-taking versus input-free:
@@ -1117,7 +1117,7 @@ writing code.
 
 ---
 
-## Sub-skills: load the one that owns your task
+## Sub-skills
 
 Load each sub-skill that applies before reading, writing, reviewing, or debugging code in its
 area. These references provide exact grammar, expansions, corner cases, and worked examples beyond
@@ -1145,7 +1145,7 @@ Choose the remaining references by task:
   check traits, `CanUseComponent`, and the `#[check_trait]`, `#[check_providers]`, `#[check_params]`,
   and `#[skip_check]` options for locating missing dependencies.
 - **[Error extraction](references/error-extraction.md):** Load only when `cargo-cgp` is unavailable
-  or leaves an error largely unrewritten; see [Tooling](#tooling-use-cargo-cgp-for-readable-errors-and-expansions)
+  or leaves an error largely unrewritten; see [Tooling](#tooling)
   first. Covers summarizing raw errors, distinguishing hidden from surfaced causes, confirming a
   cause through a signature line, and delegating error reading to a sub-agent.
 - **[Functions and getters](references/functions-and-getters.md):** Load for field access and

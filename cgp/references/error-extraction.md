@@ -46,7 +46,7 @@ made a blanket impl inapplicable. Add `check_components!` for the failing compon
 site and rerun the build to expose that bound. Do not search the original error for a cause it does
 not contain.
 
-## The cheap first move: grep for the suspected line
+## Grep for the suspected line
 
 Search a captured log first when you have a specific hypothesis. A suspected missing field,
 duplicate key, or `UseContext` cycle can often be confirmed with a few matching lines. This avoids

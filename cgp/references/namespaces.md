@@ -249,7 +249,7 @@ The redirected delegate must implement the requested provider trait for the cont
 type parameters append those parameters to the path before looking it up, which makes the
 destination depend on the generic arguments and enables per-type dispatch.
 
-## Default resolution: the `DefaultNamespace` family
+## Default resolution
 
 The default-resolution traits select a `Delegate` from a key and a consulting table.
 `DefaultNamespace<Components>` uses the implementing type as its key. `DefaultImpls1<T, Components>`
@@ -314,7 +314,7 @@ A loop can also import a namespace table. For example,
 and `u64`. An optional `where` clause, as in `for <T, Provider> in Table where T: Clone { … }`, adds
 bounds to every generated impl and narrows which types the loop wires.
 
-## Defining a preset once, reusing it across contexts
+## Reusable presets
 
 Design a preset by binding shared choices and leaving configurable destinations unbound. A library
 can publish that namespace, and applications can join it or inherit from it while supplying the

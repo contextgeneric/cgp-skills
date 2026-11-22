@@ -15,7 +15,7 @@ written in terms of `Self::Name` can work with `String`, `&'static str`, or a cu
 abstraction remains an ordinary Rust associated type: generic functions require
 `Context: HasNameType` and use `Context::Name`. CGP adds macros for declaring and wiring the trait.
 
-## Direct implementation: it's just a trait
+## Direct implementation
 
 Implement an abstract-type trait directly to choose a concrete type for a context. In this example,
 the ordinary Rust impl sets `Person::Name` to `String`:
@@ -117,7 +117,7 @@ Prefer a descriptive trait such as `HasNameType` for routine use. It exposes `Se
 own provider while using `HasType` underneath. To name the adapter explicitly, use `WithType<T>`, an
 alias in the [WithProvider family](wiring.md).
 
-## Choosing the concrete type from a table with `UseDelegatedType`
+## Choosing types with `UseDelegatedType`
 
 Use `UseDelegatedType<Components>` when a group of related types must be selected together. It looks up each concrete type in an inner `DelegateComponent` table. Wired directly as
 `TypeProviderComponent: UseDelegatedType<Table>`, the key is the `Tag` of `HasType<Tag>`; wired to a

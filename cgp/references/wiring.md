@@ -6,7 +6,7 @@ type-level table connects them. `delegate_components!` defines that table, and g
 impls resolve calls through it at compile time. This reference describes CGP v0.8.0 and assumes
 `use cgp::prelude::*;`.
 
-## The table: `DelegateComponent`
+## `DelegateComponent`
 
 `DelegateComponent<Key>` maps a key type to a delegate type on `Self`:
 
@@ -32,7 +32,7 @@ such as `app.greet()` forward to that provider.
 [higher-order provider](higher-order-providers.md) can read such a dispatch table without each key
 naming a component.
 
-## `delegate_components!`: populating the table
+## `delegate_components!`
 
 Use `delegate_components!` to generate wiring impls from `Key: Provider` entries. This table selects
 `RectangleArea` for `Rectangle`'s area component:
@@ -123,7 +123,7 @@ component name, keeps rustc's own message. A provider that does not fit its entr
 naming the right one, such as `UseFields` in place of `UseField` on a getter with several methods,
 or `open` in place of a `UseDelegate` whose component lacks `#[derive_delegate]`.
 
-## Explicit delegation: what wiring effectively does
+## Explicit delegation
 
 A direct consumer impl can perform the same forwarding as a wiring entry. The following
 implementation calls `RectangleArea`'s provider-trait method and passes `self` as its context:
@@ -158,7 +158,7 @@ impl CanGreet for Person {
 `Person`: the wiring's blanket impl would supply a second consumer impl and conflict with the direct
 one.
 
-## `UseContext`: routing a provider trait back to the consumer trait
+## `UseContext`
 
 `UseContext` adapts a context's existing consumer-trait implementation into a provider. It is a
 zero-sized marker used at the type level:
@@ -192,7 +192,7 @@ of the component. Resolution would require the consumer trait to obtain the prov
 require the same consumer trait again. The cycle produces an overflow or unsatisfied-bound error. An
 inner `UseContext` call must resolve through an independently available implementation.
 
-## Other providers you will see in tables: `WithProvider` and `UseDefault`
+## `WithProvider` and `UseDefault`
 
 `WithProvider` adapts a lower-level provider to a named component, while `UseDefault` selects a
 component's default method bodies. Both are zero-sized providers that can appear in ordinary wiring
@@ -300,7 +300,7 @@ Use full namespace paths when the context joins a namespace that registers the c
 `#[prefix(...)]`. Opening that same component at its bare name conflicts with its namespace route.
 See [namespaces](namespaces.md) for shared tables, prefixed paths, and the `namespace` statement.
 
-### Legacy: `UseDelegate` nested tables
+### The legacy form
 
 Legacy `UseDelegate` wiring stores the per-type entries in a separate table. The nested `new` form
 declares that table inside the provider argument:

@@ -20,7 +20,7 @@ the nested forms that remain visible.
 Assume `use cgp::prelude::*;` throughout, with the types this reference names imported from
 `cgp::core::field::types` and `HasField` from `cgp::core::field::traits`.
 
-## Type-level lists: `Product!`, `Cons`, `Nil`
+## Type-level lists
 
 `Product!` represents a list as nested pairs ending in `Nil`. Each `Cons<Head, Tail>` holds an
 element and the rest of the list, allowing generic code to process an anonymous product type one
@@ -44,11 +44,11 @@ let row: Row = product![1, "hi".to_string(), true];
 
 Product lists let generic providers process struct fields without naming the concrete struct.
 `HasFields` exposes a struct's fields as a product, usually containing
-[`Field`](#field-a-named-value) entries that pair names with values. A recursive provider handles
+[`Field`](#field) entries that pair names with values. A recursive provider handles
 `Nil` as its base case and `Cons<Head, Tail>` as its step. See [extensible data](extensible-data.md)
 for reading and rebuilding records this way.
 
-## Type-level sums: `Sum!`, `Either`, `Void`
+## Type-level sums
 
 `Sum!` holds a value from one branch, while `Product!` holds a value for every element. It nests
 `Either<Head, Tail>` enums and terminates in the uninhabited `Void` type:
@@ -79,7 +79,7 @@ otherwise).
 `Product!` representation while retaining the distinction between choosing one variant and holding
 all fields.
 
-## Type-level strings: `Symbol!`, `Symbol`, `Chars`
+## Type-level strings
 
 `Symbol!("name")` turns a field name into a type suitable for a `HasField<Tag>` key. Equal string
 literals produce the same type, and different strings produce different types, so trait resolution
@@ -125,9 +125,9 @@ where
 ```
 
 Formatting and recovery traits turn the symbol back into runtime text. See
-[`StaticFormat`](#staticformat-recovering-strings-and-paths) below.
+[`StaticFormat`](#staticformat) below.
 
-## `Index<N>`: type-level numbers
+## `Index<N>`
 
 `Index<N>` identifies a tuple field by position. It serves the same role as `Symbol!("name")` for
 named fields: `Index<0>`, `Index<1>`, and `Index<2>` are distinct tag types corresponding to `.0`,
@@ -142,7 +142,7 @@ pub struct Index<const I: usize>;
 compile time, such as `Index<5>` on a derived three-field struct. Its `Display` impl prints the
 number, so `Index::<2>.to_string()` returns `"2"`.
 
-## `Field`: a named value
+## `Field`
 
 `Field<Tag, Value>` pairs a value with its type-level name. A bare `Product![String, u8]` records
 types and order; `Field<Symbol!("name"), String>` also identifies the string as the `name` field.
@@ -174,7 +174,7 @@ pub struct Person { pub name: String, pub age: u8 }
 // ];
 ```
 
-## Shapes: `Struct!` and `Enum!`
+## `Struct!` and `Enum!`
 
 `Struct!` and `Enum!` write a `HasFields` shape as the body of a declaration. Each expands to exactly
 the `Fields` that `#[derive(HasFields)]` gives the same body, because it runs the derive's encoder:
@@ -213,7 +213,7 @@ Follow these rules when reading or writing a shape:
 - **`#[use_type]`:** an alias inside the body is not rewritten. Write `<Self as HasErrorType>::Error`
   there instead of the bare `Error`.
 
-## `Path!` and `PathCons`: type-level routes
+## `Path!` and `PathCons`
 
 `Path!` identifies a lookup destination through a sequence of type-level segments.
 [Namespaces](namespaces.md) and redirected [wiring](wiring.md) use these paths to address providers
@@ -244,7 +244,7 @@ table and path, so the same address can resolve differently in different context
 accept the same `@` syntax without an explicit `Path!` call. See [namespaces](namespaces.md) for the
 lookup mechanism.
 
-## `Life<'a>`: a lifetime as a type
+## `Life<'a>`
 
 `Life<'a>` represents a lifetime where CGP's wiring machinery requires a type. `IsProviderFor`
 records a component's generic parameters in a type argument, which cannot contain a bare lifetime.
@@ -267,7 +267,7 @@ tuple, `(Life<'a>, str)`, is then unsized too, and both `IsProviderFor` and a ta
 impl accept it, so the component is checked as `ReferenceGetterComponent: (Life<'a>, str)` and
 called through the wiring like any other.
 
-## `MRef<'a, T>`: owned-or-borrowed
+## `MRef<'a, T>`
 
 `MRef<'a, T>` lets a getter return either a borrowed or owned value. It is an ordinary runtime enum,
 included here because field-access macros recognize it as a return mode:
@@ -295,7 +295,7 @@ and fails with `E0637`. See
 [functions and getters](functions-and-getters.md). Its lifetime constrains an ordinary borrow and
 does not use the `Life<'a>` encoding.
 
-## `StaticFormat`: recovering strings and paths
+## `StaticFormat`
 
 Use `Display` to format a symbol value, `StaticString::VALUE` to recover a constant string, and
 `StaticFormat` to format a type without a value. These traits and the path utility use different

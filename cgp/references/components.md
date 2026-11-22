@@ -120,7 +120,7 @@ These examples use readable names for clarity. The emitted code uses reserved id
 `__Context__` for the context parameter (overridable) and `__Provider__` for the provider parameter,
 chosen so they never clash with a user's own type names.
 
-## Wiring is the table lookup that ties it all together
+## Wiring
 
 Wiring selects the provider that the generated impls use for each component. In this example,
 `Person` delegates `GreeterComponent` to `GreetHello`. A call to `person.greet()` enters the
@@ -346,7 +346,7 @@ receive direct impls on each context. See [sizing a
 component](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/guides/sizing-a-component.md)
 for the procedure and trade-offs.
 
-## A consumer trait is still an ordinary trait
+## Implementing a consumer trait directly
 
 Implement a consumer trait directly when provider reuse is unnecessary. An ordinary
 `impl CanGreet for Person { ... }` supports `person.greet()` without wiring. Use the provider
