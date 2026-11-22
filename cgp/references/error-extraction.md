@@ -62,7 +62,7 @@ for a cycle, `DelegateComponent<` … `is not implemented` for absent wiring, `i
 an unconstrained generic, `__Context__` in a headline for a dependency a definition did not declare,
 or `E0107` on a trait name for the wrong half of a component in a `#[cgp_impl]` header. A
 `HasField<Symbol<…>>` line spells out the field name character by character. The
-[debugging guide’s search table](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/guides/debugging.md#grep-for-the-suspected-line-instead-of-reading-the-whole-log)
+[debugging guide’s search table](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/guides/debugging.md#grep-for-the-suspected-line)
 lists signatures for the full set of classes.
 
 An `E0425`, ``cannot find type `GreeterComponent` in this scope``, whose caret sits on the trait's
