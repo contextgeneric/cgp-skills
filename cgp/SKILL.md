@@ -5,7 +5,8 @@ description: >-
   Use it for code that imports `cgp::prelude::*` or uses CGP's macros: the
   component, provider, function, type, and getter attributes (`#[cgp_component]`,
   `#[cgp_impl]`, `#[cgp_fn]`, `#[cgp_type]`, `#[cgp_getter]`, and the other
-  `#[cgp_*]` attributes), `cgp_namespace!`, the wiring and checking macros such as
+  `#[cgp_*]` attributes), `#[handle_error]` with its `raise_error!` and `.wrap_error()`
+  magic methods, `cgp_namespace!`, the wiring and checking macros such as
   `delegate_components!` and `check_components!`, and the type-level macros such as
   `Symbol!`, `Product!`, and `Struct!`. Use it too for CGP's field traits and
   derives, its providers, handlers, and error backends; for terms such as consumer
@@ -323,6 +324,7 @@ generated code and legacy implementations, and some advanced cases still require
 | read a field from your own context | an `#[implicit]` argument | `#[cgp_auto_getter]` / any getter trait declared just to read it |
 | declare a getter (field on *another* type, or a named accessor other code requires) | `#[cgp_auto_getter]`, used sparingly | `#[cgp_getter]` (only for per-context field choice) |
 | require a trait on the context | `#[uses(Trait)]` | `where Self: Trait` |
+| raise or wrap an error in a function or provider (since `cgp` v0.9.0) | `#[handle_error]` and its magic methods | `.map_err(Self::raise_error)` with `#[uses(CanRaiseError<…>)]` |
 | require an inner provider | `#[use_provider(P: Trait)]` | `where P: Trait<Self>` |
 | name an abstract type (e.g. `Error`) | `#[use_type(Trait.Type)]` + the bare alias | `: Trait` supertrait + `Self::Type` |
 | pass several args to `#[uses]` / `#[use_type]` | one attribute, comma-separated | repeating the same attribute |
@@ -357,7 +359,7 @@ explicit imports:
 | `cgp::core::field::traits` | the field-access traits `HasField` and `HasFields`; the builder traits `HasBuilder`, `BuildField`, and `FinalizeBuild`; the extractor traits `HasExtractor`, `HasExtractorRef`, `HasExtractorMut`, `ExtractField`, `FinalizeExtract`, `FinalizeExtractResult`; `FromVariant`; the shape traits `ToFields`, `ToFieldsRef`, `FromFields`, `HasFieldsRef`; `IntoBuilder`, `TakeField`, `UpdateField`, `PartialData`; `HasFieldMut`, `FieldGetter`, `MutFieldGetter`, `MapField`, `FieldMapper`, `OptionAsRef`; `MapType`, `MapTypeRef`, `StaticString`, `AppendProduct`, `ConcatProduct`, `MapFields`, `TransformMap`, `TransformMapFields` |
 | `cgp::core::field::impls` | the getter provider `UseField`, the casts `CanUpcast`, `CanDowncast`, `CanDowncastFields`, `CanBuildFrom`, and the markers `IsPresent`, `IsNothing`, `IsVoid`, `IsOptional`, `IsRef`, `IsMut`, and `IsOwned` |
 | `cgp::core::field::types` | the list types `Cons`, `Nil`, `Either`, and `Void` behind `Product!` and `Sum!`, `Field`, `Index`, `Life`, `MRef`, and the `Chars` and `Symbol` types behind `Symbol!` |
-| `cgp::core::base::traits` | `StaticFormat`, `ConcatPath` (and `cgp::core::base::types` for `PathCons`) |
+| `cgp::core::base::traits` | `StaticFormat`, `ConcatPath` (and `cgp::core::base::types` for `PathCons`); since `cgp` v0.9.0, the kind traits `ErrorImplKind` and `DisplayImplKind` (and `cgp::core::base::types` for `IsImplemented` and `IsUnimplemented`) |
 | `cgp::core::component` | `DelegateComponent`, `IsProviderFor`, `CanUseComponent`, `RedirectLookup`, `UseContext`, `WithProvider`, `WithContext`, `UseFields`, `DefaultImpls1`, `DefaultImpls2` |
 | `cgp::core::types` | `HasType`, `TypeProvider` |
 | `cgp::core::error` / `cgp::extra::error` | the error wiring keys, and the generic error providers |
@@ -973,6 +975,14 @@ impl Loader {
 }
 ```
 
+Since `cgp` v0.9.0, `#[handle_error]` on a `#[cgp_fn]` or `#[cgp_impl]` shortens a provider such as
+`LoadOrFail`: it imports `Error`, and its *magic methods* `raise_error!("fmt", …)`,
+`.raise_error()`, `.wrap_error("fmt", …)`, and `.raise_and_wrap_error::<E>("fmt", …)` become calls
+of `CanRaiseError` and `CanWrapError` with the bounds they need. A formatted message is raised as an
+`ArgumentsWithContext`, which carries the context, or a `FormattedArguments` without a receiver,
+both in the prelude. Load [error handling](references/error-handling.md) before writing a
+`#[handle_error]` function or provider.
+
 A context wires its error type and the raise/wrap behavior. The generic error providers plug in per
 source type, modern-style with `open`. They are `RaiseFrom` (convert via `From`), `ReturnError`,
 `RaiseInfallible`, `PanicOnError`, `DebugError`/`DisplayError` (format into a `String` and forward),
@@ -1158,8 +1168,9 @@ Choose the remaining references by task:
   providers. Covers inner-provider bounds, the context parameter, `#[use_provider]`, explicit
   provider calls, `UseContext` defaults, generic components, and cross-context dependencies.
 - **[Error handling](references/error-handling.md):** Load for fallible CGP code. Covers
-  `HasErrorType`, raising and wrapping errors, the generic error providers, and which imports come
-  from the prelude, `cgp::core::error`, or `cgp::extra::error`.
+  `HasErrorType`, raising and wrapping errors, `#[handle_error]` and its magic methods, the
+  formatted messages and a raiser that adds details from the context, the generic error providers,
+  and which imports come from the prelude, `cgp::core::error`, or `cgp::extra::error`.
 - **[Error backends](references/error-backends.md):** Load before wiring `cgp-error-anyhow`,
   `cgp-error-eyre`, or `cgp-error-std`. Covers each backend's four providers, routing each source
   type, when a backend is unnecessary, per-crate behavior, and the common wiring errors.

@@ -39,6 +39,15 @@ of the error chain. The `Debug` and `Display` providers format the value into a 
 only the message, which is how they accept values that are not standard errors at all, such as a
 `String` or a `#[derive(Debug)]` struct.
 
+Since `cgp` v0.9.0, the raise providers also raise and wrap the formatted messages of
+[`#[handle_error]`](error-handling.md#handle_error-and-its-magic-methods), `ArgumentsWithContext`
+and `FormattedArguments`, as an error holding the message's text, and wrap with that text. Each
+provider dispatches on the source's kind through the kind traits in `cgp::core::base::traits`:
+`ErrorImplKind` for raising and `DisplayImplKind` for wrapping. They give every standard error or
+`Display` type the kind `IsImplemented` and the message types the kind `IsUnimplemented`, and a
+public per-kind trait such as `IntoAnyhowError` converts each kind. The `Display…` providers reject
+the messages, which do not implement `Display`.
+
 ## Wiring a backend
 
 A context wires the type provider, then routes each source type with `open`. This wiring raises a
@@ -69,8 +78,18 @@ check_components! {
 With this wiring, `App::wrap_error(App::raise_error(std::io::Error::other("disk full")), "while saving")`
 prints `while saving` with `{}` and `while saving: disk full` with `{:#}`. A context whose sources
 are all standard errors can use one entry without `open`,
-`[ErrorRaiserComponent, ErrorWrapperComponent]: RaiseAnyhowError`. The same code works for eyre or
-std by swapping the three names.
+`[ErrorRaiserComponent, ErrorWrapperComponent]: RaiseAnyhowError`. Since `cgp` v0.9.0, that entry
+also serves the formatted messages of `#[handle_error]`. The same code works for eyre or std by
+swapping the three names.
+
+An opened raiser looks up every source type in the table, so since `cgp` v0.9.0 a context that opens
+it and uses `#[handle_error]` gives the two message types entries of their own. Without them, a call
+of a function that raises a message fails with `E0599`, naming the bounds its context lacks:
+
+```rust
+@ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseAnyhowError,
+@ErrorRaiserComponent.<'a> ArgumentsWithContext<'a, App>: RaiseAnyhowError,
+```
 
 A context that joins `DefaultNamespace` wires the same providers by path, because the error
 components register under `@cgp.core.error`:
@@ -95,6 +114,7 @@ table uses each crate's own provider names:
 | Source or detail | Raise with | Wrap with |
 |---|---|---|
 | A standard error, such as `std::io::Error` or `ParseIntError` | `Raise…` | — |
+| Since `cgp` v0.9.0, a message of `#[handle_error]`: `ArgumentsWithContext` or `FormattedArguments` | `Raise…` | `Raise…` |
 | `String`, `&'static str`, or another message | `Display…` | `Display…` or `Raise…` |
 | A type with only `Debug` | `Debug…` | `Debug…` |
 | A borrowed detail, such as `&'a str` | — | `Display…` or `Debug…` |
@@ -105,10 +125,11 @@ message `"bad input"` with the quotation marks. Neither `anyhow::Error`, `eyre::
 `dyn Error` is itself a standard error, so re-raising the context's own error needs `RaiseFrom`,
 which accepts it through the reflexive `From<T> for T`.
 
-The raise providers require `E: StdError + Send + Sync + 'static`, and the anyhow and eyre raise
-providers used as wrappers require `Detail: Display + Send + Sync + 'static`. The `'static` bound
-rejects a detail borrowed from a function argument; wire the wrapper to `Display…` or `Debug…`,
-which copy the detail into a string. `RaiseBoxedStdError`'s wrapper needs only `Detail: Display`.
+The raise providers require a standard error to be `StdError + Send + Sync + 'static`, and the
+anyhow and eyre raise providers used as wrappers require a `Display` detail to be
+`Display + Send + Sync + 'static`. The `'static` bound rejects a detail borrowed from a function
+argument; wire the wrapper to `Display…` or `Debug…`, which copy the detail into a string.
+`RaiseBoxedStdError`'s wrapper needs only `Detail: Display`.
 
 ## When a backend is not needed
 
@@ -148,9 +169,11 @@ Most backend errors come from a source routed to a provider whose bounds it does
 source types in a `check_components!` block and run `cargo cgp check`; each mistake below then fails
 at the check entry:
 
-- **A message through the raise provider.** `ErrorRaiserComponent: RaiseAnyhowError` checked for
-  `String` fails with `E0277`, "the trait bound `String: Error` is not satisfied". Route `String` to
-  `DisplayAnyhowError`.
+- **A plain message through the raise provider.** `ErrorRaiserComponent: RaiseAnyhowError` checked
+  for `String` fails with `E0277`, "the trait bound `String: Error` is not satisfied". Since `cgp`
+  v0.9.0, `cargo cgp check` reports it as `[CGP-E001]`, "the trait bound `String: ErrorImplKind` is
+  not satisfied", with root cause `[CGP-E117]`: `String` lacks a kind, since it is not a standard
+  error and nothing declares it `IsUnimplemented`. Route `String` to `DisplayAnyhowError`.
 - **A raiser without its error type.** Wiring `RaiseAnyhowError` with no `ErrorTypeProviderComponent`
   entry fails with `[CGP-E001]`, whose root cause `[CGP-E113]` names the missing
   `ErrorTypeProviderComponent`. Add `UseAnyhowError`.

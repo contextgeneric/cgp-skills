@@ -251,6 +251,7 @@ table lists their accepted forms, effects, and hosts:
 | `#[derive_delegate(Wrapper<Param>)]` | Generates a parameter-keyed dispatcher impl | `cgp_component` |
 | `#[prefix(@Path in Namespace)]` | Registers a component path through `RedirectLookup` | `cgp_component` |
 | `#[default_impl(Key in NamespacePath)]` | Registers a provider as a namespace default | `cgp_impl` |
+| `#[handle_error]` or `#[handle_error(Type, …)]`, since `cgp` v0.9.0 | Imports `Error` and rewrites the body's magic methods into error-trait calls | `cgp_fn`, `cgp_impl` |
 
 `#[implicit]` is a bare marker on an argument with a type and plain identifier, such as
 `#[implicit] width: f64`. It rejects `#[implicit(x)]` and `#[implicit = "x"]`. The host removes the
@@ -271,6 +272,12 @@ and use separate attributes for different providers. A comma-separated list of p
 pairs fails with `expected +`. The attribute turns a bound such as `AreaCalculator` into
 `AreaCalculator<Self>` and adds it to the impl's `where` clause. It does not rewrite the body:
 call `Provider::method(self)` explicitly.
+
+Since `cgp` v0.9.0, `#[handle_error]` takes an optional comma-separated list of source error types,
+each adding a `CanRaiseError<Type>` bound, and may appear once per item. The trait macros reject it
+with a message on the attribute, since a trait definition lacks a body to rewrite. Its magic methods
+are expressions in the body, whose forms and the calls the host rejects are in [error
+handling](error-handling.md#handle_error-and-its-magic-methods).
 
 `#[derive_delegate]` supports a single dispatch key or a tuple, such as `Wrapper<(A, B)>`. Repeat
 the attribute to generate several dispatchers. This is legacy syntax; prefer `open` for new wiring

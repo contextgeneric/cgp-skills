@@ -111,4 +111,9 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
-- none
+- **`cgp` v0.9.0:** `#[handle_error]` and its magic methods raise and wrap errors in `#[cgp_fn]`
+  and `#[cgp_impl]`, through the formatted messages `ArgumentsWithContext` and
+  `FormattedArguments`, both in the prelude. The backends' standard-error providers and
+  `DisplayError` serve the messages through the kind traits `ErrorImplKind` and `DisplayImplKind`.
+  On v0.8.0, use `.map_err(Self::raise_error)` with `#[uses(CanRaiseError<…>)]`. See
+  [error handling](error-handling.md#handle_error-and-its-magic-methods).
