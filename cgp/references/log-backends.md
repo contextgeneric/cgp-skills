@@ -118,8 +118,8 @@ text, and a `Display` value or a type behind `LogPrimitive::Any` its `Display` t
 and `slog` leave the key out. The context's common fields come first in every record logged with a
 receiver.
 
-A field whose value is a `String` needs `cgp`'s `alloc` feature, which the backends leave off, so
-the project turns it on, as [logging](logging.md#field-values) describes.
+Each backend turns on `cgp`'s `alloc` feature, so a project that wires one logs `String` and `Box`
+values without turning the feature on itself, as [logging](logging.md#field-values) describes.
 
 ## Related documentation
 

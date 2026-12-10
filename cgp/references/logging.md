@@ -190,7 +190,8 @@ backend can always record a value as text. `cgp-log` implements it for the numbe
 `str`, `fmt::Arguments`, `dyn Error`, and references and `Wrapping` of those.
 
 `String` and `Box<T>` values need `cgp`'s `alloc` feature, which is off by default so that a
-`no_std` build needs no allocator. A field whose value is a `String` fails with
+`no_std` build needs no allocator. The [logging backends](log-backends.md) turn it on, so a project
+that wires one logs them as they are. Without a backend, a field whose value is a `String` fails with
 ``the trait `LogValue` is not implemented for `String` `` until the project turns the feature on,
 as `cgp = { version = "0.9", features = ["alloc"] }`, or the field borrows the value as a `&str`.
 
