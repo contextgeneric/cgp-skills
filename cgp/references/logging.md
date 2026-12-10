@@ -39,9 +39,9 @@ pub trait CanFilterLog<Level> {
 The components share these conventions:
 
 - **Levels are types.** The five unit structs `LevelTrace`, `LevelDebug`, `LevelInfo`, `LevelWarn`,
-  and `LevelError` let wiring choose a provider per level. `AnyLogLevel`, an enum of the same five
-  ordered by severity with `Trace` lowest, the reverse of `log`'s and `tracing`'s order, serves a
-  level chosen at runtime, and each level type converts into it with `From`.
+  and `LevelError` let wiring choose a provider per level. `AnyLogLevel`, an enum of the same five,
+  serves a level chosen at runtime, and each level type converts into it with `From`. Its order puts
+  `Trace` lowest, the reverse of `log`'s and `tracing`'s order.
 - **The filter comes first.** A call asks `log_enabled` with its static site and its field keys,
   and builds its fields and message only on `true`. The two components' doc comments state the law
   between them: after a `false`, `log` at that level and site records nothing.
@@ -49,9 +49,9 @@ The components share these conventions:
   holds a reference to the context, and a call without one passes a `LogEvent`. A `LogEvent` holds
   the call's `&'static LogSite`, its unformatted `fmt::Arguments` message, and its `LogFields`, whose
   keys and values have one length by construction.
-- **A per-level key names the level alone.** `LogFilter` takes the level after the context, and
-  `Logger` the level and then the detail, so `@LoggerComponent.LevelInfo` covers every detail type,
-  and `@[LogFilterComponent, LoggerComponent].LevelInfo` wires both components at one level.
+- **A per-level key names the level alone.** `@LoggerComponent.LevelInfo` covers every detail type,
+  since `Logger` takes the level and then the detail, and
+  `@[LogFilterComponent, LoggerComponent].LevelInfo` wires both components at one level.
 
 `HasCommonLogFields` gives the fields a context adds to every call made with a receiver, such as a
 request ID. Its `COMMON_LOG_KEYS` constant names the keys, which a filter reads from the type alone,
@@ -191,9 +191,10 @@ backend can always record a value as text. `cgp-log` implements it for the numbe
 
 `String` and `Box<T>` values need `cgp`'s `alloc` feature, which is off by default so that a
 `no_std` build needs no allocator. The [logging backends](log-backends.md) turn it on, so a project
-that wires one logs them as they are. Without a backend, a field whose value is a `String` fails with
-``the trait `LogValue` is not implemented for `String` `` until the project turns the feature on,
-as `cgp = { version = "0.9", features = ["alloc"] }`, or the field borrows the value as a `&str`.
+that wires one can log such values directly. Without a backend, a field whose value is a `String`
+fails with ``the trait `LogValue` is not implemented for `String` `` until the project turns the
+feature on, as `cgp = { version = "0.9", features = ["alloc"] }`, or the field borrows the value as
+a `&str`.
 
 Wrap a value of another type to record it:
 
