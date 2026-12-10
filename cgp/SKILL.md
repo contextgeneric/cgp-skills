@@ -6,10 +6,11 @@ description: >-
   component, provider, function, type, and getter attributes (`#[cgp_component]`,
   `#[cgp_impl]`, `#[cgp_fn]`, `#[cgp_type]`, `#[cgp_getter]`, and the other
   `#[cgp_*]` attributes), `#[handle_error]` with its `raise_error!` and `.wrap_error()`
-  magic methods, `cgp_namespace!`, the wiring and checking macros such as
-  `delegate_components!` and `check_components!`, and the type-level macros such as
-  `Symbol!`, `Product!`, and `Struct!`. Use it too for CGP's field traits and
-  derives, its providers, handlers, and error backends; for terms such as consumer
+  magic methods, `#[handle_log]` with its `log_info!` magic macros, `cgp_namespace!`,
+  the wiring and checking macros such as `delegate_components!` and
+  `check_components!`, and the type-level macros such as `Symbol!`, `Product!`, and
+  `Struct!`. Use it too for CGP's field traits and derives, its providers, handlers,
+  error backends, and logging backends; for terms such as consumer
   trait, provider, wiring, or impl-side dependency; for a Rust error that mentions
   `IsProviderFor` or `DelegateComponent`; and when someone wants modular,
   dependency-injected traits with several implementations, even without naming CGP.
@@ -325,6 +326,7 @@ generated code and legacy implementations, and some advanced cases still require
 | declare a getter (field on *another* type, or a named accessor other code requires) | `#[cgp_auto_getter]`, used sparingly | `#[cgp_getter]` (only for per-context field choice) |
 | require a trait on the context | `#[uses(Trait)]` | `where Self: Trait` |
 | raise or wrap an error in a function or provider (since `cgp` v0.9.0) | `#[handle_error]` and its magic methods | `.map_err(Self::raise_error)` with `#[uses(CanRaiseError<…>)]` |
+| log from a function or provider (since `cgp` v0.9.0) | `#[handle_log]` and its magic macros, such as `log_info!` | `log_enabled` and `log` calls written by hand |
 | require an inner provider | `#[use_provider(P: Trait)]` | `where P: Trait<Self>` |
 | name an abstract type (e.g. `Error`) | `#[use_type(Trait.Type)]` + the bare alias | `: Trait` supertrait + `Self::Type` |
 | pass several args to `#[uses]` / `#[use_type]` | one attribute, comma-separated | repeating the same attribute |
@@ -363,6 +365,7 @@ explicit imports:
 | `cgp::core::component` | `DelegateComponent`, `IsProviderFor`, `CanUseComponent`, `RedirectLookup`, `UseContext`, `WithProvider`, `WithContext`, `UseFields`, `DefaultImpls1`, `DefaultImpls2` |
 | `cgp::core::types` | `HasType`, `TypeProvider` |
 | `cgp::core::error` / `cgp::extra::error` | the error wiring keys, and the generic error providers |
+| `cgp::core::log` | since `cgp` v0.9.0, the logging wiring keys `LoggerComponent`, `LogFilterComponent`, and `CommonLogFieldsGetterComponent`, their provider traits, the level types `LevelTrace` to `LevelError`, the providers `IgnoreLog`, `EnableLog`, and `NoCommonLogFields`, `LogSite`, `LogFields`, and the value types `LogValue`, `LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and `LogOption` |
 | `cgp::extra::handler` | the whole handler family: the consumer traits (`CanCompute`, `CanTryCompute`, `CanHandle`, `CanProduce`, and their `Ref` and async forms), the provider traits (`Computer`, `TryComputer`, `AsyncComputer`, `Handler`, `Producer`, and their `Ref` forms) with every marker, the promotion bundles `PromoteComputer`, `PromoteTryComputer`, `PromoteAsyncComputer`, `PromoteHandler`, and `PromoteProducer`, and the providers `Promote`, `PromoteAsync`, `PromoteRef`, `TryPromote`, `ReturnInput`, `ComposeHandlers`, `PipeHandlers`, and `UseInputDelegate` |
 | `cgp::extra::dispatch` | every dispatch combinator, the value matchers `MatchWithValueHandlers` and `MatchFirstWithValueHandlers` with their `Ref` and `Mut` forms included |
 | `cgp::extra::monad::traits` | `MonadicBind`, `ContainsValue`, `LiftValue`, `MonadicTrans` |
@@ -1009,6 +1012,31 @@ wrappers; load [error backends](references/error-backends.md) before wiring one.
 
 ---
 
+## Logging
+
+Since `cgp` v0.9.0, a context logs through `CanLog<Level, Detail>` and `CanFilterLog<Level>`, which
+it wires per level type, `LevelTrace` to `LevelError`, or `AnyLogLevel` for a level chosen at
+runtime. `#[handle_log]` on a `#[cgp_fn]` or `#[cgp_impl]` lets the body log through *magic macros*,
+`log_trace!` to `log_error!` and `log_any_level!`, each of which it rewrites into a filter check and
+a `log` call, adding the bounds those calls need:
+
+```rust
+#[cgp_fn]
+#[handle_log]
+pub fn serve(&self, #[implicit] name: &str, port: u16) {
+    log_info!(target: "app::server", port = port, %name; "listening on {port}");
+}
+```
+
+A call's fields and message run only when the context's filter for its level answers `true`, so
+wiring a level's filter to `IgnoreLog` removes that level's calls at compile time. A context wires
+both components for every level it logs at, and `CommonLogFieldsGetterComponent` for the fields it
+adds to every call. The `tracing`, `log`, and `slog` backends are separate crates in the
+`cgp-crates` repository. Load [logging](references/logging.md) before writing a function that logs,
+and [logging backends](references/log-backends.md) before wiring a backend.
+
+---
+
 ## Handlers
 
 CGP models computation as a family of components along the axes of synchronous versus async,
@@ -1171,6 +1199,13 @@ Choose the remaining references by task:
   `HasErrorType`, raising and wrapping errors, `#[handle_error]` and its magic methods, the
   formatted messages and a raiser that adds details from the context, the generic error providers,
   and which imports come from the prelude, `cgp::core::error`, or `cgp::extra::error`.
+- **[Logging](references/logging.md):** Load for code that logs, since `cgp` v0.9.0. Covers
+  `CanLog` and `CanFilterLog`, the level types, `#[handle_log]` and its magic macros, wiring a
+  context per level with `IgnoreLog`, `EnableLog`, and `NoCommonLogFields`, `HasCommonLogFields`,
+  and the field values.
+- **[Logging backends](references/log-backends.md):** Load before wiring `cgp-log-tracing`,
+  `cgp-log-log`, or `cgp-log-slog`. Covers each backend's provider and filter, wiring and removing a
+  level, `RECHECK`, and how values are recorded.
 - **[Error backends](references/error-backends.md):** Load before wiring `cgp-error-anyhow`,
   `cgp-error-eyre`, or `cgp-error-std`. Covers each backend's four providers, routing each source
   type, when a backend is unnecessary, per-crate behavior, and the common wiring errors.

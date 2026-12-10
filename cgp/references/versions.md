@@ -111,6 +111,10 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** `CanLog` and `CanFilterLog` log through a context's wiring per level, and
+  `#[handle_log]`'s magic macros, `log_trace!` to `log_error!` and `log_any_level!`, write their
+  calls in `#[cgp_fn]` and `#[cgp_impl]`. The `tracing`, `log`, and `slog` backends are separate
+  crates. On v0.8.0, CGP lacks logging components. See [logging](logging.md).
 - **`cgp` v0.9.0:** `#[handle_error]` and its magic methods raise and wrap errors in `#[cgp_fn]`
   and `#[cgp_impl]`, through the formatted messages `ArgumentsWithContext` and
   `FormattedArguments`, both in the prelude. The backends' standard-error providers and

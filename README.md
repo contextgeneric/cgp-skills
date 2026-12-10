@@ -114,7 +114,8 @@ errors. From there it sends the agent to the reference that owns the task at han
   [abstract types](cgp/references/abstract-types.md), and
   [higher-order providers](cgp/references/higher-order-providers.md).
 - **Supporting constructs:** [error handling](cgp/references/error-handling.md), the
-  [error backends](cgp/references/error-backends.md), [handlers](cgp/references/handlers.md),
+  [error backends](cgp/references/error-backends.md), [logging](cgp/references/logging.md), the
+  [logging backends](cgp/references/log-backends.md), [handlers](cgp/references/handlers.md),
   [extensible data](cgp/references/extensible-data.md), [namespaces](cgp/references/namespaces.md),
   and [type-level primitives](cgp/references/type-level-primitives.md).
 - **Syntax and diagnosis:** [modern idioms](cgp/references/modern-idioms.md),

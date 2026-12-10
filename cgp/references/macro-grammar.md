@@ -252,6 +252,7 @@ table lists their accepted forms, effects, and hosts:
 | `#[prefix(@Path in Namespace)]` | Registers a component path through `RedirectLookup` | `cgp_component` |
 | `#[default_impl(Key in NamespacePath)]` | Registers a provider as a namespace default | `cgp_impl` |
 | `#[handle_error]` or `#[handle_error(Type, …)]`, since `cgp` v0.9.0 | Imports `Error` and rewrites the body's magic methods into error-trait calls | `cgp_fn`, `cgp_impl` |
+| `#[handle_log]`, since `cgp` v0.9.0 | Rewrites the body's magic macros, such as `log_info!`, into logging-trait calls | `cgp_fn`, `cgp_impl` |
 
 `#[implicit]` is a bare marker on an argument with a type and plain identifier, such as
 `#[implicit] width: f64`. It rejects `#[implicit(x)]` and `#[implicit = "x"]`. The host removes the
@@ -278,6 +279,12 @@ each adding a `CanRaiseError<Type>` bound, and may appear once per item. The tra
 with a message on the attribute, since a trait definition lacks a body to rewrite. Its magic methods
 are expressions in the body, whose forms and the calls the host rejects are in [error
 handling](error-handling.md#handle_error-and-its-magic-methods).
+
+Since `cgp` v0.9.0, `#[handle_log]` is written bare and may appear once per item. The trait macros
+reject it as they reject `#[handle_error]`. It composes with `#[handle_error]` in either order, and
+rewrites the log calls first. Its magic macros take an optional `target: "…",`, the fields ended by
+a `;`, and a format string with its arguments, as [logging](logging.md#handle_log-and-its-magic-macros)
+describes with the calls the host rejects.
 
 `#[derive_delegate]` supports a single dispatch key or a tuple, such as `Wrapper<(A, B)>`. Repeat
 the attribute to generate several dispatchers. This is legacy syntax; prefer `open` for new wiring
