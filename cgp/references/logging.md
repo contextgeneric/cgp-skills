@@ -40,8 +40,8 @@ The components share these conventions:
 
 - **Levels are types.** The five unit structs `LevelTrace`, `LevelDebug`, `LevelInfo`, `LevelWarn`,
   and `LevelError` let wiring choose a provider per level. `AnyLogLevel`, an enum of the same five
-  ordered by severity, serves a level chosen at runtime, and each level type converts into it with
-  `From`.
+  ordered by severity with `Trace` lowest, the reverse of `log`'s and `tracing`'s order, serves a
+  level chosen at runtime, and each level type converts into it with `From`.
 - **The filter comes first.** A call asks `log_enabled` with its static site and its field keys,
   and builds its fields and message only on `true`. The two components' doc comments state the law
   between them: after a `false`, `log` at that level and site records nothing.
@@ -49,9 +49,9 @@ The components share these conventions:
   holds a reference to the context, and a call without one passes a `LogEvent`. A `LogEvent` holds
   the call's `&'static LogSite`, its unformatted `fmt::Arguments` message, and its `LogFields`, whose
   keys and values have one length by construction.
-- **`Logger` takes two parameters after the context.** A per-level entry for `LoggerComponent`
-  names the detail too, as `@LoggerComponent.<Detail> LevelInfo.Detail`, while an entry for
-  `LogFilterComponent` names the level alone.
+- **A per-level key names the level alone.** `LogFilter` takes the level after the context, and
+  `Logger` the level and then the detail, so `@LoggerComponent.LevelInfo` covers every detail type,
+  and `@[LogFilterComponent, LoggerComponent].LevelInfo` wires both components at one level.
 
 `HasCommonLogFields` gives the fields a context adds to every call made with a receiver, such as a
 request ID. Its `COMMON_LOG_KEYS` constant names the keys, which a filter reads from the type alone,
@@ -150,10 +150,9 @@ delegate_components! {
     App {
         open { LoggerComponent, LogFilterComponent };
 
-        @LogFilterComponent.LevelDebug: IgnoreLog,
-        @LoggerComponent.<Detail> LevelDebug.Detail: IgnoreLog,
+        @[LogFilterComponent, LoggerComponent].LevelDebug: IgnoreLog,
         @LogFilterComponent.LevelInfo: EnableLog,
-        @LoggerComponent.<Detail> LevelInfo.Detail: RecordLog,
+        @LoggerComponent.LevelInfo: RecordLog,
         CommonLogFieldsGetterComponent: NoCommonLogFields,
     }
 }
