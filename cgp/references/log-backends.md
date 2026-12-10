@@ -69,9 +69,8 @@ fn greet(&self, #[implicit] name: &str) {
 }
 ```
 
-The aggregate provider wires the backend with its default `RECHECK` and covers the whole path. A
-context that needs `RECHECK` wires the backend by its paths instead, and one that removes a level
-wires the filter per level, as the wiring for removing a level below shows:
+The aggregate provider wires the backend with its default `RECHECK` and covers the whole path, so a
+context that needs `RECHECK` wires the backend by its paths instead:
 
 ```rust
 delegate_components! {
@@ -83,6 +82,9 @@ delegate_components! {
     }
 }
 ```
+
+A context that removes a level wires by path too, but with the filter per level, as the wiring for
+removing a level below shows.
 
 A context outside the namespace wires the bare keys, the filter and both loggers in one array key:
 
