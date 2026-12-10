@@ -69,15 +69,16 @@ fn greet(&self, #[implicit] name: &str) {
 }
 ```
 
-The aggregate provider wires the backend with its default `RECHECK` and covers the whole path, so a
-context that needs `RECHECK` or removes a level wires the backend by its paths instead:
+The aggregate provider wires the backend with its default `RECHECK` and covers the whole path. A
+context that needs `RECHECK` wires the backend by its paths instead, and one that removes a level
+wires the filter per level, as the wiring for removing a level below shows:
 
 ```rust
 delegate_components! {
     App {
         namespace DefaultNamespace;
 
-        @cgp.core.log.[logger, filter]: LogToTracing,
+        @cgp.core.log.[logger, filter]: LogToTracing<true>,
         @cgp.core.log.fields: NoCommonLogFields,
     }
 }

@@ -54,8 +54,9 @@ The components share these conventions:
   serves a level chosen at runtime, and each level type converts into it with `From`. Its order puts
   `Trace` lowest, the reverse of `log`'s and `tracing`'s order.
 - **The filter comes first.** A call asks `log_enabled` with its static site and its field keys,
-  and builds its fields and message only on `true`. The two components' doc comments state the law
-  between them: after a `false`, `log` at that level and site records nothing.
+  and builds its fields and message only on `true`. The components' doc comments state the law
+  between the filter and the loggers: after a `false`, `log` or `log_with_context` at that level and
+  site records nothing.
 - **The details are open.** Both logger traits keep `Detail` generic, and the magic macros pass a
   `LogEvent`, which holds the call's `&'static LogSite`, its unformatted `fmt::Arguments` message,
   and its `LogFields`, whose keys and values have one length by construction.
