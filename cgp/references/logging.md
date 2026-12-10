@@ -93,9 +93,11 @@ Each call takes these parts, in this order:
 The fields and the message run only after the filter answers `true`, so a level whose filter is
 wired to `IgnoreLog` runs none of its calls' field expressions or format arguments. They run inside
 the function's own body, so an `.await` or a `?` among them behaves as it does elsewhere in the
-function. A call in a function with a receiver passes a `LogEventWithContext`, and one without
-passes a `LogEvent`, so a provider's method without a receiver still logs, without the context's
-common fields.
+function.
+
+The receiver decides the detail a call passes. A call in a function with a receiver passes a
+`LogEventWithContext`, and a call in one without passes a `LogEvent`, so a provider's method without
+a receiver still logs, without the context's common fields.
 
 Given the `serve` function above, the generated impl carries these bounds, in the order of the
 calls:
@@ -131,7 +133,7 @@ Keep these limits in mind when writing a `#[handle_log]` body:
 ## Wiring a context
 
 A context wires both components for every level it logs at, and `HasCommonLogFields` when its
-provider reads the common fields. `cgp-log` ships three providers for the wiring that does not need
+logger reads the common fields. `cgp-log` ships three providers for the wiring that does not need
 a logging library:
 
 - **`IgnoreLog`:** implements both `LogFilter` and `Logger`. A level whose filter is wired to it
@@ -157,9 +159,9 @@ delegate_components! {
 }
 ```
 
-A level that the context leaves unwired leaves every function that logs at it without its trait on
-that context, as with any unwired component. `AnyLogLevel` is wired like the other level types, and
-its provider filters each call at runtime, so wiring cannot remove such calls per level.
+A function that logs at a level the context leaves unwired lacks its trait on that context, as with
+any unwired component. `AnyLogLevel` is wired like the other level types, and its provider filters
+each call at runtime, so wiring cannot remove such calls per level.
 
 A provider of your own implements `Logger` for the detail it serves. A provider for
 `LogEventWithContext` can read the calling context, and the compiler rejects a wiring that routes a
@@ -185,11 +187,13 @@ impl<'a, Level: Debug> Logger<Level, LogEventWithContext<'a, Self>> {
 Every field value implements `LogValue`, whose `log_value` gives a `LogPrimitive`: the numbers,
 `bool`, strings, and errors as typed variants, `Display` and `Debug` text, `Any` for a type a backend
 may downcast, and `Absent` for a value to leave out. `LogValue` has `Display` as its supertrait, so a
-backend can always record a value as text. `cgp-log` implements it for the primitive types, `str`,
-`fmt::Arguments`, `dyn Error`, and references and `Wrapping` of those. The impls for `String` and
-`Box<T>` need `cgp`'s `alloc` feature, which is off by default, so a field whose value is a
-`String` fails with ``the trait `LogValue` is not implemented for `String` `` until the project
-enables it, as `cgp = { version = "0.9", features = ["alloc"] }`, or borrows the value as a `&str`.
+backend can always record a value as text. `cgp-log` implements it for the number types, `bool`,
+`str`, `fmt::Arguments`, `dyn Error`, and references and `Wrapping` of those.
+
+`String` and `Box<T>` values need `cgp`'s `alloc` feature, which is off by default so that a
+`no_std` build needs no allocator. A field whose value is a `String` fails with
+``the trait `LogValue` is not implemented for `String` `` until the project turns the feature on,
+as `cgp = { version = "0.9", features = ["alloc"] }`, or the field borrows the value as a `&str`.
 
 Wrap a value of another type to record it:
 

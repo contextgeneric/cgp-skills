@@ -1015,10 +1015,10 @@ wrappers; load [error backends](references/error-backends.md) before wiring one.
 ## Logging
 
 Since `cgp` v0.9.0, a context logs through `CanLog<Level, Detail>` and `CanFilterLog<Level>`, which
-it wires per level type, `LevelTrace` to `LevelError`, or `AnyLogLevel` for a level chosen at
+it wires per level type: `LevelTrace` to `LevelError`, or `AnyLogLevel` for a level chosen at
 runtime. `#[handle_log]` on a `#[cgp_fn]` or `#[cgp_impl]` lets the body log through *magic macros*,
-`log_trace!` to `log_error!` and `log_any_level!`, each of which it rewrites into a filter check and
-a `log` call, adding the bounds those calls need:
+`log_trace!` to `log_error!` and `log_any_level!`. The attribute rewrites each into a filter check
+and a `log` call, and adds the bounds those calls need:
 
 ```rust
 #[cgp_fn]

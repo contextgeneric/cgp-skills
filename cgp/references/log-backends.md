@@ -42,7 +42,7 @@ decisions there.
 ## Wiring a backend
 
 A context wires the provider for both components with one array key, and wires
-`CommonLogFieldsGetterComponent`, to `NoCommonLogFields` when it lacks common fields:
+`CommonLogFieldsGetterComponent` to `NoCommonLogFields` when it lacks common fields:
 
 ```rust
 #[derive(HasField)]
@@ -118,8 +118,8 @@ text, and a `Display` value or a type behind `LogPrimitive::Any` its `Display` t
 and `slog` leave the key out. The context's common fields come first in every record logged with a
 receiver.
 
-The backends leave `cgp`'s `alloc` feature off, so a field whose value is a `String` needs the
-project to enable it, as [logging](logging.md#field-values) describes.
+A field whose value is a `String` needs `cgp`'s `alloc` feature, which the backends leave off, so
+the project turns it on, as [logging](logging.md#field-values) describes.
 
 ## Related documentation
 
