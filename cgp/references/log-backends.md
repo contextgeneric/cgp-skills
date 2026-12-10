@@ -2,32 +2,35 @@
 
 Since `cgp` v0.9.0, three crates in the `cgp-crates` repository send a context's log calls to a
 Rust logging library: `cgp-log-tracing` to `tracing`, `cgp-log-log` to the `log` crate, and
-`cgp-log-slog` to `slog`. Each exports one provider that a context wires for both logging
-components. Load this reference when wiring a backend, choosing between them, or reading a
+`cgp-log-slog` to `slog`. Each exports one provider that a context wires as its log filter and both
+of its loggers, and an aggregate provider that wires it and the common fields at `@cgp.core.log` in
+one entry. Load this reference when wiring a backend, choosing between them, or reading a
 backend's filtering behavior. The components and the magic macros are covered in
 [logging](logging.md).
 
-The crates are separate dependencies, not part of the `cgp` crate. Import the wiring keys and
-`NoCommonLogFields` from `cgp::core::log`, and the provider from the backend crate:
+The crates are separate dependencies, not part of the `cgp` crate. Import the providers from the
+backend crate, and the wiring keys and `NoCommonLogFields`, when a form names them, from
+`cgp::core::log`:
 
 ```rust
 use cgp::core::log::{
-    CommonLogFieldsGetterComponent, LogFilterComponent, LoggerComponent, NoCommonLogFields,
+    CommonLogFieldsGetterComponent, LogFilterComponent, LoggerComponent, LoggerWithContextComponent,
+    NoCommonLogFields,
 };
 use cgp::prelude::*;
-use cgp_log_tracing::LogToTracing;
+use cgp_log_tracing::{LogToTracing, LogToTracingComponents};
 ```
 
 ## The provider each backend exports
 
-Every backend's provider implements `LogFilter` and `Logger` for both details, `LogEvent` and
-`LogEventWithContext`, at every level through a public level trait of its own:
+Every backend's provider implements `LogFilter`, and `Logger` and `LoggerWithContext` for
+`LogEvent`, at every level through a public level trait of its own:
 
-| Crate | Provider | Level trait | Filter checks | Logs to |
-|---|---|---|---|---|
-| `cgp-log-tracing` | `LogToTracing` | `AsTracingLevel` | `tracing`'s level filters and the callsite's cached interest, then the subscriber | the current dispatcher |
-| `cgp-log-log` | `LogToLog` | `AsLogLevel` | `log`'s maximum levels, then the logger's `enabled` | the global logger |
-| `cgp-log-slog` | `LogToSlog` | `AsSlogLevel` | `slog`'s compile-time maximum level | the context's `HasSlogLogger`, or `HasGlobalSlogLogger` without a receiver |
+| Crate | Provider | Aggregate provider | Level trait | Filter checks | Logs to |
+|---|---|---|---|---|---|
+| `cgp-log-tracing` | `LogToTracing` | `LogToTracingComponents` | `AsTracingLevel` | `tracing`'s level filters and the callsite's cached interest, then the subscriber | the current dispatcher |
+| `cgp-log-log` | `LogToLog` | `LogToLogComponents` | `AsLogLevel` | `log`'s maximum levels, then the logger's `enabled` | the global logger |
+| `cgp-log-slog` | `LogToSlog` | `LogToSlogComponents` | `AsSlogLevel` | `slog`'s compile-time maximum level | the context's `HasSlogLogger`, or `HasGlobalSlogLogger` without a receiver |
 
 The magic macros ask the filter before they evaluate a call's fields, so a call that the filter
 rejects runs none of its field expressions or format arguments. `LogToSlog`'s filter lacks a context
@@ -41,8 +44,9 @@ decisions there.
 
 ## Wiring a backend
 
-A context wires the provider for both components with one array key, and wires
-`CommonLogFieldsGetterComponent` to `NoCommonLogFields` when it lacks common fields:
+A context that joins `DefaultNamespace` wires a backend in one entry, through its aggregate provider
+at `@cgp.core.log`. The aggregate provider adds no common field by default, and takes a provider of
+the context's own common fields as its parameter, as in `LogToTracingComponents<RequestIdFields>`:
 
 ```rust
 #[derive(HasField)]
@@ -52,8 +56,9 @@ pub struct App {
 
 delegate_components! {
     App {
-        [LoggerComponent, LogFilterComponent]: LogToTracing,
-        CommonLogFieldsGetterComponent: NoCommonLogFields,
+        namespace DefaultNamespace;
+
+        @cgp.core.log: LogToTracingComponents,
     }
 }
 
@@ -64,41 +69,76 @@ fn greet(&self, #[implicit] name: &str) {
 }
 ```
 
-`LogToTracing` needs the common-fields entry on every context, because its callsites name the
-context's common keys; `LogToLog` and `LogToSlog` need it on a context that logs from a function
-with a receiver.
-
-`cgp-log-slog` takes its logger from the context. Wire `SlogLoggerGetterComponent` to the field that
-holds a `slog::Logger`, with `UseField` from `cgp::core::field::impls`, and, on a context whose
-functions without a receiver log, `GlobalSlogLoggerGetterComponent` to a provider of your own that
-returns a `&'static slog::Logger`:
+The aggregate provider wires the backend with its default `RECHECK` and covers the whole path, so a
+context that needs `RECHECK` or removes a level wires the backend by its paths instead:
 
 ```rust
 delegate_components! {
     App {
-        [LoggerComponent, LogFilterComponent]: LogToSlog,
-        SlogLoggerGetterComponent: UseField<Symbol!("slog_logger")>,
-        GlobalSlogLoggerGetterComponent: GlobalLogger,
+        namespace DefaultNamespace;
+
+        @cgp.core.log.[logger, filter]: LogToTracing,
+        @cgp.core.log.fields: NoCommonLogFields,
+    }
+}
+```
+
+A context outside the namespace wires the bare keys, the filter and both loggers in one array key:
+
+```rust
+delegate_components! {
+    App {
+        [LoggerComponent, LoggerWithContextComponent, LogFilterComponent]: LogToTracing,
         CommonLogFieldsGetterComponent: NoCommonLogFields,
     }
 }
 ```
 
-To remove a level at compile time, open both components and wire that level to `IgnoreLog`. A key
-that names only the level covers every detail type of `Logger`, so one entry serves both components:
+`LogToTracing` needs the common fields on every context, because its callsites name the context's
+common keys; `LogToLog` and `LogToSlog` need them on a context that logs from a function with a
+receiver.
+
+`cgp-log-slog` takes its logger from the context, through two getters at `@cgp.log.slog` that its
+aggregate provider leaves out. Wire `SlogLoggerGetterComponent` to the field that holds a
+`slog::Logger`, with `UseField` from `cgp::core::field::impls`, and, on a context whose functions
+without a receiver log, `GlobalSlogLoggerGetterComponent` to a provider of your own that returns a
+`&'static slog::Logger`:
 
 ```rust
 delegate_components! {
     App {
-        open { LoggerComponent, LogFilterComponent };
+        namespace DefaultNamespace;
 
-        @[LogFilterComponent, LoggerComponent].LevelTrace: IgnoreLog,
-        @[LogFilterComponent, LoggerComponent].[LevelDebug, LevelInfo, LevelWarn, LevelError, AnyLogLevel]:
+        @cgp.core.log: LogToSlogComponents,
+        @cgp.log.slog.SlogLoggerGetterComponent: UseField<Symbol!("slog_logger")>,
+        @cgp.log.slog.GlobalSlogLoggerGetterComponent: GlobalLogger,
+    }
+}
+```
+
+To remove a level at compile time, wire that level's filter to `IgnoreLog` and keep one logger entry
+for every level, since only the filter decides whether a call reaches the logger. In the namespace,
+forward the logger's whole path and wire the filter per level under
+`@cgp.core.log.filter.LogFilterComponent`:
+
+```rust
+delegate_components! {
+    App {
+        namespace DefaultNamespace;
+
+        @cgp.core.log.logger: LogToTracing,
+        @cgp.core.log.filter.LogFilterComponent.LevelTrace: IgnoreLog,
+        @cgp.core.log.filter.LogFilterComponent.[LevelDebug, LevelInfo, LevelWarn, LevelError, AnyLogLevel]:
             LogToTracing,
-        CommonLogFieldsGetterComponent: NoCommonLogFields,
+        @cgp.core.log.fields: NoCommonLogFields,
     }
 }
 ```
+
+Outside the namespace, `open LogFilterComponent;` dispatches the filter the same way, as
+`@LogFilterComponent.LevelTrace: IgnoreLog`, beside the array key for both loggers. These wirings
+fail with `E0119`: a bare logging key in a context that joins the namespace, and `@cgp.core.log` or
+`@cgp.core.log.filter`, the aggregate provider included, beside an entry under it.
 
 A generic detail segment before a bracket group, as in
 `@LoggerComponent.<Detail> [LevelDebug, LevelInfo].Detail`, does not parse; use the one-segment key.
@@ -107,8 +147,9 @@ A generic detail segment before a bracket group, as in
 
 Each provider takes `const RECHECK: bool = false`. By default its logger trusts the caller to have
 asked the filter, as the magic macros do. Wire `LogToTracing<true>`, `LogToLog<true>`, or
-`LogToSlog<true>` when the filter is wired to another provider, such as `EnableLog`, or when code
-calls `CanLog::log` directly; the logger then repeats its library's own checks before recording.
+`LogToSlog<true>` by path when the filter is wired to another provider, such as `EnableLog`, or when
+code calls `CanLog::log` or `CanLogWithContext::log_with_context` directly; the logger then repeats
+its library's own checks before recording.
 
 ## How values are recorded
 

@@ -365,7 +365,7 @@ explicit imports:
 | `cgp::core::component` | `DelegateComponent`, `IsProviderFor`, `CanUseComponent`, `RedirectLookup`, `UseContext`, `WithProvider`, `WithContext`, `UseFields`, `DefaultImpls1`, `DefaultImpls2` |
 | `cgp::core::types` | `HasType`, `TypeProvider` |
 | `cgp::core::error` / `cgp::extra::error` | the error wiring keys, and the generic error providers |
-| `cgp::core::log` | since `cgp` v0.9.0, the logging wiring keys `LoggerComponent`, `LogFilterComponent`, and `CommonLogFieldsGetterComponent`, their provider traits, the level types `LevelTrace` to `LevelError`, the providers `IgnoreLog`, `EnableLog`, and `NoCommonLogFields`, `LogSite`, `LogFields`, and the value types `LogValue`, `LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and `LogOption` |
+| `cgp::core::log` | since `cgp` v0.9.0, the logging wiring keys `LoggerComponent`, `LoggerWithContextComponent`, `LogFilterComponent`, and `CommonLogFieldsGetterComponent`, their provider traits, the level types `LevelTrace` to `LevelError`, the providers `IgnoreLog`, `EnableLog`, and `NoCommonLogFields`, `LogSite`, `LogFields`, and the value types `LogValue`, `LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and `LogOption` |
 | `cgp::extra::handler` | the whole handler family: the consumer traits (`CanCompute`, `CanTryCompute`, `CanHandle`, `CanProduce`, and their `Ref` and async forms), the provider traits (`Computer`, `TryComputer`, `AsyncComputer`, `Handler`, `Producer`, and their `Ref` forms) with every marker, the promotion bundles `PromoteComputer`, `PromoteTryComputer`, `PromoteAsyncComputer`, `PromoteHandler`, and `PromoteProducer`, and the providers `Promote`, `PromoteAsync`, `PromoteRef`, `TryPromote`, `ReturnInput`, `ComposeHandlers`, `PipeHandlers`, and `UseInputDelegate` |
 | `cgp::extra::dispatch` | every dispatch combinator, the value matchers `MatchWithValueHandlers` and `MatchFirstWithValueHandlers` with their `Ref` and `Mut` forms included |
 | `cgp::extra::monad::traits` | `MonadicBind`, `ContainsValue`, `LiftValue`, `MonadicTrans` |
@@ -1014,11 +1014,13 @@ wrappers; load [error backends](references/error-backends.md) before wiring one.
 
 ## Logging
 
-Since `cgp` v0.9.0, a context logs through `CanLog<Level, Detail>` and `CanFilterLog<Level>`, which
-it wires per level type: `LevelTrace` to `LevelError`, or `AnyLogLevel` for a level chosen at
-runtime. `#[handle_log]` on a `#[cgp_fn]` or `#[cgp_impl]` lets the body log through *magic macros*,
-`log_trace!` to `log_error!` and `log_any_level!`. The attribute rewrites each into a filter check
-and a `log` call, and adds the bounds those calls need:
+Since `cgp` v0.9.0, a context logs through `CanFilterLog<Level>`, which answers whether a call is
+wanted, and `CanLog<Level, Detail>` and `CanLogWithContext<Level, Detail>`, which record a call
+without and with a receiver. It wires them per level type: `LevelTrace` to `LevelError`, or
+`AnyLogLevel` for a level chosen at runtime. `#[handle_log]` on a `#[cgp_fn]` or `#[cgp_impl]` lets
+the body log through *magic macros*, `log_trace!` to `log_error!` and `log_any_level!`. The
+attribute rewrites each into a filter check and a logger call, and adds the bounds those calls
+need:
 
 ```rust
 #[cgp_fn]
@@ -1030,10 +1032,13 @@ pub fn serve(&self, #[implicit] name: &str, port: u16) {
 
 A call's fields and message run only when the context's filter for its level answers `true`, so
 wiring a level's filter to `IgnoreLog` removes that level's calls at compile time. A context wires
-both components for every level it logs at, and `CommonLogFieldsGetterComponent` when its logger
-reads the fields the context adds to every call. The `tracing`, `log`, and `slog` backends are separate crates in the
-`cgp-crates` repository. Load [logging](references/logging.md) before writing a function that logs,
-and [logging backends](references/log-backends.md) before wiring a backend.
+the filter and the logger its calls reach for every level it logs at, and `HasCommonLogFields` when
+its logger reads the fields the context adds to every call. In `DefaultNamespace` the loggers sit at
+`@cgp.core.log.logger`, the filter at `.filter`, and the common fields at `.fields`. The `tracing`,
+`log`, and `slog` backends are separate crates in the `cgp-crates` repository, each with an
+aggregate provider that a context wires as `@cgp.core.log: LogToTracingComponents`. Load
+[logging](references/logging.md) before writing a function that logs, and [logging
+backends](references/log-backends.md) before wiring a backend.
 
 ---
 
@@ -1200,12 +1205,13 @@ Choose the remaining references by task:
   formatted messages and a raiser that adds details from the context, the generic error providers,
   and which imports come from the prelude, `cgp::core::error`, or `cgp::extra::error`.
 - **[Logging](references/logging.md):** Load for code that logs, since `cgp` v0.9.0. Covers
-  `CanLog` and `CanFilterLog`, the level types, `#[handle_log]` and its magic macros, wiring a
-  context per level with `IgnoreLog`, `EnableLog`, and `NoCommonLogFields`, `HasCommonLogFields`,
-  and the field values.
+  `CanLog`, `CanLogWithContext`, and `CanFilterLog`, their paths in `DefaultNamespace`, the level
+  types, `#[handle_log]` and its magic macros, wiring a context per level with `IgnoreLog`,
+  `EnableLog`, and `NoCommonLogFields`, `HasCommonLogFields`, and the field values.
 - **[Logging backends](references/log-backends.md):** Load before wiring `cgp-log-tracing`,
-  `cgp-log-log`, or `cgp-log-slog`. Covers each backend's provider and filter, wiring and removing a
-  level, `RECHECK`, and how values are recorded.
+  `cgp-log-log`, or `cgp-log-slog`. Covers each backend's provider, aggregate provider, and filter,
+  wiring a backend by its aggregate provider, by path, or by key, removing a level, `RECHECK`, and
+  how values are recorded.
 - **[Error backends](references/error-backends.md):** Load before wiring `cgp-error-anyhow`,
   `cgp-error-eyre`, or `cgp-error-std`. Covers each backend's four providers, routing each source
   type, when a backend is unnecessary, per-crate behavior, and the common wiring errors.

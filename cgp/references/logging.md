@@ -1,36 +1,47 @@
 # Logging
 
-Since `cgp` v0.9.0, a context logs through two components, `CanLog` and `CanFilterLog`, which it
-wires per level, so generic code logs without naming a logging library. `#[handle_log]` lets a
-`#[cgp_fn]` function or a `#[cgp_impl]` provider write each log call as one *magic macro*, such as
-`log_info!`, which it rewrites into a filter check and a `log` call with the bounds they need.
-`cgp` v0.8.0 has neither the components nor the attribute.
+Since `cgp` v0.9.0, a context logs through three components, which it wires per level, so generic
+code logs without naming a logging library: `CanFilterLog` answers whether a call is wanted, and
+`CanLog` and `CanLogWithContext` record it, for a call without and with a receiver. `#[handle_log]`
+lets a `#[cgp_fn]` function or a `#[cgp_impl]` provider write each log call as one *magic macro*,
+such as `log_info!`, which it rewrites into a filter check and a logger call with the bounds they
+need. `cgp` v0.8.0 has neither the components nor the attribute.
 
 Load this reference before writing a function or provider that logs, or wiring a context's logging.
 The backends that record through `tracing`, `log`, or `slog` are separate crates, covered in
 [logging backends](log-backends.md).
 
 Import the names outside the prelude from `cgp::core::log`. The prelude holds `CanLog`,
-`CanFilterLog`, `HasCommonLogFields`, `AnyLogLevel`, `LogEvent`, and `LogEventWithContext`.
-`cgp::core::log` holds the rest: the wiring keys `LoggerComponent`, `LogFilterComponent`, and
-`CommonLogFieldsGetterComponent`, the provider traits `Logger`, `LogFilter`, and
-`CommonLogFieldsGetter`, the level types `LevelTrace` to `LevelError`, the providers `IgnoreLog`,
-`EnableLog`, and `NoCommonLogFields`, `LogSite` and `LogFields`, and the value types `LogValue`,
-`LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and `LogOption`.
+`CanLogWithContext`, `CanFilterLog`, `HasCommonLogFields`, `AnyLogLevel`, and `LogEvent`.
+`cgp::core::log` holds the rest: the wiring keys `LoggerComponent`, `LoggerWithContextComponent`,
+`LogFilterComponent`, and `CommonLogFieldsGetterComponent`, the provider traits `Logger`,
+`LoggerWithContext`, `LogFilter`, and `CommonLogFieldsGetter`, the level types `LevelTrace` to
+`LevelError`, the providers `IgnoreLog`, `EnableLog`, and `NoCommonLogFields`, `LogSite` and
+`LogFields`, and the value types `LogValue`, `LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and
+`LogOption`.
 
 ## The logging components
 
-`CanLog<Level, Detail>` records a call's detail at a level, and `CanFilterLog<Level>` answers
-whether a call at that level is wanted before the call builds its detail. Both methods lack a
-receiver, so a function without `self` logs too:
+`CanLog<Level, Detail>` and `CanLogWithContext<Level, Detail>` record a call's detail at a level,
+and `CanFilterLog<Level>` answers whether a call at that level is wanted before the call builds its
+detail. `log` and `log_enabled` lack a receiver, so a function without `self` logs too, and
+`log_with_context` takes the calling context as `self`:
 
 ```rust
 #[cgp_component(Logger)]
+#[prefix(@cgp.core.log.logger in DefaultNamespace)]
 pub trait CanLog<Level, Detail> {
     fn log(level: Level, detail: Detail);
 }
 
+#[cgp_component(LoggerWithContext)]
+#[prefix(@cgp.core.log.logger in DefaultNamespace)]
+pub trait CanLogWithContext<Level, Detail> {
+    fn log_with_context(&self, level: Level, detail: Detail);
+}
+
 #[cgp_component(LogFilter)]
+#[prefix(@cgp.core.log.filter in DefaultNamespace)]
 pub trait CanFilterLog<Level> {
     fn log_enabled(level: &Level, site: &'static LogSite, keys: &[&'static str]) -> bool;
 }
@@ -45,13 +56,16 @@ The components share these conventions:
 - **The filter comes first.** A call asks `log_enabled` with its static site and its field keys,
   and builds its fields and message only on `true`. The two components' doc comments state the law
   between them: after a `false`, `log` at that level and site records nothing.
-- **The details are open.** A call with a receiver passes a `LogEventWithContext<'_, Self>`, which
-  holds a reference to the context, and a call without one passes a `LogEvent`. A `LogEvent` holds
-  the call's `&'static LogSite`, its unformatted `fmt::Arguments` message, and its `LogFields`, whose
-  keys and values have one length by construction.
+- **The details are open.** Both logger traits keep `Detail` generic, and the magic macros pass a
+  `LogEvent`, which holds the call's `&'static LogSite`, its unformatted `fmt::Arguments` message,
+  and its `LogFields`, whose keys and values have one length by construction.
+- **Each component has a path.** In `DefaultNamespace`, both loggers sit at `@cgp.core.log.logger`,
+  the filter at `@cgp.core.log.filter`, and `HasCommonLogFields` at `@cgp.core.log.fields`, so a
+  context that joins the namespace wires them by path.
 - **A per-level key names the level alone.** `@LoggerComponent.LevelInfo` covers every detail type,
-  since `Logger` takes the level and then the detail, and
-  `@[LogFilterComponent, LoggerComponent].LevelInfo` wires both components at one level.
+  since each logger takes the level and then the detail, and
+  `@[LogFilterComponent, LoggerComponent, LoggerWithContextComponent].LevelInfo` wires all three
+  components at one level.
 
 `HasCommonLogFields` gives the fields a context adds to every call made with a receiver, such as a
 request ID. Its `COMMON_LOG_KEYS` constant names the keys, which a filter reads from the type alone,
@@ -62,7 +76,7 @@ context without common fields wires `NoCommonLogFields`.
 ## `#[handle_log]` and its magic macros
 
 `#[handle_log]`, written bare beneath `#[cgp_fn]` or `#[cgp_impl]`, rewrites each magic macro in the
-body into a `CanFilterLog` check and a `CanLog` call, and adds one filter bound and one logger bound
+body into a `CanFilterLog` check and a logger call, and adds one filter bound and one logger bound
 per level the body uses. A magic macro only looks like a macro call: the macro does not exist, and
 the attribute replaces the call before the compiler sees it. These are the forms:
 
@@ -95,18 +109,19 @@ wired to `IgnoreLog` runs none of its calls' field expressions or format argumen
 the function's own body, so an `.await` or a `?` among them behaves as it does elsewhere in the
 function.
 
-The receiver decides the detail a call passes. A call in a function with a receiver passes a
-`LogEventWithContext`, and a call in one without passes a `LogEvent`, so a provider's method without
-a receiver still logs, without the context's common fields.
+The receiver decides the logger a call reaches. A call in a function with a receiver calls
+`CanLogWithContext::log_with_context` on the borrowed context, and a call in one without calls
+`CanLog::log`, both with the same `LogEvent`, so a provider's method without a receiver still logs,
+without the context's common fields.
 
 Given the `serve` function above, the generated impl carries these bounds, in the order of the
 calls:
 
 ```rust
 Self: CanFilterLog<LevelDebug>
-    + for<'__log> CanLog<LevelDebug, LogEventWithContext<'__log, Self>>
+    + for<'__log> CanLogWithContext<LevelDebug, LogEvent<'__log>>
     + CanFilterLog<LevelInfo>
-    + for<'__log> CanLog<LevelInfo, LogEventWithContext<'__log, Self>>,
+    + for<'__log> CanLogWithContext<LevelInfo, LogEvent<'__log>>,
 ```
 
 `#[handle_log]` composes with [`#[handle_error]`](error-handling.md#handle_error-and-its-magic-methods)
@@ -132,51 +147,73 @@ Keep these limits in mind when writing a `#[handle_log]` body:
 
 ## Wiring a context
 
-A context wires both components for every level it logs at, and `HasCommonLogFields` when its
-logger reads the common fields. `cgp-log` ships three providers for the wiring that does not need
-a logging library:
+A context wires the filter and the logger its calls reach for every level it logs at, and
+`HasCommonLogFields` when its logger reads the common fields. `cgp-log` ships three providers for
+the wiring that does not need a logging library:
 
-- **`IgnoreLog`:** implements both `LogFilter` and `Logger`. A level whose filter is wired to it
-  skips its calls entirely, which removes the level at compile time for that context.
+- **`IgnoreLog`:** implements `LogFilter`, `Logger`, and `LoggerWithContext`. A level whose filter
+  is wired to it skips its calls entirely, which removes the level at compile time for that context.
 - **`EnableLog`:** implements `LogFilter` alone and answers `true`. Wire it beside a logger that
   decides for itself, such as a provider of your own or a backend's `RECHECK` form, because a
   backend's default logger trusts its filter and skips its library's own checks.
 - **`NoCommonLogFields`:** gives an empty set of common fields.
 
-Wire one provider for every level with an array key, or open both components and wire each level:
+Only the filter decides whether a call reaches the logger, so a context wires the logger once for
+every level and the filter per level where levels differ. A context that joins `DefaultNamespace`
+wires them by path, the filter under `@cgp.core.log.filter.LogFilterComponent`, whose last segment
+names the level:
 
 ```rust
 delegate_components! {
     App {
-        open { LoggerComponent, LogFilterComponent };
+        namespace DefaultNamespace;
 
-        @[LogFilterComponent, LoggerComponent].LevelDebug: IgnoreLog,
+        @cgp.core.log.logger: RecordLog,
+        @cgp.core.log.filter.LogFilterComponent.LevelDebug: IgnoreLog,
+        @cgp.core.log.filter.LogFilterComponent.LevelInfo: EnableLog,
+        @cgp.core.log.fields: NoCommonLogFields,
+    }
+}
+```
+
+A context outside the namespace wires the bare keys, with an array key for both loggers and `open`
+for the filter's levels:
+
+```rust
+delegate_components! {
+    App {
+        open LogFilterComponent;
+
+        [LoggerComponent, LoggerWithContextComponent]: RecordLog,
+        @LogFilterComponent.LevelDebug: IgnoreLog,
         @LogFilterComponent.LevelInfo: EnableLog,
-        @LoggerComponent.LevelInfo: RecordLog,
         CommonLogFieldsGetterComponent: NoCommonLogFields,
     }
 }
 ```
 
+These wirings conflict with `E0119`: a bare logging key in a context that joins the namespace, which
+the namespace already routes, and a whole path, such as `@cgp.core.log.filter`, beside an entry
+under it.
+
 A function that logs at a level the context leaves unwired lacks its trait on that context, as with
 any unwired component. `AnyLogLevel` is wired like the other level types, and its provider filters
 each call at runtime, so wiring cannot remove such calls per level.
 
-A provider of your own implements `Logger` for the detail it serves. A provider for
-`LogEventWithContext` can read the calling context, and the compiler rejects a wiring that routes a
-call without a receiver to it:
+A provider of your own implements `Logger`, `LoggerWithContext`, or both. A `LoggerWithContext`
+provider reads the calling context as `self`, and a function without a receiver on a context whose
+loggers are wired to it lacks its trait, since the provider does not implement `Logger`:
 
 ```rust
 #[cgp_impl(new RecordLog)]
 #[uses(HasLogLines)]
-impl<'a, Level: Debug> Logger<Level, LogEventWithContext<'a, Self>> {
-    fn log(level: Level, detail: LogEventWithContext<'a, Self>) {
-        let event = detail.event;
+impl<'a, Level: Debug> LoggerWithContext<Level, LogEvent<'a>> {
+    fn log_with_context(&self, level: Level, event: LogEvent<'a>) {
         let mut line = format!("{level:?} {}: {}", event.site.target, event.message);
         for (key, value) in event.fields.keys().iter().zip(event.fields.values()) {
             line.push_str(&format!(" {key}={value}"));
         }
-        detail.context.log_lines().borrow_mut().push(line);
+        self.log_lines().borrow_mut().push(line);
     }
 }
 ```
@@ -209,16 +246,16 @@ arm, which records the value through its `Display`.
 
 ## Related constructs
 
-Logging combines [components](components.md), [wiring](wiring.md), and the `open` statement's
-per-level entries. [Logging backends](log-backends.md) covers the `tracing`, `log`, and `slog`
-providers.
+Logging combines [components](components.md), [wiring](wiring.md), the `open` statement's per-level
+entries, and the [namespace](namespaces.md) paths of `DefaultNamespace`. [Logging
+backends](log-backends.md) covers the `tracing`, `log`, and `slog` providers.
 
 Consult the online knowledge base for the definitions, the full expansion, and the known issues:
 
 - [`#[handle_log]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/handle_log.md)
-- [`CanLog` and `CanFilterLog`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/components/can_log.md)
+- [`CanLog`, `CanLogWithContext`, and `CanFilterLog`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/components/can_log.md)
 - [`HasCommonLogFields`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/components/has_common_log_fields.md)
-- [`LogEvent`, `LogEventWithContext`, `LogSite`, and `LogFields`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/types/log_event.md)
+- [`LogEvent`, `LogSite`, and `LogFields`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/types/log_event.md)
 - [The log levels](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/types/log_levels.md)
 - [`LogValue`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/traits/log_value.md)
 - [Log providers](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/log_providers.md)
