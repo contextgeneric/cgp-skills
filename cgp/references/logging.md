@@ -201,8 +201,8 @@ any unwired component. `AnyLogLevel` is wired like the other level types, and it
 each call at runtime, so wiring cannot remove such calls per level.
 
 A provider of your own implements `Logger`, `LoggerWithContext`, or both. A `LoggerWithContext`
-provider reads the calling context as `self`, and a function without a receiver on a context whose
-loggers are wired to it lacks its trait, since the provider does not implement `Logger`:
+provider reads the calling context as `self`. A provider that does not also implement `Logger`
+leaves a function without a receiver lacking its trait on a context whose loggers are wired to it:
 
 ```rust
 #[cgp_impl(new RecordLog)]

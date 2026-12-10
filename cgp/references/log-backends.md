@@ -95,7 +95,7 @@ delegate_components! {
 ```
 
 `LogToTracing` needs the common fields on every context, because its callsites name the context's
-common keys; `LogToLog` and `LogToSlog` need them on a context that logs from a function with a
+common keys. `LogToLog` and `LogToSlog` need them only on a context that logs from a function with a
 receiver.
 
 `cgp-log-slog` takes its logger from the context, through two getters at `@cgp.log.slog` that its
@@ -148,7 +148,7 @@ A generic detail segment before a bracket group, as in
 Each provider takes `const RECHECK: bool = false`. By default its logger trusts the caller to have
 asked the filter, as the magic macros do. Wire `LogToTracing<true>`, `LogToLog<true>`, or
 `LogToSlog<true>` by path when the filter is wired to another provider, such as `EnableLog`, or when
-code calls `CanLog::log` or `CanLogWithContext::log_with_context` directly; the logger then repeats
+code calls `CanLog::log` or `CanLogWithContext::log_with_context` directly. The logger then repeats
 its library's own checks before recording.
 
 ## How values are recorded
