@@ -1030,8 +1030,8 @@ pub fn serve(&self, #[implicit] name: &str, port: u16) {
 
 A call's fields and message run only when the context's filter for its level answers `true`, so
 wiring a level's filter to `IgnoreLog` removes that level's calls at compile time. A context wires
-both components for every level it logs at, and `CommonLogFieldsGetterComponent` for the fields it
-adds to every call. The `tracing`, `log`, and `slog` backends are separate crates in the
+both components for every level it logs at, and `CommonLogFieldsGetterComponent` when its logger
+reads the fields the context adds to every call. The `tracing`, `log`, and `slog` backends are separate crates in the
 `cgp-crates` repository. Load [logging](references/logging.md) before writing a function that logs,
 and [logging backends](references/log-backends.md) before wiring a backend.
 

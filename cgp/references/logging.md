@@ -136,8 +136,9 @@ a logging library:
 
 - **`IgnoreLog`:** implements both `LogFilter` and `Logger`. A level whose filter is wired to it
   skips its calls entirely, which removes the level at compile time for that context.
-- **`EnableLog`:** implements `LogFilter` alone and answers `true`. Wire it only beside a logger that
-  checks its library's own filters, because a backend's logger may trust its filter.
+- **`EnableLog`:** implements `LogFilter` alone and answers `true`. Wire it beside a logger that
+  decides for itself, such as a provider of your own or a backend's `RECHECK` form, because a
+  backend's default logger trusts its filter and skips its library's own checks.
 - **`NoCommonLogFields`:** gives an empty set of common fields.
 
 Wire one provider for every level with an array key, or open both components and wire each level:
