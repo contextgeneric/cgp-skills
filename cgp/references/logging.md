@@ -161,7 +161,7 @@ does not need a logging library:
   backend's default logger trusts its filter and skips its library's own checks.
 - **`NoCommonLogFields`:** gives an empty set of common fields.
 - **`LogWithoutContext`:** implements `LoggerWithContext` alone, by calling the context's own
-  `CanLog` with the same level and detail, so a call with a receiver reaches a logger that
+  `CanLog` with the same level and detail. A call with a receiver then reaches a logger that
   implements only `Logger`, without the context's common fields.
 
 Only the filter decides whether a call reaches the logger, so a context wires the logger once for

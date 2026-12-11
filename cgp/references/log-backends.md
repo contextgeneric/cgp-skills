@@ -9,9 +9,9 @@ backend's filtering behavior. The components and the magic macros are covered in
 [logging](logging.md).
 
 The crates are separate dependencies, not part of the `cgp` crate. Import the providers from the
-backend crate, and the wiring keys and `NoCommonLogFields`, when a form names them, from `cgp`: the
-loggers' keys from `cgp::core::log`, and the filter's and the common fields' keys and
-`NoCommonLogFields` from `cgp::core::log_extra`:
+backend crate. When a form names a wiring key or `NoCommonLogFields`, import the loggers' keys from
+`cgp::core::log`, and the filter's and the common fields' keys and `NoCommonLogFields` from
+`cgp::core::log_extra`:
 
 ```rust
 use cgp::core::log::{LoggerComponent, LoggerWithContextComponent};
