@@ -365,7 +365,8 @@ explicit imports:
 | `cgp::core::component` | `DelegateComponent`, `IsProviderFor`, `CanUseComponent`, `RedirectLookup`, `UseContext`, `WithProvider`, `WithContext`, `UseFields`, `DefaultImpls1`, `DefaultImpls2` |
 | `cgp::core::types` | `HasType`, `TypeProvider` |
 | `cgp::core::error` / `cgp::extra::error` | the error wiring keys, and the generic error providers |
-| `cgp::core::log` | since `cgp` v0.9.0, the logging wiring keys `LoggerComponent`, `LoggerWithContextComponent`, `LogFilterComponent`, and `CommonLogFieldsGetterComponent`, their provider traits, the level types `LevelTrace` to `LevelError`, the providers `IgnoreLog`, `EnableLog`, and `NoCommonLogFields`, `LogSite`, `LogFields`, and the value types `LogValue`, `LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and `LogOption` |
+| `cgp::core::log` | since `cgp` v0.9.0, the loggers' wiring keys `LoggerComponent` and `LoggerWithContextComponent`, their provider traits `Logger` and `LoggerWithContext`, the level types `LevelTrace` to `LevelError`, and the providers `IgnoreLog` and `LogWithoutContext` |
+| `cgp::core::log_extra` | since `cgp` v0.9.0, the filter's and the common fields' wiring keys `LogFilterComponent` and `CommonLogFieldsGetterComponent`, their provider traits `LogFilter` and `CommonLogFieldsGetter`, the providers `EnableLog` and `NoCommonLogFields`, `LogSite`, `LogFields`, and the value types `LogValue`, `LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and `LogOption` |
 | `cgp::extra::handler` | the whole handler family: the consumer traits (`CanCompute`, `CanTryCompute`, `CanHandle`, `CanProduce`, and their `Ref` and async forms), the provider traits (`Computer`, `TryComputer`, `AsyncComputer`, `Handler`, `Producer`, and their `Ref` forms) with every marker, the promotion bundles `PromoteComputer`, `PromoteTryComputer`, `PromoteAsyncComputer`, `PromoteHandler`, and `PromoteProducer`, and the providers `Promote`, `PromoteAsync`, `PromoteRef`, `TryPromote`, `ReturnInput`, `ComposeHandlers`, `PipeHandlers`, and `UseInputDelegate` |
 | `cgp::extra::dispatch` | every dispatch combinator, the value matchers `MatchWithValueHandlers` and `MatchFirstWithValueHandlers` with their `Ref` and `Mut` forms included |
 | `cgp::extra::monad::traits` | `MonadicBind`, `ContainsValue`, `LiftValue`, `MonadicTrans` |
@@ -1207,7 +1208,8 @@ Choose the remaining references by task:
 - **[Logging](references/logging.md):** Load for code that logs, since `cgp` v0.9.0. Covers
   `CanLog`, `CanLogWithContext`, and `CanFilterLog`, their paths in `DefaultNamespace`, the level
   types, `#[handle_log]` and its magic macros, wiring a context per level with `IgnoreLog`,
-  `EnableLog`, and `NoCommonLogFields`, `HasCommonLogFields`, and the field values.
+  `EnableLog`, and `NoCommonLogFields`, `LogWithoutContext` for a logger without a context,
+  `HasCommonLogFields`, and the field values.
 - **[Logging backends](references/log-backends.md):** Load before wiring `cgp-log-tracing`,
   `cgp-log-log`, or `cgp-log-slog`. Covers each backend's provider, aggregate provider, and filter,
   wiring a backend by its aggregate provider, by path, or by key, removing a level, `RECHECK`, and

@@ -11,14 +11,16 @@ Load this reference before writing a function or provider that logs, or wiring a
 The backends that record through `tracing`, `log`, or `slog` are separate crates, covered in
 [logging backends](log-backends.md).
 
-Import the names outside the prelude from `cgp::core::log`. The prelude holds `CanLog`,
-`CanLogWithContext`, `CanFilterLog`, `HasCommonLogFields`, `AnyLogLevel`, and `LogEvent`.
-`cgp::core::log` holds the rest: the wiring keys `LoggerComponent`, `LoggerWithContextComponent`,
-`LogFilterComponent`, and `CommonLogFieldsGetterComponent`, the provider traits `Logger`,
-`LoggerWithContext`, `LogFilter`, and `CommonLogFieldsGetter`, the level types `LevelTrace` to
-`LevelError`, the providers `IgnoreLog`, `EnableLog`, and `NoCommonLogFields`, `LogSite` and
-`LogFields`, and the value types `LogValue`, `LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and
-`LogOption`.
+Import the names outside the prelude from the two modules that hold them. The prelude holds
+`CanLog`, `CanLogWithContext`, `CanFilterLog`, `HasCommonLogFields`, `AnyLogLevel`, and `LogEvent`:
+
+- **`cgp::core::log`,** the `cgp-log` crate: the loggers' wiring keys `LoggerComponent` and
+  `LoggerWithContextComponent`, their provider traits `Logger` and `LoggerWithContext`, the level
+  types `LevelTrace` to `LevelError`, and the providers `IgnoreLog` and `LogWithoutContext`.
+- **`cgp::core::log_extra`,** the `cgp-log-extra` crate: the wiring keys `LogFilterComponent` and
+  `CommonLogFieldsGetterComponent`, their provider traits `LogFilter` and `CommonLogFieldsGetter`,
+  the providers `EnableLog` and `NoCommonLogFields`, `LogSite` and `LogFields`, and the value types
+  `LogValue`, `LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and `LogOption`.
 
 ## The logging components
 
@@ -149,8 +151,8 @@ Keep these limits in mind when writing a `#[handle_log]` body:
 ## Wiring a context
 
 A context wires the filter and the logger its calls reach for every level it logs at, and
-`HasCommonLogFields` when its logger reads the common fields. `cgp-log` ships three providers for
-the wiring that does not need a logging library:
+`HasCommonLogFields` when its logger reads the common fields. Four providers serve the wiring that
+does not need a logging library:
 
 - **`IgnoreLog`:** implements `LogFilter`, `Logger`, and `LoggerWithContext`. A level whose filter
   is wired to it skips its calls entirely, which removes the level at compile time for that context.
@@ -158,6 +160,9 @@ the wiring that does not need a logging library:
   decides for itself, such as a provider of your own or a backend's `RECHECK` form, because a
   backend's default logger trusts its filter and skips its library's own checks.
 - **`NoCommonLogFields`:** gives an empty set of common fields.
+- **`LogWithoutContext`:** implements `LoggerWithContext` alone, by calling the context's own
+  `CanLog` with the same level and detail, so a call with a receiver reaches a logger that
+  implements only `Logger`, without the context's common fields.
 
 Only the filter decides whether a call reaches the logger, so a context wires the logger once for
 every level and the filter per level where levels differ. A context that joins `DefaultNamespace`
@@ -219,13 +224,31 @@ impl<'a, Level: Debug> LoggerWithContext<Level, LogEvent<'a>> {
 }
 ```
 
+A provider that implements only `Logger`, such as a `PrintLog` of your own, serves the calls with a
+receiver through `LogWithoutContext`. In the namespace, wire `LogWithoutContext` at
+`@cgp.core.log.logger.LoggerWithContextComponent`, beside the logger at
+`@cgp.core.log.logger.LoggerComponent`. Beside a logger wired at the whole `@cgp.core.log.logger`
+path, the wiring fails with `E0119`:
+
+```rust
+delegate_components! {
+    App {
+        namespace DefaultNamespace;
+
+        @cgp.core.log.logger.LoggerComponent: PrintLog,
+        @cgp.core.log.logger.LoggerWithContextComponent: LogWithoutContext,
+        @cgp.core.log.filter: EnableLog,
+    }
+}
+```
+
 ## Field values
 
 Every field value implements `LogValue`, whose `log_value` gives a `LogPrimitive`: the numbers,
 `bool`, strings, and errors as typed variants, `Display` and `Debug` text, `Any` for a type a backend
 may downcast, and `Absent` for a value to leave out. `LogValue` has `Display` as its supertrait, so a
-backend can always record a value as text. `cgp-log` implements it for the number types, `bool`,
-`str`, `fmt::Arguments`, `dyn Error`, and references and `Wrapping` of those.
+backend can always record a value as text. `cgp-log-extra` implements it for the number types,
+`bool`, `str`, `fmt::Arguments`, `dyn Error`, and references and `Wrapping` of those.
 
 `String` and `Box<T>` values need `cgp`'s `alloc` feature, which is off by default so that a
 `no_std` build needs no allocator. The [logging backends](log-backends.md) turn it on, so a project
