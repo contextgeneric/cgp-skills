@@ -144,11 +144,11 @@ Keep these limits in mind when writing a `#[handle_log]` body:
   `E0277`, because `Pin<&mut Self>` does not implement `Borrow<Self>`. The message's arguments run
   after the context is borrowed, so in a `&mut self` method a message argument that needs
   `&mut self` fails with `E0502`; pass the value as a field instead.
-- **Rejections:** a bare `key` without `=`, an empty field list before its `;`, a missing or
-  non-literal message, a non-literal target, a `log_any_level!` without a level or a message, a magic
-  macro inside a macro call whose body does not parse as expressions, arguments on the attribute, a
-  second `#[handle_log]`, and the attribute on a trait macro are rejected with a message on the
-  offending token. Every such call in the function or block is reported at once.
+- **Rejections:** a bare `key` without `=`, a field that repeats an earlier field's key, an empty
+  field list before its `;`, a missing or non-literal message, a non-literal target, a
+  `log_any_level!` without a level or a message, a magic macro inside a macro call whose body does
+  not parse as expressions, arguments on the attribute, a second `#[handle_log]`, and the attribute
+  on a trait macro are rejected with a message on the offending token. Every such call in the function or block is reported at once.
 
 ## Wiring a context
 
