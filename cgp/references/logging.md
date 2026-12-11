@@ -141,7 +141,9 @@ Keep these limits in mind when writing a `#[handle_log]` body:
   `log::info!` or `tracing::info!`, keeps its meaning.
 - **Receivers:** the context is borrowed after the fields run, so a field cannot use a `self` that
   another field moved, which fails with `E0382`. A `self: Pin<&mut Self>` receiver fails with
-  `E0277`, because `Pin<&mut Self>` does not implement `Borrow<Self>`.
+  `E0277`, because `Pin<&mut Self>` does not implement `Borrow<Self>`. The message's arguments run
+  after the context is borrowed, so in a `&mut self` method a message argument that needs
+  `&mut self` fails with `E0502`; pass the value as a field instead.
 - **Rejections:** a bare `key` without `=`, an empty field list before its `;`, a missing or
   non-literal message, a non-literal target, a `log_any_level!` without a level or a message, a magic
   macro inside a macro call whose body does not parse as expressions, arguments on the attribute, a
