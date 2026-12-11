@@ -148,7 +148,8 @@ Keep these limits in mind when writing a `#[handle_log]` body:
   field list before its `;`, a missing or non-literal message, a non-literal target, a
   `log_any_level!` without a level or a message, a magic macro inside a macro call whose body does
   not parse as expressions, arguments on the attribute, a second `#[handle_log]`, and the attribute
-  on a trait macro are rejected with a message on the offending token. Every such call in the function or block is reported at once.
+  on a trait macro are rejected with a message on the offending token. Every such call in the
+  function or block is reported at once.
 
 ## Wiring a context
 
