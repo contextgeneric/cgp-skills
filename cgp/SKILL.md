@@ -982,7 +982,7 @@ Since `cgp` v0.9.0, `#[handle_error]` on a `#[cgp_fn]` or `#[cgp_impl]` shortens
 `LoadOrFail`: it imports `Error`, and its *magic methods* `raise_error!("fmt", …)`,
 `.raise_error()`, `.wrap_error("fmt", …)`, and `.raise_and_wrap_error::<E>("fmt", …)` become calls
 with the bounds they need. In a function with a receiver they call `CanRaiseErrorWithContext` and
-`CanWrapErrorWithContext`, which pass the context to the provider, and in one without,
+`CanWrapErrorWithContext`, which pass the context to the provider. In one without, they call
 `CanRaiseError` and `CanWrapError`. A context whose raisers ignore the context wires the two
 components with a context to `RaiseErrorWithoutContext` and `WrapErrorWithoutContext`. A formatted
 message is a `FormattedArguments`, in the prelude. Load

@@ -220,9 +220,9 @@ it for a context whose error is a `String`. A context that opens `ErrorRaiserCom
 message an entry of its own, written with a lifetime, as
 `@ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseAnyhowError`.
 
-A raiser with a context can read the context, which is how an application adds a session ID or the
-current action to every message. Write it as a higher-order provider that builds a new message and
-passes it to an inner raiser with a context, with a higher-ranked inner bound, because the new
+A raiser with a context can read the context. An application adds a session ID or the current action
+to every message this way. Write it as a higher-order provider that builds a new message and passes
+it to an inner raiser with a context, with a higher-ranked inner bound, because the new
 `format_args!` lives only for the call:
 
 ```rust

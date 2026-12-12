@@ -110,7 +110,7 @@ since `cgp` v0.9.0 also serves the formatted message of `#[handle_error]`. The s
 eyre or std by swapping the names.
 
 Since `cgp` v0.9.0, a context that wires the components one by one and uses `#[handle_error]` with a
-receiver also wires the components with a context, to `RaiseErrorWithoutContext` and
+receiver also wires the components with a context. It wires them to `RaiseErrorWithoutContext` and
 `WrapErrorWithoutContext`, or names the aggregate under those two keys and the type's key, which
 forwards them the same way. An opened raiser looks up every source type in the table, so such a
 context gives the message an entry of its own. Without it, a call of a function that raises a
