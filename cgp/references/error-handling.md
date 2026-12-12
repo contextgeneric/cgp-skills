@@ -266,7 +266,7 @@ Keep these limits in mind when writing a `#[handle_error]` body:
   `Borrow::<Self>::borrow(&self)`. A `self: Pin<&mut Self>` receiver fails with `E0277`, a `self`
   receiver that the receiver expression moves fails with `E0382`, and a `&mut self` method that
   returns a borrow of `self` from a magic method, as `self.next_entry().raise_error()` returning
-  `Result<&mut Entry, Error>`, fails with `E0502`. Call the plain trait there, as
+  `Result<&mut Entry, Error>`, fails with `E0502` on stable Rust. Call the plain trait there, as
   `.map_err(Self::raise_error)` under `#[uses(CanRaiseError<E>)]`.
 
 ## The generic error providers
