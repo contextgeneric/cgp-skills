@@ -116,9 +116,19 @@ newest first.
   macros, `log_trace!` to `log_error!` and `log_any_level!`, write their calls in `#[cgp_fn]` and
   `#[cgp_impl]`. The `tracing`, `log`, and `slog` backends are separate crates, each with an
   aggregate provider. On v0.8.0, CGP lacks logging components. See [logging](logging.md).
+- **`cgp` v0.9.0:** each error backend's `UseAnyhowError`, `UseEyreError`, or `UseBoxedStdError`
+  is an aggregate provider for every error component under `@cgp.core.error`, and the type
+  providers those names denoted are `UseAnyhowErrorType`, `UseEyreErrorType`, and
+  `UseBoxedStdErrorType`. On v0.8.0, the names are the type providers. See
+  [error backends](error-backends.md#wiring-a-backend).
+- **`cgp` v0.9.0:** `CanRaiseErrorWithContext` and `CanWrapErrorWithContext` raise and wrap for a
+  call made with a receiver, and `RaiseErrorWithoutContext` and `WrapErrorWithoutContext` forward
+  them to the plain components. On v0.8.0, only `CanRaiseError` and `CanWrapError` exist. See
+  [error handling](error-handling.md#canraiseerror-and-canwraperror).
 - **`cgp` v0.9.0:** `#[handle_error]` and its magic methods raise and wrap errors in `#[cgp_fn]`
-  and `#[cgp_impl]`, through the formatted messages `ArgumentsWithContext` and
-  `FormattedArguments`, both in the prelude. The backends' standard-error providers and
-  `DisplayError` serve the messages through the kind traits `ErrorImplKind` and `DisplayImplKind`.
-  On v0.8.0, use `.map_err(Self::raise_error)` with `#[uses(CanRaiseError<…>)]`. See
+  and `#[cgp_impl]`, through the components with a context in a function with a receiver, and a
+  formatted message is a `FormattedArguments`, in the prelude. The backends' standard-error
+  providers and `DisplayError` serve the message through the kind traits `ErrorImplKind` and
+  `DisplayImplKind`. On v0.8.0, use `.map_err(Self::raise_error)` with
+  `#[uses(CanRaiseError<…>)]`. See
   [error handling](error-handling.md#handle_error-and-its-magic-methods).

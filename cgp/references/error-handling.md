@@ -107,8 +107,35 @@ the provider calls needs the attribute too.
 `Context::raise_error(source)` takes a source error by value and returns the abstract error.
 `Context::wrap_error(err, detail)` takes an existing error and returns it with added detail.
 `raise_error` does not take `self`, so a raiser sees the context only through the source error.
-Since `cgp` v0.9.0, the formatted messages of
-[`#[handle_error]`](#handle_error-and-its-magic-methods) carry it.
+
+Since `cgp` v0.9.0, `CanRaiseErrorWithContext<SourceError>` and `CanWrapErrorWithContext<Detail>`
+serve a call made with a receiver. Their methods take `&self`, so their providers can read the
+context, such as to add a session ID to every message:
+
+```rust
+#[cgp_component(ErrorRaiserWithContext)]
+#[derive_delegate(UseDelegate<SourceError>)]
+#[use_type(HasErrorType.Error)]
+pub trait CanRaiseErrorWithContext<SourceError> {
+    #[track_caller]
+    fn raise_error_with_context(&self, error: SourceError) -> Error;
+}
+
+#[cgp_component(ErrorWrapperWithContext)]
+#[derive_delegate(UseDelegate<Detail>)]
+#[use_type(HasErrorType.Error)]
+pub trait CanWrapErrorWithContext<Detail> {
+    #[track_caller]
+    fn wrap_error_with_context(&self, error: Error, detail: Detail) -> Error;
+}
+```
+
+Both are in the prelude, and their keys `ErrorRaiserWithContextComponent` and
+`ErrorWrapperWithContextComponent` come from `cgp::core::error`. A context whose raisers and
+wrappers do not read the context wires them to `RaiseErrorWithoutContext` and
+`WrapErrorWithoutContext`, also from `cgp::core::error`, which forward each call to the context's
+own `CanRaiseError` and `CanWrapError`. Each error backend's aggregate provider wires both, as
+[error backends](error-backends.md#wiring-a-backend) shows.
 
 The component attributes name the provider traits `ErrorRaiser` and `ErrorWrapper`. The library
 definitions shown above use `#[derive_delegate(UseDelegate<...>)]` to support dispatch by
@@ -146,7 +173,9 @@ the context’s providers. Wiring determines the concrete error returned by `loa
 
 Since `cgp` v0.9.0: `#[handle_error]`, written beneath `#[cgp_fn]` or `#[cgp_impl]`, lets the body
 raise and wrap the context's error through *magic methods*, which the macro rewrites into calls of
-`CanRaiseError` and `CanWrapError`, adding the bound each call needs. On `cgp` v0.8.0, write the
+the error components, adding the bound each call needs. In a function with a receiver, every magic
+method calls `CanRaiseErrorWithContext` or `CanWrapErrorWithContext`, and in one without,
+`CanRaiseError` or `CanWrapError`. On `cgp` v0.8.0, write the
 same function with `#[use_type(HasErrorType.Error)]`, list each source type in
 `#[uses(CanRaiseError<…>)]`, and convert each error with `.map_err(Self::raise_error)`.
 
@@ -175,49 +204,51 @@ pub fn load_level(&self, path: &str) -> Result<u32, Error> {
 ```
 
 The attribute imports the error as the bare `Error`, unless the item already imports it, plainly,
-pinned, or under an alias such as `AppError`. Each type in its list adds a `CanRaiseError<Type>`
-bound, which is where an untyped `.raise_error()` gets its bound. A turbofish adds the bound itself.
-A message is written as `format!` takes it, and its arguments run only when the result is an error,
-inside the function's own body, so `.await` and `?` work among them. Every raise and wrap records
-the magic method's line as its `#[track_caller]` location, and a missing bound is reported on the
-magic method's name. On a `#[cgp_impl]` block the attribute covers every method.
+pinned, or under an alias such as `AppError`. Each type in its list adds a raise bound for that
+type, `CanRaiseErrorWithContext<Type>` on a method with a receiver and `CanRaiseError<Type>` on one
+without, which is where an untyped `.raise_error()` gets its bound. A turbofish adds the bound
+itself. A message is written as `format!` takes it, and its arguments run only when the result is an
+error, inside the function's own body, so `.await` and `?` work among them. Every raise and wrap
+records the magic method's line as its `#[track_caller]` location, and a missing bound is reported
+on the magic method's name. On a `#[cgp_impl]` block the attribute covers every method.
 
-A formatted message is an `ArgumentsWithContext<'a, Context>`, which holds `&'a Context` and the
-`fmt::Arguments`, in a function with a receiver, and a `FormattedArguments<'a>` in one without. Both
-are in the prelude and travel through `CanRaiseError` and `CanWrapError` like any other source, so
-the context's wiring decides how a message becomes its error. The backends' standard-error
-providers raise and wrap both as their text under their one-line wiring, as [error
-backends](error-backends.md#wiring-a-backend) shows, and `DisplayError` formats them for a context
-whose error is a `String`. A context that opens `ErrorRaiserComponent` gives each message type an
-entry of its own, written with a lifetime, as
-`@ErrorRaiserComponent.<'a> ArgumentsWithContext<'a, App>: RaiseAnyhowError`.
+A formatted message is a `FormattedArguments<'a>`, which holds the `fmt::Arguments`. It is in the
+prelude and travels through the error components like any other source, so the context's wiring
+decides how a message becomes its error. The backends' standard-error providers raise and wrap it as
+its text, as [error backends](error-backends.md#wiring-a-backend) shows, and `DisplayError` formats
+it for a context whose error is a `String`. A context that opens `ErrorRaiserComponent` gives the
+message an entry of its own, written with a lifetime, as
+`@ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseAnyhowError`.
 
-A raiser keyed on `ArgumentsWithContext` can read the context, which is how an application adds a
-session ID or the current action to every message. Write it as a higher-order provider that builds a
-new message and passes it to the backend's raiser, with a higher-ranked inner bound, because the new
+A raiser with a context can read the context, which is how an application adds a session ID or the
+current action to every message. Write it as a higher-order provider that builds a new message and
+passes it to an inner raiser with a context, with a higher-ranked inner bound, because the new
 `format_args!` lives only for the call:
 
 ```rust
 #[cgp_impl(new WithSession<Inner>)]
 #[uses(HasSession)]
 #[use_type(HasErrorType.Error)]
-impl<'a, Inner> ErrorRaiser<ArgumentsWithContext<'a, Self>>
+impl<'a, Inner> ErrorRaiserWithContext<FormattedArguments<'a>>
 where
-    Inner: for<'b> ErrorRaiser<Self, ArgumentsWithContext<'b, Self>>,
+    Inner: for<'b> ErrorRaiserWithContext<Self, FormattedArguments<'b>>,
 {
-    fn raise_error(message: ArgumentsWithContext<'a, Self>) -> Error {
-        let context = message.context;
-        Inner::raise_error(ArgumentsWithContext::new(
-            context,
-            format_args!("[session {}] {}", context.session(), message.arguments),
-        ))
+    fn raise_error_with_context(&self, message: FormattedArguments<'a>) -> Error {
+        Inner::raise_error_with_context(
+            self,
+            FormattedArguments::new(format_args!(
+                "[session {}] {}",
+                self.session(),
+                message.arguments
+            )),
+        )
     }
 }
 ```
 
-The context then opens its raiser and routes `ArgumentsWithContext` to
-`WithSession<RaiseAnyhowError>`, with an entry for every other source type it raises,
-`FormattedArguments` included.
+The context then opens `ErrorRaiserWithContextComponent` and routes `FormattedArguments` to
+`WithSession<RaiseErrorWithoutContext>`, which reaches its plain raiser, with an entry for every
+other source type it raises with a receiver.
 
 Keep these limits in mind when writing a `#[handle_error]` body:
 
@@ -231,6 +262,12 @@ Keep these limits in mind when writing a `#[handle_error]` body:
 - **Rejections:** a message on `.raise_error()`, a `_` or empty turbofish, a turbofish on
   `.wrap_error()`, a missing or non-literal message, a magic method in a macro body that does not
   parse, and the attribute on a trait macro are rejected with a message on the offending token.
+- **Receivers:** with a receiver, every magic method borrows the context as
+  `Borrow::<Self>::borrow(&self)`. A `self: Pin<&mut Self>` receiver fails with `E0277`, a `self`
+  receiver that the receiver expression moves fails with `E0382`, and a `&mut self` method that
+  returns a borrow of `self` from a magic method, as `self.next_entry().raise_error()` returning
+  `Result<&mut Entry, Error>`, fails with `E0502`. Call the plain trait there, as
+  `.map_err(Self::raise_error)` under `#[uses(CanRaiseError<E>)]`.
 
 ## The generic error providers
 
@@ -320,6 +357,6 @@ Consult the online knowledge base for the component and provider definitions:
 - [`CanRaiseError`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/components/can_raise_error.md)
 - [`#[handle_error]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/handle_error.md),
   since `cgp` v0.9.0
-- [`ArgumentsWithContext` and `FormattedArguments`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/types/arguments_with_context.md),
+- [`FormattedArguments`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/types/formatted_arguments.md),
   since `cgp` v0.9.0
 - [Error providers](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/error_providers.md)

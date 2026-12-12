@@ -364,9 +364,8 @@ explicit imports:
 | `cgp::core::base::traits` | `StaticFormat`, `ConcatPath` (and `cgp::core::base::types` for `PathCons`); since `cgp` v0.9.0, the kind traits `ErrorImplKind` and `DisplayImplKind` (and `cgp::core::base::types` for `IsImplemented` and `IsUnimplemented`) |
 | `cgp::core::component` | `DelegateComponent`, `IsProviderFor`, `CanUseComponent`, `RedirectLookup`, `UseContext`, `WithProvider`, `WithContext`, `UseFields`, `DefaultImpls1`, `DefaultImpls2` |
 | `cgp::core::types` | `HasType`, `TypeProvider` |
-| `cgp::core::error` / `cgp::extra::error` | the error wiring keys, and the generic error providers |
-| `cgp::core::log` | since `cgp` v0.9.0, the loggers' wiring keys `LoggerComponent` and `LoggerWithContextComponent`, their provider traits `Logger` and `LoggerWithContext`, the level types `LevelTrace` to `LevelError`, and the providers `IgnoreLog` and `LogWithoutContext` |
-| `cgp::core::log_extra` | since `cgp` v0.9.0, the filter's and the common fields' wiring keys `LogFilterComponent` and `CommonLogFieldsGetterComponent`, their provider traits `LogFilter` and `CommonLogFieldsGetter`, the providers `EnableLog` and `NoCommonLogFields`, `LogSite`, `LogFields`, and the value types `LogValue`, `LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and `LogOption` |
+| `cgp::core::error` / `cgp::extra::error` | the error wiring keys, and the generic error providers; since `cgp` v0.9.0, the keys `ErrorRaiserWithContextComponent` and `ErrorWrapperWithContextComponent` and the providers `RaiseErrorWithoutContext` and `WrapErrorWithoutContext` in `cgp::core::error` |
+| `cgp::core::log` | since `cgp` v0.9.0, the loggers', the filter's, and the common fields' wiring keys `LoggerComponent`, `LoggerWithContextComponent`, `LogFilterComponent`, and `CommonLogFieldsGetterComponent`, their provider traits `Logger`, `LoggerWithContext`, `LogFilter`, and `CommonLogFieldsGetter`, the level types `LevelTrace` to `LevelError`, the providers `IgnoreLog`, `LogWithoutContext`, `EnableLog`, and `NoCommonLogFields`, `LogSite`, `LogFields`, and the value types `LogValue`, `LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and `LogOption` |
 | `cgp::extra::handler` | the whole handler family: the consumer traits (`CanCompute`, `CanTryCompute`, `CanHandle`, `CanProduce`, and their `Ref` and async forms), the provider traits (`Computer`, `TryComputer`, `AsyncComputer`, `Handler`, `Producer`, and their `Ref` forms) with every marker, the promotion bundles `PromoteComputer`, `PromoteTryComputer`, `PromoteAsyncComputer`, `PromoteHandler`, and `PromoteProducer`, and the providers `Promote`, `PromoteAsync`, `PromoteRef`, `TryPromote`, `ReturnInput`, `ComposeHandlers`, `PipeHandlers`, and `UseInputDelegate` |
 | `cgp::extra::dispatch` | every dispatch combinator, the value matchers `MatchWithValueHandlers` and `MatchFirstWithValueHandlers` with their `Ref` and `Mut` forms included |
 | `cgp::extra::monad::traits` | `MonadicBind`, `ContainsValue`, `LiftValue`, `MonadicTrans` |
@@ -982,10 +981,13 @@ impl Loader {
 Since `cgp` v0.9.0, `#[handle_error]` on a `#[cgp_fn]` or `#[cgp_impl]` shortens a provider such as
 `LoadOrFail`: it imports `Error`, and its *magic methods* `raise_error!("fmt", …)`,
 `.raise_error()`, `.wrap_error("fmt", …)`, and `.raise_and_wrap_error::<E>("fmt", …)` become calls
-of `CanRaiseError` and `CanWrapError` with the bounds they need. A formatted message is raised as an
-`ArgumentsWithContext`, which carries the context, or a `FormattedArguments` without a receiver,
-both in the prelude. Load [error handling](references/error-handling.md) before writing a
-`#[handle_error]` function or provider.
+with the bounds they need. In a function with a receiver they call `CanRaiseErrorWithContext` and
+`CanWrapErrorWithContext`, which pass the context to the provider, and in one without,
+`CanRaiseError` and `CanWrapError`. A context whose raisers ignore the context wires the two
+components with a context to `RaiseErrorWithoutContext` and `WrapErrorWithoutContext`. A formatted
+message is a `FormattedArguments`, in the prelude. Load
+[error handling](references/error-handling.md) before writing a `#[handle_error]` function or
+provider.
 
 A context wires its error type and the raise/wrap behavior. The generic error providers plug in per
 source type, modern-style with `open`. They are `RaiseFrom` (convert via `From`), `ReturnError`,
@@ -1009,7 +1011,10 @@ keys (`ErrorTypeProviderComponent`, `ErrorRaiserComponent`, `ErrorWrapperCompone
 `cgp::core::error`, and the generic error providers (`RaiseFrom`, `DebugError`, …) under
 `cgp::extra::error`, so import the specific names you wire. Standalone backends (`cgp-error-anyhow`,
 `cgp-error-eyre`, `cgp-error-std`) set a concrete error type and supply matching raisers and
-wrappers; load [error backends](references/error-backends.md) before wiring one.
+wrappers. Since `cgp` v0.9.0, each backend's `UseAnyhowError`, `UseEyreError`, or
+`UseBoxedStdError` is an aggregate provider that a context in `DefaultNamespace` wires as
+`@cgp.core.error: UseAnyhowError`; load [error backends](references/error-backends.md) before wiring
+one.
 
 ---
 
@@ -1203,8 +1208,8 @@ Choose the remaining references by task:
   provider calls, `UseContext` defaults, generic components, and cross-context dependencies.
 - **[Error handling](references/error-handling.md):** Load for fallible CGP code. Covers
   `HasErrorType`, raising and wrapping errors, `#[handle_error]` and its magic methods, the
-  formatted messages and a raiser that adds details from the context, the generic error providers,
-  and which imports come from the prelude, `cgp::core::error`, or `cgp::extra::error`.
+  components with a context and a raiser that adds details from the context, the generic error
+  providers, and which imports come from the prelude, `cgp::core::error`, or `cgp::extra::error`.
 - **[Logging](references/logging.md):** Load for code that logs, since `cgp` v0.9.0. Covers
   `CanLog`, `CanLogWithContext`, and `CanFilterLog`, their paths in `DefaultNamespace`, the level
   types, `#[handle_log]` and its magic macros, wiring a context per level with `IgnoreLog`,

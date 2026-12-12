@@ -275,7 +275,8 @@ pairs fails with `expected +`. The attribute turns a bound such as `AreaCalculat
 call `Provider::method(self)` explicitly.
 
 Since `cgp` v0.9.0, `#[handle_error]` takes an optional comma-separated list of source error types,
-each adding a `CanRaiseError<Type>` bound, and may appear once per item. The trait macros reject it
+each adding a `CanRaiseErrorWithContext<Type>` bound to a method with a receiver and a
+`CanRaiseError<Type>` bound to one without, and may appear once per item. The trait macros reject it
 with a message on the attribute, since a trait definition lacks a body to rewrite. Its magic methods
 are expressions in the body, whose forms and the calls the host rejects are in [error
 handling](error-handling.md#handle_error-and-its-magic-methods).

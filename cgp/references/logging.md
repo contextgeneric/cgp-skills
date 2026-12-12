@@ -11,13 +11,14 @@ Load this reference before writing a function or provider that logs, or wiring a
 The backends that record through `tracing`, `log`, or `slog` are separate crates, covered in
 [logging backends](log-backends.md).
 
-Import the names outside the prelude from the two modules that hold them. The prelude holds
-`CanLog`, `CanLogWithContext`, `CanFilterLog`, `HasCommonLogFields`, `AnyLogLevel`, and `LogEvent`:
+Import the names outside the prelude from `cgp::core::log`. The prelude holds `CanLog`,
+`CanLogWithContext`, `CanFilterLog`, `HasCommonLogFields`, `AnyLogLevel`, and `LogEvent`, and
+`cgp::core::log` re-exports the two crates that hold the rest:
 
-- **`cgp::core::log`,** the `cgp-log` crate: the loggers' wiring keys `LoggerComponent` and
+- **The `cgp-log` crate:** the loggers' wiring keys `LoggerComponent` and
   `LoggerWithContextComponent`, their provider traits `Logger` and `LoggerWithContext`, the level
   types `LevelTrace` to `LevelError`, and the providers `IgnoreLog` and `LogWithoutContext`.
-- **`cgp::core::log_extra`,** the `cgp-log-extra` crate: the wiring keys `LogFilterComponent` and
+- **The `cgp-log-extra` crate:** the wiring keys `LogFilterComponent` and
   `CommonLogFieldsGetterComponent`, their provider traits `LogFilter` and `CommonLogFieldsGetter`,
   the providers `EnableLog` and `NoCommonLogFields`, `LogSite` and `LogFields`, and the value types
   `LogValue`, `LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and `LogOption`.
