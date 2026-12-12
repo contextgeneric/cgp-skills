@@ -133,7 +133,7 @@ pub trait CanWrapErrorWithContext<Detail> {
 Both are in the prelude, and their keys `ErrorRaiserWithContextComponent` and
 `ErrorWrapperWithContextComponent` come from `cgp::core::error`. A context whose raisers and
 wrappers do not read the context wires them to `RaiseErrorWithoutContext` and
-`WrapErrorWithoutContext`, also from `cgp::core::error`, which forward each call to the context's
+`WrapErrorWithoutContext`, also from `cgp::core::error`. These forward each call to the context's
 own `CanRaiseError` and `CanWrapError`. Each error backend's aggregate provider wires both, as
 [error backends](error-backends.md#wiring-a-backend) shows.
 
