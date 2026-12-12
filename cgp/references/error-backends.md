@@ -48,12 +48,12 @@ only the message, which is how they accept values that are not standard errors a
 
 Since `cgp` v0.9.0, the raise providers also raise and wrap the formatted message of
 [`#[handle_error]`](error-handling.md#handle_error-and-its-magic-methods), `FormattedArguments`, as
-an error holding the message's text, and wrap with that text. Each
-provider dispatches on the source's kind through the kind traits in `cgp::core::base::traits`:
-`ErrorImplKind` for raising and `DisplayImplKind` for wrapping. They give every standard error or
-`Display` type the kind `IsImplemented` and the message type the kind `IsUnimplemented`, and a
-public per-kind trait such as `IntoAnyhowError` converts each kind. The `Display…` providers reject
-the message, which does not implement `Display`.
+an error holding the message's text, and wrap with that text. Each provider dispatches on the
+source's kind through the kind traits in `cgp::core::base::traits`: `ErrorImplKind` for raising and
+`DisplayImplKind` for wrapping. They give every standard error or `Display` type the kind
+`IsImplemented` and the message type the kind `IsUnimplemented`, and a public per-kind trait such as
+`IntoAnyhowError` converts each kind. The `Display…` providers reject the message, which does not
+implement `Display`.
 
 ## Wiring a backend
 
@@ -129,12 +129,23 @@ delegate_components! {
     App {
         namespace DefaultNamespace;
 
-        @cgp.core.error.ErrorTypeProviderComponent: UseAnyhowErrorType,
+        @cgp.core.error.[
+            ErrorTypeProviderComponent,
+            ErrorRaiserWithContextComponent,
+            ErrorWrapperWithContextComponent,
+        ]: UseAnyhowError,
         @cgp.core.error.ErrorRaiserComponent.std::io::Error: RaiseAnyhowError,
         @cgp.core.error.ErrorRaiserComponent.String: DisplayAnyhowError,
+        @cgp.core.error.ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseAnyhowError,
+        @cgp.core.error.ErrorWrapperComponent: RaiseAnyhowError,
     }
 }
 ```
+
+The aggregate's entry sets the error type and forwards the calls with a receiver to the context's
+own raiser and wrapper. On `cgp` v0.8.0, which lacks the components with a context and the message,
+wire `@cgp.core.error.ErrorTypeProviderComponent: UseAnyhowError` in its place and leave out the
+message's entry.
 
 ## Routing each source type
 
