@@ -253,8 +253,9 @@ host macro.
 ## Importing a module type
 
 Since `cgp` v0.9.0, a [`#[cgp_module]`](functions-and-getters.md#cgp_module)'s public types are
-associated types of its trait, which code outside the module imports with `#[use_type]`. With the
-module `transfers` and its `Amount` from that reference, an import takes one of two forms:
+associated types of its trait, which code outside the module imports with `#[use_type]`. On v0.8.0,
+CGP has neither modules nor the `open` form. With the module `transfers` and its `Amount` from that
+reference, an import takes one of two forms:
 
 - **Plain,** `#[use_type(Transfers.Amount)]`: the type stays opaque. The item calls the module's
   functions on it and uses the bounds the module's `#[bounds]` declares, or its own, as

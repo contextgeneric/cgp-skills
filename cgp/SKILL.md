@@ -832,8 +832,10 @@ For example, `#[impl_generics(Name: Display)]` can support an `#[implicit] name:
 Since `cgp` v0.9.0, `#[cgp_module]` on an inline module gives a family of functions one trait with
 one blanket impl, and lets the concrete types they share hold the context's abstract types. The
 module's public functions become the trait's methods, its private functions a private trait's, and
-its public structs, enums, and type aliases the trait's associated types. The trait takes the
-module's name in PascalCase unless the attribute names it, as `#[cgp_module(CanTransfer)]`:
+its public structs, enums, and type aliases the trait's associated types. On v0.8.0, write a
+`#[cgp_fn]` per function instead, with each shared struct generic over the abstract types by hand.
+The trait takes the module's name in PascalCase unless the attribute names it, as
+`#[cgp_module(CanTransfer)]`:
 
 ```rust
 #[cgp_module]
