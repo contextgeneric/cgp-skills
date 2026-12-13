@@ -392,8 +392,9 @@ these rules:
   An implicit argument whose type names a method generic is rejected.
 
 `#[generics(...)]` gives both traits and both impls type parameters of their own, with inline
-bounds and an optional default, which stays on the traits. A module type that mentions one takes it
-as a parameter, and a consumer names the instantiation, as `<App as Tags<u8>>::tag(...)`:
+bounds and an optional default, which stays on the traits. Every module type of the module takes the
+context and every parameter, and a consumer names the instantiation, as
+`<App as Tags<u8>>::tag(...)`:
 
 ```rust
 #[cgp_module]
@@ -419,10 +420,12 @@ A lifetime or a const parameter in `#[generics]` is rejected.
 
 ### Module types
 
-Each struct or enum that mentions an abstract type or a `#[generics]` parameter, directly or
-through another module type, is emitted as a hidden item with one parameter per such type, as
-`__Amount<Currency, Quantity>`. Each such module type, type aliases included, also gets an alias
-with its own name over the context's projections, `Amount<Context>`:
+A module type **captures** when it mentions an abstract type, a `#[generics]` parameter, or `Self`,
+directly or through another module type, and every type of a module with `#[generics]` captures.
+Each capturing struct or enum is emitted as a hidden item over the abstract types it mentions and
+every module generic, as `__Amount<Currency, Quantity>`. Each capturing module type, type aliases
+included, also gets an alias with its own name over the context's projections, which takes the
+context and every module generic, as `Amount<Context>` or `Tag<Context, T>`:
 
 - **Derives:** the hidden item keeps the user's derives, which then bound the abstract types, so
   `#[derive(Clone, Debug)]` works for a context that is neither `Clone` nor `Debug` as long as its
@@ -432,11 +435,20 @@ with its own name over the context's projections, `Amount<Context>`:
 - **Inside the module:** write the bare name everywhere. In a signature or a body's type position, a
   public type becomes `Self::Amount` and a private one its alias over `Self`; in a struct literal or
   a pattern, the hidden name, whose parameters the compiler infers.
-- **Types without abstract types:** a `pub struct Marker;` stays as written, and its associated type
-  is the type itself, opaque to generic callers.
-- **Own type parameters:** `pub struct Tagged<T>` becomes the generic associated type
-  `type Tagged<T>;`, which a consumer names by hand as `<Self as Transfers>::Tagged<u8>`. A public
-  type with a lifetime parameter is rejected.
+- **`Self` and unused parameters:** `Self` in a module type's body is the context. The macro adds no
+  field, so hold every parameter a type does not use in `PhantomData`, as
+  `pub struct Wrapper { pub inner: T, pub context: PhantomData<(Self, U)> }`; a missing one fails
+  with `E0392` ("type parameter `U` is never used") or `E0091` ("type parameter `Context` is never
+  used"). A type over abstract types imported `in` another context names the context the same way,
+  and a unit struct in a generic module becomes `pub struct Marker(pub PhantomData<(Self, T)>);`. A
+  derive on a type holding `PhantomData<Self>` requires the context itself to implement the trait.
+- **Types without abstract types:** in a module without `#[generics]`, a `pub struct Marker;` that
+  mentions no abstract type and no `Self` stays as written, and its associated type is the type
+  itself, opaque to generic callers.
+- **Own type parameters:** `pub struct Tagged<V>` becomes the generic associated type
+  `type Tagged<V>;`, which an open import names with its arguments, as `Tags<u8>.{open Tagged<V>}`,
+  and a consumer otherwise names by hand, as `<Self as Tags<u8>>::Tagged<V>`. A public type with a
+  lifetime parameter is rejected.
 
 `#[bounds(...)]` on a public module type declares the bounds of its associated type, as
 `type Amount: Clone;`, so every consumer of a plain import may clone it. Both impls then require
