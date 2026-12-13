@@ -356,8 +356,9 @@ alias, as `Transfers.{open Amount}`. `open` is read as a keyword only before ano
 a type named `open` stays a plain import. An open import takes no `= Type`, takes a generic
 associated type's own type and const arguments, as `{open Tagged<V>}`, which a plain import rejects,
 and is rejected on `#[cgp_component]` and the macros that share its attributes, as the equality form
-is. The alias takes the context, then the trait's type arguments, then the open name's own. See
-[abstract-types](abstract-types.md) for aliases, targets, and equality examples.
+is. The alias takes the import's context, then the trait path's type arguments in order, then the
+open name's own arguments. See [abstract-types](abstract-types.md) for aliases, targets, and
+equality examples.
 
 ---
 

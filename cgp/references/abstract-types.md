@@ -296,25 +296,27 @@ patterns that name the type so they reach the alias with its argument:
 
 `{open Amount as Money}` renames the import, and with `in Bank` the alias takes `Bank` in place of
 `Self`. A module with `#[generics]` is opened through the trait's instantiation, as
-`Tags<u8>.{open Tag}`, which pins `Tag<Self, u8>`: the alias takes the context, then the trait's
-type arguments, then the open name's own, so a generic associated type opens one instance, as
-`Tags<u8>.{open Tagged<V>}`, pinned to `Tagged<Self, u8, V>`, with `V` a concrete type or a
-parameter of the consumer's own item. An open import is accepted on `#[cgp_fn]`, `#[cgp_impl]`, and
-`#[cgp_module]`, and rejected on `#[cgp_component]`, `#[cgp_getter]`, and `#[cgp_auto_getter]`,
-which have no impl to carry the pin. It is also rejected beside an equality, as
-`{open Amount = T}`, and a plain import of a generic associated type, `{Tagged<u8>}`, is rejected,
-since only an open import takes the type's own arguments. The open import fails at compile time in
-these cases, which `#[use_type]` cannot see, since the module is another item:
+`Tags<u8>.{open Tag}`, which pins `Tag<Self, u8>`: the alias takes the import's context, then the
+trait path's type arguments in order, then the open name's own arguments, so a generic associated
+type opens one instance, as `Tags<u8>.{open Tagged<V>}`, pinned to `Tagged<Self, u8, V>`, with `V` a
+concrete type or a parameter of the consumer's own item. An open import is accepted on `#[cgp_fn]`,
+`#[cgp_impl]`, and `#[cgp_module]`, and rejected on `#[cgp_component]`, `#[cgp_getter]`, and
+`#[cgp_auto_getter]`, which have no impl to carry the pin. It is also rejected beside an equality,
+as `{open Amount = T}`, and with a lifetime or a binding argument, which no module type takes, and a
+plain import of a generic associated type, `{Tagged<u8>}`, is rejected, since only an open import
+takes the type's own arguments. The open import fails at compile time in these cases, which
+`#[use_type]` cannot see, since the module is another item:
 
 - **The alias is out of scope:** a consumer that imports only the trait gets "cannot find type
   `Amount`" on a bound it never wrote. Import the alias beside the trait, as
   `use crate::ledger::{Amount, Transfers};`, or name the trait by a path whose prefix reaches it.
 - **A type without abstract types** has no alias, so the pin fails with `E0107`; name the type
   directly.
-- **An omitted defaulted argument** of the trait works for a type without type parameters of its
-  own, whose alias keeps the `#[generics]` default, but fails with `E0107` for a generic associated
-  type, whose alias keeps none: `Tags.{open Tagged<V>}` beside `#[generics(T = u8)]` pins
-  `Tagged<Self, V>`. Write the argument, as `Tags<u8>.{open Tagged<V>}`.
+- **An omitted defaulted argument** of a generic module's trait works for a type without type or
+  const parameters of its own, whose alias keeps the `#[generics]` default, but fails with `E0107`
+  for a generic associated type, whose alias keeps none: `Tags.{open Tagged<V>}` beside
+  `#[generics(T = u8)]` pins `Tagged<Self, V>` against `Tagged<Context, T, V>`. Write the trait's
+  argument, as `Tags<u8>.{open Tagged<V>}`.
 - **A macro body:** the rewrite skips it, so `matches!(o, Outcome::Done(_))` fails with `E0284`;
   write `Outcome::<Self>::Done(_)` there.
 - **A `..` before another element,** as `Pair(.., b)`, stays as written and fails with `E0532`.
