@@ -423,7 +423,7 @@ a module lifetime, as `pub currency: &'a Currency`, needs `<Self as HasCurrencyT
 on the impl, which the macro does not add; write it as `#[uses(HasCurrencyType<Currency: 'a>)]`, or
 as `#[extend_where(Currency: 'a)]`, which also binds the traits. Without it the impl fails with
 `E0309`, "the associated type `<__Context__ as HasCurrencyType>::Currency` may not live long
-enough".
+enough". A module type's own lifetime or const named like a `#[generics]` one is rejected.
 
 ### Module types
 
@@ -431,9 +431,9 @@ A module type **captures** when it mentions an abstract type, a `#[generics]` pa
 directly or through another module type, and every type of a module with `#[generics]` captures.
 Each capturing struct or enum is emitted as a hidden item over the abstract types it mentions and
 every module generic, as `__Amount<Currency, Quantity>`, with the module's lifetimes first, as
-`__Tag<'a, Currency, T, const N: usize>`. Each capturing module type, type aliases
-included, also gets an alias with its own name over the context's projections, which takes the
-context and every module generic, as `Amount<Context>` or `Tag<Context, T>`:
+`__Tag<'a, Currency, T, const N: usize>`. Each capturing module type, type aliases included, also
+gets an alias with its own name over the context's projections, which takes the context and every
+module generic, as `Amount<Context>` or `Tag<Context, T>`:
 
 - **Derives:** the hidden item keeps the user's derives, which then bound the abstract types, so
   `#[derive(Clone, Debug)]` works for a context that is neither `Clone` nor `Debug` as long as its
@@ -479,8 +479,8 @@ These cases are rejected, unsupported, or worth recognizing in a diagnostic:
 - **`#[cfg]` on an item that adds a predicate,** a function with implicit arguments or magic calls,
   or a type with `#[bounds]`, is unsupported: the predicate stays on the shared `where` clause.
 - **A private type that names `Self`,** directly or through another module type, needs
-  `where Self: Sized` on each function whose signature names it, or that calls one that does
-  (`E0277`, "the size for values of type `Self` cannot be known at compilation time").
+  `where Self: Sized` on each function whose signature names it (`E0277`, "the size for values of
+  type `Self` cannot be known at compilation time"); a body that only builds or reads it needs none.
 - **Diagnostics** name the hidden items, as
   `transfers::__Amount<<App as HasCurrencyType>::Currency, …>`.
 
