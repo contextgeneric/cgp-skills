@@ -256,7 +256,7 @@ table lists their accepted forms, effects, and hosts:
 | `#[extend_where(Pred, …)]` | Adds predicates to the generated trait's `where` clause | `cgp_fn`, and since `cgp` v0.9.0 `cgp_module` |
 | `#[impl_generics(Param: Bound, …)]` | Adds bounded parameters only to the impl | `cgp_fn`, and since `cgp` v0.9.0 `cgp_module` |
 | `#[use_provider(Provider: Trait<…> + …)]` | Inserts the context into inner-provider bounds | `cgp_impl`, `cgp_fn`, and since `cgp` v0.9.0 `cgp_module` |
-| `#[generics(Param: Bound = Default, …)]`, since `cgp` v0.9.0 | Adds type parameters to the module's traits and impls | `cgp_module` |
+| `#[generics(Param: Bound = Default, …)]`, since `cgp` v0.9.0 | Adds lifetime, type, and const parameters to the module's traits and impls | `cgp_module` |
 | `#[bounds(Bound, …)]`, since `cgp` v0.9.0 | Declares a public module type's associated-type bounds | a `pub` type inside a `cgp_module` |
 | `#[derive_delegate(Wrapper<Param>)]` | Generates a parameter-keyed dispatcher impl | `cgp_component` |
 | `#[prefix(@Path in Namespace)]` | Registers a component path through `RedirectLookup` | `cgp_component` |
