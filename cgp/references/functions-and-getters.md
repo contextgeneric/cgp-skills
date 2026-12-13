@@ -423,7 +423,8 @@ lifetime, as `pub currency: &'a Currency`, needs `<Self as HasCurrencyType>::Cur
 impl, which the macro does not add; write it as `#[uses(HasCurrencyType<Currency: 'a>)]`, or as
 `#[extend_where(Currency: 'a)]`, which also binds the traits. Without it the impl fails with
 `E0309`, "the associated type `<__Context__ as HasCurrencyType>::Currency` may not live long
-enough". A module type's own lifetime or const named like a `#[generics]` one is rejected.
+enough". A `#[generics]` parameter named like an abstract type the module imports is rejected, and
+so is a module type's own lifetime or const named like a `#[generics]` one.
 
 ### Module types
 

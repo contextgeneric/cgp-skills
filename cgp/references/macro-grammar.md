@@ -335,7 +335,8 @@ TraitPath    -> TypePath
 TypeItems    -> UseTypeIdent
               | `{` ( UseTypeIdent ( `,` UseTypeIdent )* `,`? )? `}`
 
-UseTypeIdent -> `open`? IDENTIFIER ( `as` IDENTIFIER )? ( `=` Type )?
+UseTypeIdent -> `open` IDENTIFIER GenericArgs? ( `as` IDENTIFIER )?
+              | IDENTIFIER ( `as` IDENTIFIER )? ( `=` Type )?
 ```
 
 Separate the trait path from its associated-type list with `.`. The trait path retains its own `::`
@@ -354,10 +355,11 @@ produce impl-side bounds.
 Since `cgp` v0.9.0, a leading `open` imports a `#[cgp_module]` type and pins it to the module's
 alias, as `Transfers.{open Amount}`. `open` is read as a keyword only before another identifier, so
 a type named `open` stays a plain import. An open import takes no `= Type`, takes a generic
-associated type's own type and const arguments, as `{open Tagged<V>}`, which a plain import rejects,
-and is rejected on `#[cgp_component]` and the macros that share its attributes, as the equality form
-is. The alias takes the trait path's lifetimes, then the import's context, then the trait path's
-type and const arguments in order, then the open name's own arguments. See
+associated type's own arguments, as `{open Tagged<V>}`, which a plain import rejects, and is
+rejected on `#[cgp_component]` and the macros that share its attributes, as the equality form is.
+Its `GenericArgs` are lifetimes, types, and consts; a binding or a bound among them is rejected. The
+alias takes the trait path's lifetimes, then the import's context, then the trait path's type and
+const arguments in order, then the open name's own arguments. See
 [abstract-types](abstract-types.md) for aliases, targets, and equality examples.
 
 ---
