@@ -375,9 +375,8 @@ The module takes `#[cgp_fn]`'s companion attributes, `#[use_type]`, `#[uses]`, `
 `#[extend_where]`, `#[impl_generics]`, `#[use_provider]`, `#[handle_error]`, and `#[handle_log]`,
 each applying to every item. On an item inside the module they are rejected, with a message that
 names the module-level form; `#[implicit]` stays on an argument, and ordinary attributes such as
-docs, `#[derive]`, and `#[cfg]` stay on their items. Each module type that mentions an abstract
-type takes it as a generic parameter, while each module type that mentions none, such as
-`pub struct Marker;`, stays as written:
+docs, `#[derive]`, and `#[cfg]` stay on their items. The functions share one expansion, which sets
+these rules:
 
 - **Paths resolve inside the module.** The generated code lives there, so the body imports the
   traits the attributes name, as `use super::{HasCurrencyType, HasQuantityType};`. A missing import
@@ -446,7 +445,7 @@ module. `#[bounds]` on a function or a private type is rejected.
 
 ### Known issues
 
-These cases fail at compile time, and each has its workaround:
+These cases are rejected, unsupported, or worth recognizing in a diagnostic:
 
 - **Impl blocks:** an impl block inside the module is rejected; write a `Display` impl outside it,
   on the hidden item, as `impl<C: Display, Q: Display> Display for __Amount<C, Q>`.

@@ -865,11 +865,11 @@ The module-level attributes are `#[cgp_fn]`'s companions, and each applies to ev
 imports the traits they name, since their paths resolve inside the module. `Amount` is emitted as a
 hidden `__Amount<Currency, Quantity>` with the alias `Amount<Context>`, so its derives need only the
 abstract types to implement them, and a context stores one as `Amount<App>`. Outside the module, a
-plain import, `#[use_type(Transfers.Amount)]`, keeps the type opaque, usable through the module's
-functions and its `#[bounds]`; an open import, `Transfers.{open Amount}`, builds and reads the
-struct. Load [functions and getters](references/functions-and-getters.md#cgp_module) before
-writing a module, and [abstract types](references/abstract-types.md#importing-a-module-type)
-before importing its types.
+plain import, `#[use_type(Transfers.Amount)]`, keeps the type opaque, usable only through the
+module's functions and its `#[bounds]`. An open import, `Transfers.{open Amount}`, lets the item
+build and read the struct. Load [functions and
+getters](references/functions-and-getters.md#cgp_module) before writing a module, and [abstract
+types](references/abstract-types.md#importing-a-module-type) before importing its types.
 
 ### Getters
 
@@ -951,10 +951,10 @@ traits.
 
 The `#[use_type(HasScalarType.Scalar)]` attribute is the recommended way to *use* an abstract type
 inside `#[cgp_fn]`, `#[cgp_impl]`, or `#[cgp_component]`, and since `cgp` v0.9.0 on a
-`#[cgp_module]`. It rewrites bare `Scalar` to the fully
-qualified `<Self as HasScalarType>::Scalar` everywhere and adds the supertrait or `where` bound,
-removing `Self::` boilerplate and ambiguity. CGP's tag-indexed abstract-type component is `HasType`
-(provider `TypeProvider`); the named ones, such as `HasErrorType`, are defined with `#[cgp_type]`.
+`#[cgp_module]`. It rewrites bare `Scalar` to the fully qualified `<Self as HasScalarType>::Scalar`
+everywhere and adds the supertrait or `where` bound, removing `Self::` boilerplate and ambiguity.
+CGP's tag-indexed abstract-type component is `HasType` (provider `TypeProvider`); the named ones,
+such as `HasErrorType`, are defined with `#[cgp_type]`.
 
 ---
 

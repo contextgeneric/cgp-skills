@@ -156,9 +156,8 @@ such as `<Self as HasScalarType>::Scalar`.
 
 Declare imports alongside `#[cgp_fn]`, `#[cgp_impl]`, or `#[cgp_component]` with
 `#[use_type(Trait.AssocType)]`; since `cgp` v0.9.0, `#[cgp_module]` takes it at the module level,
-for every item. The dot separates the trait from its associated type, including when
-the trait has a path or generic arguments, as in `errors::HasErrorType.Error` or
-`HasFooType<X>.Foo`.
+for every item. The dot separates the trait from its associated type, including when the trait has a
+path or generic arguments, as in `errors::HasErrorType.Error` or `HasFooType<X>.Foo`.
 
 The attribute rewrites the imported name and adds the required trait bound. For `#[cgp_component]`,
 it adds a supertrait; for `#[cgp_impl]` and `#[cgp_fn]`, it adds a `where` bound. Here,
@@ -240,8 +239,8 @@ also applies inside a larger type:
 `Self: HasTransactionType<Transaction = Tx<<Self as HasDbType>::Db>>`.
 
 Use equality constraints only on `#[cgp_fn]` and `#[cgp_impl]`, and since `cgp` v0.9.0 on a
-`#[cgp_module]`. `#[cgp_component]` rejects the
-`= ...` form because it produces an impl-side equality constraint.
+`#[cgp_module]`. `#[cgp_component]` rejects the `= ...` form because it produces an impl-side
+equality constraint.
 
 Combine imports from several traits in one comma-separated attribute, as in
 `#[use_type(HasUserIdType.UserId, HasCurrencyType.Currency, HasErrorType.Error)]`. Stacked

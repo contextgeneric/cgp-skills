@@ -348,15 +348,15 @@ a `where` bound instead of a supertrait. The reserved keyword `in` separates the
 unambiguously from the preceding type.
 
 Equality constraints are accepted on `#[cgp_fn]` and `#[cgp_impl]`, and since `cgp` v0.9.0 on
-`#[cgp_module]`. `#[cgp_component]` accepts
-imports but rejects equality constraints because they produce impl-side bounds.
+`#[cgp_module]`. `#[cgp_component]` accepts imports but rejects equality constraints because they
+produce impl-side bounds.
 
 Since `cgp` v0.9.0, a leading `open` imports a `#[cgp_module]` type and pins it to the module's
 alias, as `Transfers.{open Amount}`. `open` is read as a keyword only before another identifier, so
 a type named `open` stays a plain import. An open import takes no `= Type`, cannot name a generic
-associated type, and is rejected on `#[cgp_component]` and the macros that share its attributes,
-as the equality form is. See
-[abstract-types](abstract-types.md) for aliases, targets, and equality examples.
+associated type, and is rejected on `#[cgp_component]` and the macros that share its attributes, as
+the equality form is. See [abstract-types](abstract-types.md) for aliases, targets, and equality
+examples.
 
 ---
 
