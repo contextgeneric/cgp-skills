@@ -171,11 +171,11 @@ the context’s providers. Wiring determines the concrete error returned by `loa
 
 ## `#[handle_error]` and its magic methods
 
-Since `cgp` v0.9.0: `#[handle_error]`, written beneath `#[cgp_fn]` or `#[cgp_impl]`, lets the body
-raise and wrap the context's error through *magic methods*, which the macro rewrites into calls of
-the error components, adding the bound each call needs. In a function with a receiver, every magic
-method calls `CanRaiseErrorWithContext` or `CanWrapErrorWithContext`, and in one without,
-`CanRaiseError` or `CanWrapError`. On `cgp` v0.8.0, write the same function with
+Since `cgp` v0.9.0: `#[handle_error]`, written beneath `#[cgp_fn]`, `#[cgp_impl]`, or
+`#[cgp_module]`, lets the body raise and wrap the context's error through *magic methods*, which the
+macro rewrites into calls of the error components, adding the bound each call needs. In a function
+with a receiver, every magic method calls `CanRaiseErrorWithContext` or `CanWrapErrorWithContext`,
+and in one without, `CanRaiseError` or `CanWrapError`. On `cgp` v0.8.0, write the same function with
 `#[use_type(HasErrorType.Error)]`, list each source type in `#[uses(CanRaiseError<…>)]`, and convert
 each error with `.map_err(Self::raise_error)`.
 

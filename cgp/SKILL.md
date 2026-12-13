@@ -3,8 +3,8 @@ name: cgp
 description: >-
   Read, write, debug, and explain Context-Generic Programming (CGP) code in Rust.
   Use it for code that imports `cgp::prelude::*` or uses CGP's macros: the
-  component, provider, function, module, type, and getter attributes (`#[cgp_component]`,
-  `#[cgp_impl]`, `#[cgp_fn]`, `#[cgp_type]`, `#[cgp_getter]`, and the other
+  component, provider, function, type, and getter attributes (`#[cgp_component]`,
+  `#[cgp_impl]`, `#[cgp_fn]`, `#[cgp_module]`, `#[cgp_type]`, `#[cgp_getter]`, and the other
   `#[cgp_*]` attributes), `#[handle_error]` with its `raise_error!` and `.wrap_error()`
   magic methods, `#[handle_log]` with its `log_info!` magic macros, `cgp_namespace!`,
   the wiring and checking macros such as `delegate_components!` and
@@ -798,10 +798,11 @@ implicit arguments for basic code, because they make CGP look like ordinary func
 
 ### `#[uses]`, `#[extend]`, `#[extend_where]`
 
-`#[uses(TraitA, TraitB<Param>)]` (on `#[cgp_fn]` or `#[cgp_impl]`) imports `Self` trait bounds, read
-like a `use` statement. The simple `Trait<Params>` form is idiomatic, but any `where`-clause bound is
-accepted, including associated-type equality (`HasErrorType<Error = AppError>`). For abstract-type
-pins, prefer `#[use_type]`'s equality form:
+`#[uses(TraitA, TraitB<Param>)]` (on `#[cgp_fn]` or `#[cgp_impl]`, and since `cgp` v0.9.0 on a
+`#[cgp_module]`) imports `Self` trait bounds, read like a `use` statement. The simple
+`Trait<Params>` form is idiomatic, but any `where`-clause bound is accepted, including
+associated-type equality (`HasErrorType<Error = AppError>`). For abstract-type pins, prefer
+`#[use_type]`'s equality form:
 
 ```rust
 #[cgp_fn]
@@ -949,7 +950,8 @@ The direct impl is just as valid, and it shows that abstract types are ordinary 
 traits.
 
 The `#[use_type(HasScalarType.Scalar)]` attribute is the recommended way to *use* an abstract type
-inside `#[cgp_fn]`, `#[cgp_impl]`, or `#[cgp_component]`. It rewrites bare `Scalar` to the fully
+inside `#[cgp_fn]`, `#[cgp_impl]`, or `#[cgp_component]`, and since `cgp` v0.9.0 on a
+`#[cgp_module]`. It rewrites bare `Scalar` to the fully
 qualified `<Self as HasScalarType>::Scalar` everywhere and adds the supertrait or `where` bound,
 removing `Self::` boilerplate and ambiguity. CGP's tag-indexed abstract-type component is `HasType`
 (provider `TypeProvider`); the named ones, such as `HasErrorType`, are defined with `#[cgp_type]`.
@@ -1027,14 +1029,14 @@ impl Loader {
 }
 ```
 
-Since `cgp` v0.9.0, `#[handle_error]` on a `#[cgp_fn]` or `#[cgp_impl]` shortens a provider such as
-`LoadOrFail`: it imports `Error`, and its *magic methods* `raise_error!("fmt", …)`,
-`.raise_error()`, `.wrap_error("fmt", …)`, and `.raise_and_wrap_error::<E>("fmt", …)` become calls
-with the bounds they need. In a function with a receiver they call `CanRaiseErrorWithContext` and
-`CanWrapErrorWithContext`, which pass the context to the provider. In one without, they call
-`CanRaiseError` and `CanWrapError`. A context whose raisers ignore the context wires the two
-components with a context to `RaiseErrorWithoutContext` and `WrapErrorWithoutContext`. A formatted
-message is a `FormattedArguments`, in the prelude. Load
+Since `cgp` v0.9.0, `#[handle_error]` on a `#[cgp_fn]`, a `#[cgp_impl]`, or a `#[cgp_module]`
+shortens a provider such as `LoadOrFail`: it imports `Error`, and its *magic methods*
+`raise_error!("fmt", …)`, `.raise_error()`, `.wrap_error("fmt", …)`, and
+`.raise_and_wrap_error::<E>("fmt", …)` become calls with the bounds they need. In a function with a
+receiver they call `CanRaiseErrorWithContext` and `CanWrapErrorWithContext`, which pass the context
+to the provider. In one without, they call `CanRaiseError` and `CanWrapError`. A context whose
+raisers ignore the context wires the two components with a context to `RaiseErrorWithoutContext` and
+`WrapErrorWithoutContext`. A formatted message is a `FormattedArguments`, in the prelude. Load
 [error handling](references/error-handling.md) before writing a `#[handle_error]` function or
 provider.
 
@@ -1072,10 +1074,10 @@ one.
 Since `cgp` v0.9.0, a context logs through `CanFilterLog<Level>`, which answers whether a call is
 wanted, and `CanLog<Level, Detail>` and `CanLogWithContext<Level, Detail>`, which record a call
 without and with a receiver. It wires them per level type: `LevelTrace` to `LevelError`, or
-`AnyLogLevel` for a level chosen at runtime. `#[handle_log]` on a `#[cgp_fn]` or `#[cgp_impl]` lets
-the body log through *magic macros*, `log_trace!` to `log_error!` and `log_any_level!`. The
-attribute rewrites each into a filter check and a logger call, and adds the bounds those calls
-need:
+`AnyLogLevel` for a level chosen at runtime. `#[handle_log]` on a `#[cgp_fn]`, a `#[cgp_impl]`, or a
+`#[cgp_module]` lets the body log through *magic macros*, `log_trace!` to `log_error!` and
+`log_any_level!`. The attribute rewrites each into a filter check and a logger call, and adds the
+bounds those calls need:
 
 ```rust
 #[cgp_fn]

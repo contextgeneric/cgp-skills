@@ -239,7 +239,8 @@ also applies inside a larger type:
 `#[use_type(HasDbType.Db, HasTransactionType.{Transaction = Tx<Db>})]` adds
 `Self: HasTransactionType<Transaction = Tx<<Self as HasDbType>::Db>>`.
 
-Use equality constraints only on `#[cgp_fn]` and `#[cgp_impl]`. `#[cgp_component]` rejects the
+Use equality constraints only on `#[cgp_fn]` and `#[cgp_impl]`, and since `cgp` v0.9.0 on a
+`#[cgp_module]`. `#[cgp_component]` rejects the
 `= ...` form because it produces an impl-side equality constraint.
 
 Combine imports from several traits in one comma-separated attribute, as in

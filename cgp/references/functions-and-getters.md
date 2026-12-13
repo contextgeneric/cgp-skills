@@ -12,8 +12,9 @@ the `HasField` operations they generate.
 This is an [impl-side dependency](components.md): the implementation requires it, but the consumer
 interface does not expose it.
 
-The examples use CGP v0.8.0 and assume `use cgp::prelude::*;`, with `HasField` from
-`cgp::core::field::traits` and `UseField` from `cgp::core::field::impls`.
+The examples use CGP v0.8.0, apart from the `#[cgp_module]` section's, which need v0.9.0, and assume
+`use cgp::prelude::*;`, with `HasField` from `cgp::core::field::traits` and `UseField` from
+`cgp::core::field::impls`.
 
 `HasField` declares the field’s type as `Value` and returns a reference to it. The
 `PhantomData<Tag>` argument identifies which field to read when several impls are available:
@@ -223,7 +224,8 @@ bound and rewrites references to the type.
 
 Combine trait imports in one comma-separated attribute, such as
 `#[uses(CanQueryUserBalance, CanRaiseHttpError<ErrNotFound, String>)]`. `#[uses]` works on both
-`#[cgp_fn]` and `#[cgp_impl]`, and the imported trait can be defined through either form.
+`#[cgp_fn]` and `#[cgp_impl]`, and since `cgp` v0.9.0 on a [`#[cgp_module]`](#cgp_module), and the
+imported trait can be defined through either form.
 
 ## `#[extend]` and `#[extend_where]`
 

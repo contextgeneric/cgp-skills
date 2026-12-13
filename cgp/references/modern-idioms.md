@@ -285,8 +285,8 @@ The equality's right-hand side can also refer to imported aliases. For example,
 `#[use_type(HasDbType.Db, HasTransactionType.{Transaction = Tx<Db>})]` produces
 `Self: HasTransactionType<Transaction = Tx<<Self as HasDbType>::Db>>`.
 
-The equality form is supported on `#[cgp_impl]` and `#[cgp_fn]`, where it produces an impl-side
-bound. `#[cgp_component]` rejects it.
+The equality form is supported on `#[cgp_impl]` and `#[cgp_fn]`, and since `cgp` v0.9.0 on
+`#[cgp_module]`, where it produces an impl-side bound. `#[cgp_component]` rejects it.
 
 ## Supertraits
 

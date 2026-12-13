@@ -3,9 +3,9 @@
 Since `cgp` v0.9.0, a context logs through three components, which it wires per level, so generic
 code logs without naming a logging library: `CanFilterLog` answers whether a call is wanted, and
 `CanLog` and `CanLogWithContext` record it, for a call without and with a receiver. `#[handle_log]`
-lets a `#[cgp_fn]` function or a `#[cgp_impl]` provider write each log call as one *magic macro*,
-such as `log_info!`, which it rewrites into a filter check and a logger call with the bounds they
-need. `cgp` v0.8.0 has neither the components nor the attribute.
+lets a `#[cgp_fn]` function, a `#[cgp_impl]` provider, or a `#[cgp_module]`'s functions write each
+log call as one *magic macro*, such as `log_info!`, which it rewrites into a filter check and a
+logger call with the bounds they need. `cgp` v0.8.0 has neither the components nor the attribute.
 
 Load this reference before writing a function or provider that logs, or wiring a context's logging.
 The backends that record through `tracing`, `log`, or `slog` are separate crates, covered in
@@ -79,10 +79,10 @@ context without common fields wires `NoCommonLogFields`.
 
 ## `#[handle_log]` and its magic macros
 
-`#[handle_log]`, written bare beneath `#[cgp_fn]` or `#[cgp_impl]`, rewrites each magic macro in the
-body into a `CanFilterLog` check and a logger call, and adds one filter bound and one logger bound
-per level the body uses. A magic macro only looks like a macro call: the macro does not exist, and
-the attribute replaces the call before the compiler sees it. These are the forms:
+`#[handle_log]`, written bare beneath `#[cgp_fn]`, `#[cgp_impl]`, or `#[cgp_module]`, rewrites each
+magic macro in the body into a `CanFilterLog` check and a logger call, and adds one filter bound and
+one logger bound per level the body uses. A magic macro only looks like a macro call: the macro does
+not exist, and the attribute replaces the call before the compiler sees it. These are the forms:
 
 - **`log_trace!(…)` to `log_error!(…)`:** log at `LevelTrace` to `LevelError`.
 - **`log_any_level!(level, …)`:** logs at a level chosen at runtime, which must be an `AnyLogLevel`.

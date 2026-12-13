@@ -6,7 +6,8 @@ ordinary Rust.
 
 Valid CGP code must satisfy both the macro parser and the Rust compiler. The grammars below describe
 accepted input; the expansion rules explain the resulting traits and impls. The error guide covers
-failures at either stage. Examples assume `use cgp::prelude::*;` and CGP v0.8.0.
+failures at either stage. Examples assume `use cgp::prelude::*;` and CGP v0.8.0, except the forms
+marked with a later release.
 
 ## How to read the grammars
 
@@ -346,7 +347,8 @@ The target defaults to `Self`. An `in Types` suffix selects a named type and add
 a `where` bound instead of a supertrait. The reserved keyword `in` separates the target
 unambiguously from the preceding type.
 
-Equality constraints are accepted on `#[cgp_fn]` and `#[cgp_impl]`. `#[cgp_component]` accepts
+Equality constraints are accepted on `#[cgp_fn]` and `#[cgp_impl]`, and since `cgp` v0.9.0 on
+`#[cgp_module]`. `#[cgp_component]` accepts
 imports but rejects equality constraints because they produce impl-side bounds.
 
 Since `cgp` v0.9.0, a leading `open` imports a `#[cgp_module]` type and pins it to the module's
