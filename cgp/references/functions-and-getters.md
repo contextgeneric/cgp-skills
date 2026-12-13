@@ -418,10 +418,10 @@ pub mod tags {
 
 In a module over a lifetime and a const, as `#[generics('a, T, const N: usize = 3)]`, every module
 type takes the module's lifetimes first, before its own, and a const keeps its type, so the alias
-reads `Tag<'a, Context, T, const N: usize = 3>`. A type that borrows an abstract type for
-a module lifetime, as `pub currency: &'a Currency`, needs `<Self as HasCurrencyType>::Currency: 'a`
-on the impl, which the macro does not add; write it as `#[uses(HasCurrencyType<Currency: 'a>)]`, or
-as `#[extend_where(Currency: 'a)]`, which also binds the traits. Without it the impl fails with
+reads `Tag<'a, Context, T, const N: usize = 3>`. A type that borrows an abstract type for a module
+lifetime, as `pub currency: &'a Currency`, needs `<Self as HasCurrencyType>::Currency: 'a` on the
+impl, which the macro does not add; write it as `#[uses(HasCurrencyType<Currency: 'a>)]`, or as
+`#[extend_where(Currency: 'a)]`, which also binds the traits. Without it the impl fails with
 `E0309`, "the associated type `<__Context__ as HasCurrencyType>::Currency` may not live long
 enough". A module type's own lifetime or const named like a `#[generics]` one is rejected.
 

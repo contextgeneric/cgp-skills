@@ -286,7 +286,7 @@ pub fn amount_of(&self, currency: Currency, quantity: Quantity) -> Amount {
 `twin_amounts` clones the opaque `Amount` through the module's `#[bounds(Clone)]`. An open import
 emits the bound `Self: Transfers<Amount = Amount<Self>>`, where the alias's path is the trait's
 path with its last segment replaced by the type's name. It rewrites the body's expressions and
-patterns that name the type so they reach the alias with its argument:
+patterns that name the type so they reach the alias with its arguments:
 
 - **Structs:** `Amount { .. }`, in an expression or a pattern, becomes `Amount::<Self> { .. }`.
 - **Variants:** `Outcome::Held { .. }` and `Outcome::Done(x)` become `Outcome::<Self>::Held { .. }`
@@ -304,8 +304,9 @@ concrete type or a parameter of the consumer's own item. A `#[cgp_fn]` names the
 lifetime as a lifetime of its function, as `fn read_tag<'a>(&self, currency: &'a Currency)`, or as
 `'static`; a lifetime from `#[impl_generics]` fails with `E0261`. When the opened type borrows an
 abstract type for that lifetime, the consumer writes its own outlives bound, as
-`#[uses(HasCurrencyType<Currency: 'a>)]`, since the module's bound does not reach its impl. An open
-import is accepted on `#[cgp_fn]`, `#[cgp_impl]`, and `#[cgp_module]`, and rejected on
+`#[uses(HasCurrencyType<Currency: 'a>)]`, since the module's bound does not reach its impl.
+
+An open import is accepted on `#[cgp_fn]`, `#[cgp_impl]`, and `#[cgp_module]`, and rejected on
 `#[cgp_component]`, `#[cgp_getter]`, and `#[cgp_auto_getter]`, which have no impl to carry the pin.
 It is also rejected beside an equality, as `{open Amount = T}`, and with a binding or a bound among
 its own arguments, as `{open Tagged<Item = u8>}`, which no associated type takes. A lifetime passes,

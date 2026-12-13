@@ -117,9 +117,9 @@ newest first.
   `#[bounds]` declares a type's associated-type bounds; every type of a generic module takes the
   context and every module generic. `#[use_type(Trait.{open Name})]` imports such a type pinned to
   the module's alias, with the trait's and the type's own arguments, so the item builds and reads
-  the struct. On v0.8.0,
-  write a `#[cgp_fn]` per function. See [functions and getters](functions-and-getters.md#cgp_module)
-  and [abstract types](abstract-types.md#importing-a-module-type).
+  the struct. On v0.8.0, write a `#[cgp_fn]` per function. See [functions and
+  getters](functions-and-getters.md#cgp_module) and [abstract
+  types](abstract-types.md#importing-a-module-type).
 - **`cgp` v0.9.0:** `CanLog`, `CanLogWithContext`, and `CanFilterLog` log through a context's wiring
   per level, at paths under `@cgp.core.log` in `DefaultNamespace`, and `#[handle_log]`'s magic
   macros, `log_trace!` to `log_error!` and `log_any_level!`, write their calls in `#[cgp_fn]` and
