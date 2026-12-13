@@ -302,7 +302,8 @@ type opens one instance, as `Tags<u8>.{open Tagged<V>}`, pinned to `Tagged<Self,
 concrete type or a parameter of the consumer's own item. An open import is accepted on `#[cgp_fn]`,
 `#[cgp_impl]`, and `#[cgp_module]`, and rejected on `#[cgp_component]`, `#[cgp_getter]`, and
 `#[cgp_auto_getter]`, which have no impl to carry the pin. It is also rejected beside an equality,
-as `{open Amount = T}`, and with a lifetime or a binding argument, which no module type takes. A
+as `{open Amount = T}`. Its own arguments pass on unchanged, lifetimes and bindings included, since
+an open import can also name a hand-written trait's associated type; rustc judges them at the pin. A
 plain import of a generic associated type, `{Tagged<u8>}`, is rejected, since only an open import
 takes the type's own arguments. The open import fails at compile time in these cases, which
 `#[use_type]` cannot see, since the module is another item:
