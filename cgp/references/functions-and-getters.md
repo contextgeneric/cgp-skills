@@ -391,10 +391,10 @@ these rules:
 - **Function generics:** stay on the method, unlike `#[cgp_fn]`, which lifts them onto the trait.
   An implicit argument whose type names a method generic is rejected.
 
-`#[generics(...)]` gives both traits and both impls type parameters of their own, with inline
-bounds and an optional default, which stays on the traits. Every module type of the module takes the
-context and every parameter, and a consumer names the instantiation, as
-`<App as Tags<u8>>::tag(...)`:
+`#[generics(...)]` gives both traits and both impls lifetime, type, and const parameters of their
+own, with inline bounds and, for a type or a const, an optional default, which stays on the traits.
+Every module type of the module takes the context and every parameter, and a consumer names the
+instantiation, as `<App as Tags<u8>>::tag(...)`:
 
 ```rust
 #[cgp_module]
@@ -416,14 +416,22 @@ pub mod tags {
 }
 ```
 
-A lifetime or a const parameter in `#[generics]` is rejected.
+`#[generics]` also takes lifetime and const parameters, as `#[generics('a, T, const N: usize = 3)]`.
+Every module type takes the module's lifetimes first, before its own, and a const keeps its type, so
+the alias reads `Tag<'a, Context, T, const N: usize = 3>`. A type that borrows an abstract type for
+a module lifetime, as `pub currency: &'a Currency`, needs `<Self as HasCurrencyType>::Currency: 'a`
+on the impl, which the macro does not add; write it as `#[uses(HasCurrencyType<Currency: 'a>)]`, or
+as `#[extend_where(Currency: 'a)]`, which also binds the traits. Without it the impl fails with
+`E0309`, "the associated type `<__Context__ as HasCurrencyType>::Currency` may not live long
+enough".
 
 ### Module types
 
 A module type **captures** when it mentions an abstract type, a `#[generics]` parameter, or `Self`,
 directly or through another module type, and every type of a module with `#[generics]` captures.
 Each capturing struct or enum is emitted as a hidden item over the abstract types it mentions and
-every module generic, as `__Amount<Currency, Quantity>`. Each capturing module type, type aliases
+every module generic, as `__Amount<Currency, Quantity>`, with the module's lifetimes first, as
+`__Tag<'a, Currency, T, const N: usize>`. Each capturing module type, type aliases
 included, also gets an alias with its own name over the context's projections, which takes the
 context and every module generic, as `Amount<Context>` or `Tag<Context, T>`:
 
@@ -439,7 +447,9 @@ context and every module generic, as `Amount<Context>` or `Tag<Context, T>`:
   field, so hold every parameter a type does not use in `PhantomData`, as
   `pub struct Wrapper { pub inner: T, pub context: PhantomData<(Self, U)> }`; a missing one fails
   with `E0392` ("type parameter `U` is never used") or `E0091` ("type parameter `Context` is never
-  used"). A type over abstract types imported `in` another context names the context the same way,
+  used"). A module lifetime a type does not borrow for goes in `PhantomData<&'a ()>` ("lifetime
+  parameter `'a` is never used"); a const needs no field. A type over abstract types imported `in`
+  another context names the context the same way,
   and a unit struct in a generic module becomes `pub struct Marker(pub PhantomData<(Self, T)>);`. A
   derive on a type holding `PhantomData<Self>` requires the context itself to implement the trait.
 - **Types without abstract types:** in a module without `#[generics]`, a `pub struct Marker;` that
@@ -468,6 +478,9 @@ These cases are rejected, unsupported, or worth recognizing in a diagnostic:
   name makes `Self::Amount` ambiguous (`E0221`); rename the module type.
 - **`#[cfg]` on an item that adds a predicate,** a function with implicit arguments or magic calls,
   or a type with `#[bounds]`, is unsupported: the predicate stays on the shared `where` clause.
+- **A private type that names `Self`,** directly or through another module type, needs
+  `where Self: Sized` on each function whose signature names it, or that calls one that does
+  (`E0277`, "the size for values of type `Self` cannot be known at compilation time").
 - **Diagnostics** name the hidden items, as
   `transfers::__Amount<<App as HasCurrencyType>::Currency, …>`.
 

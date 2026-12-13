@@ -296,18 +296,23 @@ patterns that name the type so they reach the alias with its argument:
 
 `{open Amount as Money}` renames the import, and with `in Bank` the alias takes `Bank` in place of
 `Self`. A module with `#[generics]` is opened through the trait's instantiation, as
-`Tags<u8>.{open Tag}`, which pins `Tag<Self, u8>`: the alias takes the import's context, then the
-trait path's type arguments in order, then the open name's own arguments, so a generic associated
+`Tags<u8>.{open Tag}`, which pins `Tag<Self, u8>`: the alias takes the trait path's lifetimes, then
+the import's context, then the trait path's type and const arguments in order, then the open name's
+own arguments. So `Tags<'a, u8, 3>.{open Tag}` pins `Tag<'a, Self, u8, 3>`, and a generic associated
 type opens one instance, as `Tags<u8>.{open Tagged<V>}`, pinned to `Tagged<Self, u8, V>`, with `V` a
-concrete type or a parameter of the consumer's own item. An open import is accepted on `#[cgp_fn]`,
-`#[cgp_impl]`, and `#[cgp_module]`, and rejected on `#[cgp_component]`, `#[cgp_getter]`, and
-`#[cgp_auto_getter]`, which have no impl to carry the pin. It is also rejected beside an equality,
-as `{open Amount = T}`, and with a binding or a bound among its own arguments, as
-`{open Tagged<Item = u8>}`, which no associated type takes. A lifetime passes, since an open import
-can also name a hand-written trait's associated type, and compiles when that type and its alias
-take one. A plain import of a generic associated type, `{Tagged<u8>}`, is rejected, since only an
-open import takes the type's own arguments. The open import fails at compile time in these cases,
-which `#[use_type]` cannot see, since the module is another item:
+concrete type or a parameter of the consumer's own item. A `#[cgp_fn]` names the trait path's
+lifetime as a lifetime of its function, as `fn read_tag<'a>(&self, currency: &'a Currency)`, or as
+`'static`; a lifetime from `#[impl_generics]` fails with `E0261`. When the opened type borrows an
+abstract type for that lifetime, the consumer writes its own outlives bound, as
+`#[uses(HasCurrencyType<Currency: 'a>)]`, since the module's bound does not reach its impl. An open
+import is accepted on `#[cgp_fn]`, `#[cgp_impl]`, and `#[cgp_module]`, and rejected on
+`#[cgp_component]`, `#[cgp_getter]`, and `#[cgp_auto_getter]`, which have no impl to carry the pin.
+It is also rejected beside an equality, as `{open Amount = T}`, and with a binding or a bound among
+its own arguments, as `{open Tagged<Item = u8>}`, which no associated type takes. A lifetime passes,
+since an open import can also name a hand-written trait's associated type, and compiles when that
+type and its alias take one. A plain import of a generic associated type, `{Tagged<u8>}`, is
+rejected, since only an open import takes the type's own arguments. The open import fails at compile
+time in these cases, which `#[use_type]` cannot see, since the module is another item:
 
 - **The alias is out of scope:** a consumer that imports only the trait gets "cannot find type
   `Amount`" on a bound it never wrote. Import the alias beside the trait, as

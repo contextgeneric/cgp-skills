@@ -866,12 +866,12 @@ imports the traits they name, since their paths resolve inside the module. `Amou
 hidden `__Amount<Currency, Quantity>` with the alias `Amount<Context>`, so its derives need only the
 abstract types to implement them, and a context stores one as `Amount<App>`. A type that mentions a
 `#[generics]` parameter or `Self`, and every type of a generic module, takes the context and every
-module generic, holding the unused ones in `PhantomData`. Outside the module, a plain import,
-`#[use_type(Transfers.Amount)]`, keeps the type opaque, usable only through the module's functions
-and its `#[bounds]`. An open import, `Transfers.{open Amount}`, lets the item build and read the
-struct. Load [functions and getters](references/functions-and-getters.md#cgp_module) before writing
-a module, and [abstract types](references/abstract-types.md#importing-a-module-type) before
-importing its types.
+module generic, lifetimes and consts included, holding the unused ones in `PhantomData`. Outside the
+module, a plain import, `#[use_type(Transfers.Amount)]`, keeps the type opaque, usable only through
+the module's functions and its `#[bounds]`. An open import, `Transfers.{open Amount}`, lets the item
+build and read the struct. Load [functions and
+getters](references/functions-and-getters.md#cgp_module) before writing a module, and [abstract
+types](references/abstract-types.md#importing-a-module-type) before importing its types.
 
 ### Getters
 
