@@ -393,8 +393,9 @@ these rules:
 
 `#[generics(...)]` gives both traits and both impls lifetime, type, and const parameters of their
 own, with inline bounds and, for a type or a const, an optional default, which stays on the traits.
-Every module type of the module takes the context and every parameter, and a consumer names the
-instantiation, as `<App as Tags<u8>>::tag(...)`:
+A parameter named like an imported alias, the name an import is written as, such as `Money` in
+`{Currency as Money}`, is rejected. Every module type of the module takes the context and every
+parameter, and a consumer names the instantiation, as `<App as Tags<u8>>::tag(...)`:
 
 ```rust
 #[cgp_module]
@@ -423,9 +424,7 @@ lifetime, as `pub currency: &'a Currency`, needs `<Self as HasCurrencyType>::Cur
 impl, which the macro does not add; write it as `#[uses(HasCurrencyType<Currency: 'a>)]`, or as
 `#[extend_where(Currency: 'a)]`, which also binds the traits. Without it the impl fails with
 `E0309`, "the associated type `<__Context__ as HasCurrencyType>::Currency` may not live long
-enough". A `#[generics]` parameter named like an imported alias, the name an import is written as,
-such as `Money` in `{Currency as Money}`, is rejected, and so is a module type's own lifetime or
-const named like a `#[generics]` one.
+enough". A module type's own lifetime or const named like a `#[generics]` one is rejected.
 
 ### Module types
 
