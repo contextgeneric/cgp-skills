@@ -298,10 +298,10 @@ a `;`, and a format string with its arguments, as [logging](logging.md#handle_lo
 describes with the calls the host rejects.
 
 Since `cgp` v0.9.0, `#[cgp_module]` takes the companion attributes at the module level, where each
-applies to every item, and rejects them on an item inside the module. `#[generics]` takes Rust
-generic parameters, lifetimes, types, and consts, with bounds and a type's or a const's default that
-stays off the impls. `#[bounds]` takes Rust bounds, and is rejected on a function or a private type.
-Each may repeat, adding its entries in order.
+applies to every item, and rejects them on an item inside the module. `#[generics]` takes Rust's
+generic parameters (lifetimes, types, and consts) with their bounds, and a type's or a const's
+default, which stays off the impls. `#[bounds]` takes Rust bounds, and is rejected on a function or
+a private type. Each may repeat, adding its entries in order.
 
 `#[derive_delegate]` supports a single dispatch key or a tuple, such as `Wrapper<(A, B)>`. Repeat
 the attribute to generate several dispatchers. This is legacy syntax; prefer `open` for new wiring

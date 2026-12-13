@@ -416,9 +416,9 @@ pub mod tags {
 }
 ```
 
-`#[generics]` also takes lifetime and const parameters, as `#[generics('a, T, const N: usize = 3)]`.
-Every module type takes the module's lifetimes first, before its own, and a const keeps its type, so
-the alias reads `Tag<'a, Context, T, const N: usize = 3>`. A type that borrows an abstract type for
+In a module over a lifetime and a const, as `#[generics('a, T, const N: usize = 3)]`, every module
+type takes the module's lifetimes first, before its own, and a const keeps its type, so the alias
+reads `Tag<'a, Context, T, const N: usize = 3>`. A type that borrows an abstract type for
 a module lifetime, as `pub currency: &'a Currency`, needs `<Self as HasCurrencyType>::Currency: 'a`
 on the impl, which the macro does not add; write it as `#[uses(HasCurrencyType<Currency: 'a>)]`, or
 as `#[extend_where(Currency: 'a)]`, which also binds the traits. Without it the impl fails with
@@ -447,11 +447,11 @@ module generic, as `Amount<Context>` or `Tag<Context, T>`:
   field, so hold every parameter a type does not use in `PhantomData`, as
   `pub struct Wrapper { pub inner: T, pub context: PhantomData<(Self, U)> }`; a missing one fails
   with `E0392` ("type parameter `U` is never used") or `E0091` ("type parameter `Context` is never
-  used"). A module lifetime a type does not borrow for goes in `PhantomData<&'a ()>` ("lifetime
-  parameter `'a` is never used"); a const needs no field. A type over abstract types imported `in`
-  another context names the context the same way,
+  used"). A type over abstract types imported `in` another context names the context the same way,
   and a unit struct in a generic module becomes `pub struct Marker(pub PhantomData<(Self, T)>);`. A
-  derive on a type holding `PhantomData<Self>` requires the context itself to implement the trait.
+  module lifetime a type does not borrow for goes in `PhantomData<&'a ()>` ("lifetime parameter
+  `'a` is never used"), and a const needs no field. A derive on a type holding `PhantomData<Self>`
+  requires the context itself to implement the trait.
 - **Types without abstract types:** in a module without `#[generics]`, a `pub struct Marker;` that
   mentions no abstract type and no `Self` stays as written, and its associated type is the type
   itself, opaque to generic callers.
