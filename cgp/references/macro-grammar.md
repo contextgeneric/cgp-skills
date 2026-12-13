@@ -211,6 +211,7 @@ Their custom arguments select names:
 
 ```ebnf
 CgpFnArgs       -> TraitName?      // #[cgp_fn]:       default = fn name in PascalCase
+CgpModuleArgs   -> TraitName?      // #[cgp_module]:   default = module name in PascalCase
 CgpComputerArgs -> ProviderName?   // #[cgp_computer]: default = fn name in PascalCase
 CgpProducerArgs -> ProviderName?   // #[cgp_producer]: default = fn name in PascalCase
 BlanketTraitArgs -> ContextName?   // #[blanket_trait]: default = __Context__
@@ -227,6 +228,12 @@ behavior comes from the annotated trait and supported companion attributes.
 the impl, and converts implicit arguments to field reads. It does not generate method-level
 generics: parameters written on the function become trait and impl parameters.
 
+Since `cgp` v0.9.0, `#[cgp_module]` on an inline module emits the module private under its own
+name, with its public types' hidden items and aliases, one trait for its public functions and
+types, a private trait for its private functions, both blanket impls, and a glob re-export with the
+module's visibility. Unlike `#[cgp_fn]`, it keeps each function's generics on its method. See
+[functions-and-getters](functions-and-getters.md#cgp_module).
+
 `#[cgp_computer]` combines function parameters into one input tuple. Whether the function is async
 and whether it returns `Result` determine the base component and promotion bundle. `#[cgp_producer]`
 requires a synchronous function without parameters or generics. `#[async_trait]` rewrites async
@@ -242,17 +249,19 @@ table lists their accepted forms, effects, and hosts:
 
 | Attribute | Effect | Host macros |
 | --- | --- | --- |
-| `#[implicit]` | Replaces an argument with a context-field read | `cgp_fn`, `cgp_impl` |
-| `#[uses(Trait, Trait<P>, …)]` | Adds `Self` bounds to the impl | `cgp_fn`, `cgp_impl` |
-| `#[extend(Trait, Trait<P>, …)]` | Adds supertraits; also adds impl bounds in `cgp_fn` | `cgp_fn`, `cgp_component` |
-| `#[extend_where(Pred, …)]` | Adds predicates to the generated trait's `where` clause | `cgp_fn` |
-| `#[impl_generics(Param: Bound, …)]` | Adds bounded parameters only to the impl | `cgp_fn` |
-| `#[use_provider(Provider: Trait<…> + …)]` | Inserts the context into inner-provider bounds | `cgp_impl`, `cgp_fn` |
+| `#[implicit]` | Replaces an argument with a context-field read | `cgp_fn`, `cgp_impl`, and since `cgp` v0.9.0 a `cgp_module`'s functions |
+| `#[uses(Trait, Trait<P>, …)]` | Adds `Self` bounds to the impl | `cgp_fn`, `cgp_impl`, and since `cgp` v0.9.0 `cgp_module` |
+| `#[extend(Trait, Trait<P>, …)]` | Adds supertraits; also adds impl bounds in `cgp_fn` and `cgp_module` | `cgp_fn`, `cgp_component`, and since `cgp` v0.9.0 `cgp_module` |
+| `#[extend_where(Pred, …)]` | Adds predicates to the generated trait's `where` clause | `cgp_fn`, and since `cgp` v0.9.0 `cgp_module` |
+| `#[impl_generics(Param: Bound, …)]` | Adds bounded parameters only to the impl | `cgp_fn`, and since `cgp` v0.9.0 `cgp_module` |
+| `#[use_provider(Provider: Trait<…> + …)]` | Inserts the context into inner-provider bounds | `cgp_impl`, `cgp_fn`, and since `cgp` v0.9.0 `cgp_module` |
+| `#[generics(Param: Bound = Default, …)]`, since `cgp` v0.9.0 | Adds type parameters to the module's traits and impls | `cgp_module` |
+| `#[bounds(Bound, …)]`, since `cgp` v0.9.0 | Declares a public module type's associated-type bounds | a `pub` type inside a `cgp_module` |
 | `#[derive_delegate(Wrapper<Param>)]` | Generates a parameter-keyed dispatcher impl | `cgp_component` |
 | `#[prefix(@Path in Namespace)]` | Registers a component path through `RedirectLookup` | `cgp_component` |
 | `#[default_impl(Key in NamespacePath)]` | Registers a provider as a namespace default | `cgp_impl` |
-| `#[handle_error]` or `#[handle_error(Type, …)]`, since `cgp` v0.9.0 | Imports `Error` and rewrites the body's magic methods into error-trait calls | `cgp_fn`, `cgp_impl` |
-| `#[handle_log]`, since `cgp` v0.9.0 | Rewrites the body's magic macros, such as `log_info!`, into logging-trait calls | `cgp_fn`, `cgp_impl` |
+| `#[handle_error]` or `#[handle_error(Type, …)]`, since `cgp` v0.9.0 | Imports `Error` and rewrites the body's magic methods into error-trait calls | `cgp_fn`, `cgp_impl`, `cgp_module` |
+| `#[handle_log]`, since `cgp` v0.9.0 | Rewrites the body's magic macros, such as `log_info!`, into logging-trait calls | `cgp_fn`, `cgp_impl`, `cgp_module` |
 
 `#[implicit]` is a bare marker on an argument with a type and plain identifier, such as
 `#[implicit] width: f64`. It rejects `#[implicit(x)]` and `#[implicit = "x"]`. The host removes the
@@ -287,6 +296,12 @@ rewrites the log calls first. Its magic macros take an optional `target: "…",`
 a `;`, and a format string with its arguments, as [logging](logging.md#handle_log-and-its-magic-macros)
 describes with the calls the host rejects.
 
+Since `cgp` v0.9.0, `#[cgp_module]` takes the companion attributes at the module level, where each
+applies to every item, and rejects them on an item inside the module. `#[generics]` takes Rust type
+parameters, with bounds and a default that stays off the impls, and rejects a lifetime or a const
+parameter. `#[bounds]` takes Rust bounds, and is rejected on a function or a private type. Each may
+repeat, adding its entries in order.
+
 `#[derive_delegate]` supports a single dispatch key or a tuple, such as `Wrapper<(A, B)>`. Repeat
 the attribute to generate several dispatchers. This is legacy syntax; prefer `open` for new wiring
 where applicable. See [wiring](wiring.md).
@@ -319,7 +334,7 @@ TraitPath    -> TypePath
 TypeItems    -> UseTypeIdent
               | `{` ( UseTypeIdent ( `,` UseTypeIdent )* `,`? )? `}`
 
-UseTypeIdent -> IDENTIFIER ( `as` IDENTIFIER )? ( `=` Type )?
+UseTypeIdent -> `open`? IDENTIFIER ( `as` IDENTIFIER )? ( `=` Type )?
 ```
 
 Separate the trait path from its associated-type list with `.`. The trait path retains its own `::`
@@ -332,7 +347,13 @@ a `where` bound instead of a supertrait. The reserved keyword `in` separates the
 unambiguously from the preceding type.
 
 Equality constraints are accepted on `#[cgp_fn]` and `#[cgp_impl]`. `#[cgp_component]` accepts
-imports but rejects equality constraints because they produce impl-side bounds. See
+imports but rejects equality constraints because they produce impl-side bounds.
+
+Since `cgp` v0.9.0, a leading `open` imports a `#[cgp_module]` type and pins it to the module's
+alias, as `Transfers.{open Amount}`. `open` is read as a keyword only before another identifier, so
+a type named `open` stays a plain import. An open import takes no `= Type`, cannot name a generic
+associated type, and is rejected on `#[cgp_component]` and the macros that share its attributes,
+as the equality form is. See
 [abstract-types](abstract-types.md) for aliases, targets, and equality examples.
 
 ---

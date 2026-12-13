@@ -111,6 +111,14 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** `#[cgp_module]` turns an inline module into one blanket trait, whose methods
+  are the module's public functions and whose associated types are its public structs, enums, and
+  type aliases, emitted over the context's abstract types, with `#[generics]` for the traits'
+  parameters and `#[bounds]` for a type's associated-type bounds. `#[use_type(Trait.{open Name})]`
+  imports such a type pinned to the module's alias, so the item builds and reads the struct. On
+  v0.8.0, write a `#[cgp_fn]` per function. See
+  [functions and getters](functions-and-getters.md#cgp_module) and
+  [abstract types](abstract-types.md#importing-a-module-type).
 - **`cgp` v0.9.0:** `CanLog`, `CanLogWithContext`, and `CanFilterLog` log through a context's wiring
   per level, at paths under `@cgp.core.log` in `DefaultNamespace`, and `#[handle_log]`'s magic
   macros, `log_trace!` to `log_error!` and `log_any_level!`, write their calls in `#[cgp_fn]` and

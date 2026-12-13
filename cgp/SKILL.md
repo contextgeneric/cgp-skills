@@ -3,7 +3,7 @@ name: cgp
 description: >-
   Read, write, debug, and explain Context-Generic Programming (CGP) code in Rust.
   Use it for code that imports `cgp::prelude::*` or uses CGP's macros: the
-  component, provider, function, type, and getter attributes (`#[cgp_component]`,
+  component, provider, function, module, type, and getter attributes (`#[cgp_component]`,
   `#[cgp_impl]`, `#[cgp_fn]`, `#[cgp_type]`, `#[cgp_getter]`, and the other
   `#[cgp_*]` attributes), `#[handle_error]` with its `raise_error!` and `.wrap_error()`
   magic methods, `#[handle_log]` with its `log_info!` magic macros, `cgp_namespace!`,
@@ -307,6 +307,10 @@ Most CGP code is readable once you recognize a handful of shapes:
   implements `CanGreet`.
 - `check_components! { Person { GreeterComponent } }` is a compile-time assertion that the wiring is
   complete and all transitive dependencies are satisfied.
+- Since `cgp` v0.9.0, `#[cgp_module] pub mod transfers { … }` turns an inline module into one
+  blanket trait, `Transfers`: its public functions become methods, and its public structs, enums,
+  and type aliases become associated types. `#[use_type(Transfers.{open Amount})]` lets code outside
+  build and read the module's `Amount`.
 
 A consumer trait can also be implemented directly on a context like any normal Rust trait
 (`impl CanGreet for Person { … }`). CGP traits are a superset of vanilla traits, and the macros
@@ -332,6 +336,8 @@ generated code and legacy implementations, and some advanced cases still require
 | pass several args to `#[uses]` / `#[use_type]` | one attribute, comma-separated | repeating the same attribute |
 | bind several inner providers with `#[use_provider]` | one attribute per provider | a comma-separated list of pairs (it does not parse) |
 | add a supertrait that contributes methods | `#[extend(Trait)]` | native `pub trait …: Supertrait` |
+| group functions with the concrete types they share, which hold abstract types (since `cgp` v0.9.0) | `#[cgp_module]` on an inline module | a `#[cgp_fn]` per function, with each struct generic over the abstract types by hand |
+| build or read a module's struct outside the module (since `cgp` v0.9.0) | `#[use_type(Transfers.{open Amount})]` | a plain `Transfers.Amount` import, which keeps the type opaque |
 | dispatch a component per type, on any of its parameters | the `open` statement (or a namespace), one path segment per parameter | `#[derive_delegate]` + `UseDelegate<new …>` or `UseInputDelegate<new …>` tables |
 | verify a context is fully wired | separate `check_components!` (or `delegate_and_check_components!` for a basic starter context) | leaving a context's wiring unchecked |
 | build a field/list/string/path type | `Symbol!` / `Product!` / `Sum!` / `Path!` sugar | hand-written `Cons`/`Nil`/`Chars`/`Either`/`PathCons` |
@@ -821,6 +827,47 @@ predicates, including associated-type equality, beyond the forms accepted by `#[
 Use it when a function body borrows a generic value that should not become a trait parameter.
 For example, `#[impl_generics(Name: Display)]` can support an `#[implicit] name: &Name` argument.
 
+### `#[cgp_module]`
+
+Since `cgp` v0.9.0, `#[cgp_module]` on an inline module gives a family of functions one trait with
+one blanket impl, and lets the concrete types they share hold the context's abstract types. The
+module's public functions become the trait's methods, its private functions a private trait's, and
+its public structs, enums, and type aliases the trait's associated types. The trait takes the
+module's name in PascalCase unless the attribute names it, as `#[cgp_module(CanTransfer)]`:
+
+```rust
+#[cgp_module]
+#[use_type(HasCurrencyType.Currency, HasQuantityType.Quantity)]
+pub mod transfers {
+    use super::{HasCurrencyType, HasQuantityType};
+
+    #[bounds(Clone)]
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct Amount {
+        pub currency: Currency,
+        pub quantity: Quantity,
+    }
+
+    pub fn new_amount(currency: Currency, quantity: Quantity) -> Amount {
+        Amount { currency, quantity }
+    }
+
+    pub fn within_limit(&self, #[implicit] max_quantity: &Quantity, amount: &Amount) -> bool {
+        amount.quantity <= *max_quantity
+    }
+}
+```
+
+The module-level attributes are `#[cgp_fn]`'s companions, and each applies to every item; the body
+imports the traits they name, since their paths resolve inside the module. `Amount` is emitted as a
+hidden `__Amount<Currency, Quantity>` with the alias `Amount<Context>`, so its derives need only the
+abstract types to implement them, and a context stores one as `Amount<App>`. Outside the module, a
+plain import, `#[use_type(Transfers.Amount)]`, keeps the type opaque, usable through the module's
+functions and its `#[bounds]`; an open import, `Transfers.{open Amount}`, builds and reads the
+struct. Load [functions and getters](references/functions-and-getters.md#cgp_module) before
+writing a module, and [abstract types](references/abstract-types.md#importing-a-module-type)
+before importing its types.
+
 ### Getters
 
 Prefer `#[implicit]` arguments for reading fields from the provider's own context. They cover
@@ -1198,11 +1245,13 @@ Choose the remaining references by task:
   first. Covers summarizing raw errors, distinguishing hidden from surfaced causes, confirming a
   cause through a signature line, and delegating error reading to a sub-agent.
 - **[Functions and getters](references/functions-and-getters.md):** Load for field access and
-  function-style traits. Covers `HasField`, `#[cgp_fn]`, implicit access and its borrowing
-  rules, dependency attributes, getter macros, `UseField`/`WithField`, and `ChainGetters`.
+  function-style traits. Covers `HasField`, `#[cgp_fn]`, `#[cgp_module]` with `#[generics]` and
+  `#[bounds]` since `cgp` v0.9.0, implicit access and its borrowing rules, dependency attributes,
+  getter macros, `UseField`/`WithField`, and `ChainGetters`.
 - **[Abstract types](references/abstract-types.md):** Load for associated-type abstraction. Covers
   `#[cgp_type]`, `HasType`/`TypeProvider`, `UseType`/`UseDelegatedType` wiring, `#[use_type]` imports,
-  and `WithType`/`WithDelegatedType` adapters.
+  plain and open imports of a `#[cgp_module]` type since `cgp` v0.9.0, and
+  `WithType`/`WithDelegatedType` adapters.
 - **[Higher-order providers](references/higher-order-providers.md):** Load before composing
   providers. Covers inner-provider bounds, the context parameter, `#[use_provider]`, explicit
   provider calls, `UseContext` defaults, generic components, and cross-context dependencies.

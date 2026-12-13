@@ -287,6 +287,180 @@ Moving a bound onto the trait makes invalid uses fail earlier. `Ctx: RectangleAr
 produces `E0277` with a `required by a bound in RectangleArea` note. If `Clone` remained only on the
 impl, the generic bound would be accepted until a concrete context required that impl.
 
+## `#[cgp_module]`
+
+Since `cgp` v0.9.0, use `#[cgp_module]` when several functions with one implementation share the
+concrete types they build and read, and those types hold the context's abstract types. The
+attribute turns an inline module into one blanket trait: the public functions become its methods,
+and the public structs, enums, and type aliases become its associated types. Every context that
+meets the module's dependencies gains the trait, without wiring. On v0.8.0, write a `#[cgp_fn]` per
+function instead.
+
+The trait takes the module's name in PascalCase, so `transfers` gives `Transfers`, unless the
+attribute names it, as `#[cgp_module(CanTransfer)]`. A module named like one of its types, such as
+`transfer` beside `pub struct Transfer`, is rejected, since the trait would take the type's name.
+This module holds one type, two public functions, and a private helper:
+
+```rust
+#[cgp_type]
+pub trait HasCurrencyType {
+    type Currency: Clone + PartialEq;
+}
+
+#[cgp_type]
+pub trait HasQuantityType {
+    type Quantity: Clone + PartialOrd;
+}
+
+#[cgp_module]
+#[use_type(HasCurrencyType.Currency, HasQuantityType.Quantity)]
+pub mod transfers {
+    use super::{HasCurrencyType, HasQuantityType};
+
+    /// An amount of money in one currency.
+    #[bounds(Clone)]
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct Amount {
+        pub currency: Currency,
+        pub quantity: Quantity,
+    }
+
+    /// Builds an amount.
+    pub fn new_amount(currency: Currency, quantity: Quantity) -> Amount {
+        Amount { currency, quantity }
+    }
+
+    /// Checks an amount against the context's limit.
+    pub fn within_limit(&self, #[implicit] max_quantity: &Quantity, amount: &Amount) -> bool {
+        self.same_kind(amount) && amount.quantity <= *max_quantity
+    }
+
+    fn same_kind(&self, #[implicit] base_currency: &Currency, amount: &Amount) -> bool {
+        amount.currency == *base_currency
+    }
+}
+```
+
+A context that fixes the abstract types and holds both fields gets every method:
+
+```rust
+#[derive(HasField)]
+pub struct App {
+    pub base_currency: String,
+    pub max_quantity: u64,
+    pub balance: Amount<App>,
+}
+
+delegate_components! {
+    App {
+        CurrencyTypeProviderComponent: UseType<String>,
+        QuantityTypeProviderComponent: UseType<u64>,
+    }
+}
+
+// App::new_amount("EUR".into(), 5), then app.within_limit(&amount)
+```
+
+The module accepts structs, enums, type aliases, functions, and `use` declarations, `pub use`
+included, and rejects every other item kind, a module without an inline body, and a restricted
+visibility such as `pub(crate)`. The macro emits the module private under its own name and
+re-exports its contents with the module's visibility, as `pub use transfers::*;`, so the parent
+reaches the trait and the types.
+
+### Module-level attributes
+
+The module takes `#[cgp_fn]`'s companion attributes, `#[use_type]`, `#[uses]`, `#[extend]`,
+`#[extend_where]`, `#[impl_generics]`, `#[use_provider]`, `#[handle_error]`, and `#[handle_log]`,
+each applying to every item. On an item inside the module they are rejected, with a message that
+names the module-level form; `#[implicit]` stays on an argument, and ordinary attributes such as
+docs, `#[derive]`, and `#[cfg]` stay on their items. Each module type that mentions an abstract
+type takes it as a generic parameter, while each module type that mentions none, such as
+`pub struct Marker;`, stays as written:
+
+- **Paths resolve inside the module.** The generated code lives there, so the body imports the
+  traits the attributes name, as `use super::{HasCurrencyType, HasQuantityType};`. A missing import
+  fails with "cannot find trait" on the attribute. An `#[async_trait]` module imports
+  `use cgp::prelude::async_trait;` in its body.
+- **One `where` clause:** both impls carry every module-level bound and every function's
+  implicit-argument and `#[handle_error]` or `#[handle_log]` bounds. Every function therefore
+  requires what any function needs, here both fields, and the functions call each other in either
+  direction. Two functions that read one field as different types are rejected.
+- **Calls:** a function calls another as `self.name(...)` or `Self::name(...)`; a bare `name(...)`
+  fails with `E0425`.
+- **Function generics:** stay on the method, unlike `#[cgp_fn]`, which lifts them onto the trait.
+  An implicit argument whose type names a method generic is rejected.
+
+`#[generics(...)]` gives both traits and both impls type parameters of their own, with inline
+bounds and an optional default, which stays on the traits. A module type that mentions one takes it
+as a parameter, and a consumer names the instantiation, as `<App as Tags<u8>>::tag(...)`:
+
+```rust
+#[cgp_module]
+#[use_type(HasCurrencyType.Currency)]
+#[generics(T: Clone + Debug + PartialEq)]
+pub mod tags {
+    use super::HasCurrencyType;
+    use core::fmt::Debug;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct Tagged {
+        pub currency: Currency,
+        pub tag: T,
+    }
+
+    pub fn tag(currency: Currency, tag: T) -> Tagged {
+        Tagged { currency, tag }
+    }
+}
+```
+
+A lifetime or a const parameter in `#[generics]` is rejected.
+
+### Module types
+
+Each struct or enum that mentions an abstract type or a `#[generics]` parameter, directly or
+through another module type, is emitted as a hidden item with one parameter per such type, as
+`__Amount<Currency, Quantity>`. Each such module type, type aliases included, also gets an alias
+with its own name over the context's projections, `Amount<Context>`:
+
+- **Derives:** the hidden item keeps the user's derives, which then bound the abstract types, so
+  `#[derive(Clone, Debug)]` works for a context that is neither `Clone` nor `Debug` as long as its
+  currency and quantity are.
+- **Context fields:** a context stores a module type through the alias, as `Amount<App>`. A field
+  typed `<App as Transfers>::Amount` overflows with `E0275`.
+- **Inside the module:** write the bare name everywhere. In a signature or a body's type position, a
+  public type becomes `Self::Amount` and a private one its alias over `Self`; in a struct literal or
+  a pattern, the hidden name, whose parameters the compiler infers.
+- **Types without abstract types:** a `pub struct Marker;` stays as written, and its associated type
+  is the type itself, opaque to generic callers.
+- **Own type parameters:** `pub struct Tagged<T>` becomes the generic associated type
+  `type Tagged<T>;`, which a consumer names by hand as `<Self as Transfers>::Tagged<u8>`. A public
+  type with a lifetime parameter is rejected.
+
+`#[bounds(...)]` on a public module type declares the bounds of its associated type, as
+`type Amount: Clone;`, so every consumer of a plain import may clone it. Both impls then require
+`Amount<Self>: Clone`, so a context whose abstract types fail the bound loses every function of the
+module. `#[bounds]` on a function or a private type is rejected.
+
+### Known issues
+
+These cases fail at compile time, and each has its workaround:
+
+- **Impl blocks:** an impl block inside the module is rejected; write a `Display` impl outside it,
+  on the hidden item, as `impl<C: Display, Q: Display> Display for __Amount<C, Q>`.
+- **Nested items and macro bodies:** the rewrite sees only bare names, so a module type inside a
+  macro invocation such as `vec![…]`, or written as `self::Amount`, is not rewritten, and a nested
+  `fn` in a body cannot name a module type (`E0401`).
+- **A clashing supertrait:** a supertrait from `#[extend]` that declares the same associated type
+  name makes `Self::Amount` ambiguous (`E0221`); rename the module type.
+- **`#[cfg]` on an item that adds a predicate,** a function with implicit arguments or magic calls,
+  or a type with `#[bounds]`, is unsupported: the predicate stays on the shared `where` clause.
+- **Diagnostics** name the hidden items, as
+  `transfers::__Amount<<App as HasCurrencyType>::Currency, …>`.
+
+To build or read a module type in code outside the module, import it with `#[use_type]`, plain or
+open, as [abstract types](abstract-types.md#importing-a-module-type) describes.
+
 ## `#[cgp_auto_getter]`
 
 Prefer [implicit arguments](#implicit-arguments) for fields on the
@@ -534,7 +708,9 @@ field-inferred associated type. Choose `#[cgp_auto_getter]` for fields matching 
 `#[cgp_getter]` with `UseField` when wiring must select the source field.
 
 Use `#[cgp_fn]` for an operation with one implementation and a full [component](components.md) for
-interchangeable providers. These forms can share the same field-access traits and rules.
+interchangeable providers. These forms can share the same field-access traits and rules. Since
+`cgp` v0.9.0, use `#[cgp_module]` when several one-implementation functions share concrete types
+that hold abstract types.
 
 ## Further reference
 
@@ -547,6 +723,11 @@ These online references describe the constructs as of CGP v0.8.0:
 - [`#[uses]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/uses.md)
 - [`#[extend]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/extend.md)
 - [`#[extend_where]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/extend_where.md)
+- [`#[cgp_module]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/cgp_module.md),
+  since `cgp` v0.9.0
+- [`#[generics]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/generics.md)
+  and [`#[bounds]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/bounds.md),
+  since `cgp` v0.9.0
 - [`#[cgp_auto_getter]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/cgp_auto_getter.md)
 - [`#[cgp_getter]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/cgp_getter.md)
 - [`UseField`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/use_field.md)

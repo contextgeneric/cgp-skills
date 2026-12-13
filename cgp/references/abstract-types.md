@@ -155,7 +155,8 @@ definition use a bare name such as `Scalar` or `Error` while the macro generates
 such as `<Self as HasScalarType>::Scalar`.
 
 Declare imports alongside `#[cgp_fn]`, `#[cgp_impl]`, or `#[cgp_component]` with
-`#[use_type(Trait.AssocType)]`. The dot separates the trait from its associated type, including when
+`#[use_type(Trait.AssocType)]`; since `cgp` v0.9.0, `#[cgp_module]` takes it at the module level,
+for every item. The dot separates the trait from its associated type, including when
 the trait has a path or generic arguments, as in `errors::HasErrorType.Error` or
 `HasFooType<X>.Foo`.
 
@@ -249,6 +250,68 @@ Every imported identifier or alias must be unique across the attribute specifica
 each braced list. Duplicate names make substitution ambiguous and produce a compile error on every
 host macro.
 
+## Importing a module type
+
+Since `cgp` v0.9.0, a [`#[cgp_module]`](functions-and-getters.md#cgp_module)'s public types are
+associated types of its trait, which code outside the module imports with `#[use_type]`. With the
+module `transfers` and its `Amount` from that reference, an import takes one of two forms:
+
+- **Plain,** `#[use_type(Transfers.Amount)]`: the type stays opaque. The item calls the module's
+  functions on it and uses the bounds the module's `#[bounds]` declares, or its own, as
+  `where Amount: Clone`. A struct literal or a field read fails, with `E0609` for the read.
+- **Open,** `#[use_type(Transfers.{open Amount})]`: the type is pinned to the module's alias, so the
+  item builds the struct with a literal, matches it, and reads its fields.
+
+Both forms add `Self: Transfers`, so the item applies only to contexts that meet every dependency of
+the module's functions. Keep a module's types and their builders in a module of their own when
+consumers should not need the other functions' fields. These two functions import `Amount` each
+way:
+
+```rust
+#[cgp_fn]
+#[use_type(HasCurrencyType.Currency, HasQuantityType.Quantity, Transfers.Amount)]
+pub fn twin_amounts(&self, currency: Currency, quantity: Quantity) -> (Amount, Amount) {
+    let amount = Self::new_amount(currency, quantity);
+    (amount.clone(), amount)
+}
+
+#[cgp_fn]
+#[use_type(HasCurrencyType.Currency, HasQuantityType.Quantity, Transfers.{open Amount})]
+pub fn amount_of(&self, currency: Currency, quantity: Quantity) -> Amount {
+    Amount { currency, quantity }
+}
+```
+
+`twin_amounts` clones the opaque `Amount` through the module's `#[bounds(Clone)]`. An open import
+emits the bound `Self: Transfers<Amount = Amount<Self>>`, where the alias's path is the trait's
+path with its last segment replaced by the type's name. It rewrites the body's expressions and
+patterns that name the type so they reach the alias with its argument:
+
+- **Structs:** `Amount { .. }`, in an expression or a pattern, becomes `Amount::<Self> { .. }`.
+- **Variants:** `Outcome::Held { .. }` and `Outcome::Done(x)` become `Outcome::<Self>::Held { .. }`
+  and `Outcome::<Self>::Done(x)`.
+- **Tuple structs:** `Pair(a, b)`, called or matched, becomes `Pair::<Self> { 0: a, 1: b }`, and a
+  trailing `..` stays as the pattern's rest.
+
+`{open Amount as Money}` renames the import, and with `in Bank` the alias takes `Bank` in place of
+`Self`. An open import is accepted on `#[cgp_fn]`, `#[cgp_impl]`, and `#[cgp_module]`, and rejected
+on `#[cgp_component]`, `#[cgp_getter]`, and `#[cgp_auto_getter]`, which have no impl to carry the
+pin. It is also rejected beside an equality, as `{open Amount = T}`, and for a generic associated
+type. The open import fails at compile time in these cases, which `#[use_type]` cannot see, since
+the module is another item:
+
+- **The alias is out of scope:** a consumer that imports only the trait gets "cannot find type
+  `Amount`" on a bound it never wrote. Import the alias beside the trait, as
+  `use crate::ledger::{Amount, Transfers};`, or name the trait by a path whose prefix reaches it.
+- **The alias takes other arguments:** a module type that mentions a `#[generics]` parameter has the
+  alias `Tagged<Context, T>`, and one that mentions only such parameters, or only abstract types
+  imported `in` another context, has an alias without `Context`. The pin fails with `E0107`, as it
+  does for a type without abstract types, which has no alias. Pin such a type by hand with the
+  equality form, as `Tags<u8>.{Tagged = Tagged<Self, u8>}`.
+- **A macro body:** the rewrite skips it, so `matches!(o, Outcome::Done(_))` fails with `E0284`;
+  write `Outcome::<Self>::Done(_)` there.
+- **A `..` before another element,** as `Pair(.., b)`, stays as written and fails with `E0532`.
+
 ## Sharing one type across contexts
 
 A context can select one abstract type for all providers and traits that depend on it. Every use of
@@ -277,4 +340,6 @@ Consult the online knowledge base for complete syntax and expansions:
 - [`#[cgp_type]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/cgp_type.md)
 - [`HasType`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/components/has_type.md)
 - [`UseType` provider](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/use_type.md)
-- [`#[use_type]` attribute](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/use_type.md)
+- [`#[use_type]` attribute](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/use_type.md),
+  with its [open imports](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/use_type.md#open-imports)
+  since `cgp` v0.9.0
