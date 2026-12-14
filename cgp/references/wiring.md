@@ -400,9 +400,9 @@ pub fn notifier_from_config(kind: &str) -> Option<Arc<dyn DynNotifier<App> + Sen
 ```
 
 `NotifyByEmail` and `NotifyBySlack` are ordinary `#[cgp_impl]` providers of `Notifier`, each reading
-its own field; the email provider also raises a `String` error through the context, which the `open`
-entry wires to `RaiseFrom`. Each `app.notify(...)` reads the field and makes one indirect call; the
-provider behind it keeps its static wiring. Follow these rules:
+its own field. The email provider also raises a `String` error through the context, which the
+`open` entry wires to `RaiseFrom`. Each `app.notify(...)` reads the field and makes one indirect
+call, and the provider behind that call keeps its static wiring. Follow these rules:
 
 - **Check every selectable provider.** `check_components!` on the `UseDyn` entry checks the field
   and its dyn type, not the providers the field may hold. Without the `#[check_providers]` check, a
@@ -433,17 +433,19 @@ compiles. CGP's `#[async_trait]` above `#[cgp_component]` turns it into `impl Fu
 macro rejects; below, the dyn type fails with `E0038`, because a trait object cannot return
 `impl Future`. Use the `async-trait` crate's `#[async_trait::async_trait]` below `#[cgp_component]`,
 which boxes each future. Its default form returns a `Send` future and needs a `Sync` context, such
-as through `#[extend(Sync)]`; its `?Send` form needs neither.
+as through `#[extend(Sync)]`, so the field's dyn type must then be `+ Send + Sync`. Its `?Send` form
+needs neither.
 
 ## Related constructs
 
 Consult these references for the constructs used in wiring:
 
 - [Components](components.md): Consumer and provider traits, markers, and generated impls.
-- [Checking](checking.md): Verifying wiring and transitive dependencies.
+- [Checking](checking.md): Verifying wiring and transitive dependencies, and
+  [`#[check_providers]`](checking.md#checking-providers-directly-with-check_providers) for the
+  providers a `UseDyn` field may hold.
 - [Namespaces](namespaces.md): Shared tables and path-based dispatch.
 - [Higher-order providers](higher-order-providers.md): `UseContext`, provider composition, and legacy `UseDelegate` dispatch.
-- [Checking](checking.md#checking-providers-directly-with-check_providers): `#[check_providers]` for the providers a `UseDyn` field may hold.
 
 ## Further reference
 

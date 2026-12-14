@@ -52,7 +52,9 @@ The generated names identify these roles:
 | `__Components__` | Inner delegation table |
 | `__Delegate__` | Provider selected from a table |
 | `__Params__` | Parameter tuple passed to `IsProviderFor` |
-| `__Tag__` | Getter's field tag parameter |
+| `__Tag__` | Field tag parameter of a getter, or since `cgp` v0.9.0 of `UseDyn` |
+| `__Value__` | Since `cgp` v0.9.0, the type of the field a `UseDyn` impl reads |
+| `__Dyn__` | Since `cgp` v0.9.0, the dyn-compatible type that field dereferences to |
 | `__Table__` | Namespace table parameter |
 
 Generated references to CGP constructs use `::cgp::macro_prelude::<Name>`. This allows expansions to
@@ -310,9 +312,10 @@ the attribute to generate several dispatchers. This is legacy syntax; prefer `op
 where applicable. See [wiring](wiring.md).
 
 Since `cgp` v0.9.0, `#[derive_dyn]` is written bare or with the dyn-compatible trait's name, and may
-appear once per component. It checks the trait first and rejects, with a message on the item, a
-method whose receiver is not `&self`, a method with type or const parameters, `impl Trait` in an
-argument or return type, a generic associated type, and an associated const. See
+appear once per component. A second name or the `#[derive_dyn = "Name"]` form is rejected. The
+macro checks the trait first and rejects, with a message on the item, a method without a `&self`
+receiver, a method with type or const parameters, `impl Trait` in an argument or return type, a
+generic associated type, and an associated const. See
 [wiring](wiring.md#choosing-a-provider-at-runtime).
 
 `#[prefix]` registers a component in a namespace and generates a `RedirectLookup` impl. Repeat it
