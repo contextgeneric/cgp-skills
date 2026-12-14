@@ -110,9 +110,10 @@ provider blanket impl forwards through `DelegateComponent<{Name}Component>`, usi
 component marker as the key.
 
 The macro also generates `UseContext` and `RedirectLookup` impls, a dispatcher impl for each
-`#[derive_delegate]`, and prefix impls for `#[prefix]`. Trait generics follow the context parameter
-in the provider trait and form the `IsProviderFor` `Params` tuple. See [components](components.md)
-for a complete expansion.
+`#[derive_delegate]`, prefix impls for `#[prefix]`, and since `cgp` v0.9.0, for `#[derive_dyn]`, a
+dyn-compatible trait with its `AsDyn` and `UseDyn` impls. Trait generics follow the context
+parameter in the provider trait and form the `IsProviderFor` `Params` tuple. See
+[components](components.md) for a complete expansion.
 
 ### `#[cgp_type]` and `#[cgp_getter]`
 
@@ -259,6 +260,7 @@ table lists their accepted forms, effects, and hosts:
 | `#[generics(Param: Bound = Default, …)]`, since `cgp` v0.9.0 | Adds lifetime, type, and const parameters to the module's traits and impls | `cgp_module` |
 | `#[bounds(Bound, …)]`, since `cgp` v0.9.0 | Declares a public module type's associated-type bounds | a `pub` type inside a `cgp_module` |
 | `#[derive_delegate(Wrapper<Param>)]` | Generates a parameter-keyed dispatcher impl | `cgp_component` |
+| `#[derive_dyn]` or `#[derive_dyn(Name)]`, since `cgp` v0.9.0 | Generates a dyn-compatible trait, its `AsDyn` impl, and a `UseDyn` provider | `cgp_component`; `cgp_type` and `cgp_getter` reject it |
 | `#[prefix(@Path in Namespace)]` | Registers a component path through `RedirectLookup` | `cgp_component` |
 | `#[default_impl(Key in NamespacePath)]` | Registers a provider as a namespace default | `cgp_impl` |
 | `#[handle_error]` or `#[handle_error(Type, …)]`, since `cgp` v0.9.0 | Imports `Error` and rewrites the body's magic methods into error-trait calls | `cgp_fn`, `cgp_impl`, `cgp_module` |
@@ -306,6 +308,12 @@ a private type. Each may repeat, adding its entries in order.
 `#[derive_delegate]` supports a single dispatch key or a tuple, such as `Wrapper<(A, B)>`. Repeat
 the attribute to generate several dispatchers. This is legacy syntax; prefer `open` for new wiring
 where applicable. See [wiring](wiring.md).
+
+Since `cgp` v0.9.0, `#[derive_dyn]` is written bare or with the dyn-compatible trait's name, and may
+appear once per component. It checks the trait first and rejects, with a message on the item, a
+method whose receiver is not `&self`, a method with type or const parameters, `impl Trait` in an
+argument or return type, a generic associated type, and an associated const. See
+[wiring](wiring.md#choosing-a-provider-at-runtime).
 
 `#[prefix]` registers a component in a namespace and generates a `RedirectLookup` impl. Repeat it
 to register the component in several namespaces.
