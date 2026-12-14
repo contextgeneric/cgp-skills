@@ -111,6 +111,12 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** `#[derive_dyn]` on a component generates a dyn-compatible trait,
+  `Dyn{Provider}<Context>`, its impl for `AsDyn<P>`, the value form of every provider, and a
+  `UseDyn<Tag>` provider that calls the value stored in a context field, so a context chooses the
+  provider at runtime. Both types come from `cgp::core::component`. On v0.8.0, a hand-written
+  provider matches on an enum or calls a `dyn Trait` field. See
+  [wiring](wiring.md#choosing-a-provider-at-runtime).
 - **`cgp` v0.9.0:** `#[cgp_module]` turns an inline module into one blanket trait, whose methods are
   the module's public functions and whose associated types are its public structs, enums, and type
   aliases, emitted over the context's abstract types. `#[generics]` gives the traits parameters, and

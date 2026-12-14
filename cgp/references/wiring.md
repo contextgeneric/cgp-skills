@@ -22,7 +22,10 @@ reads it. Rust's coherence rules permit at most one applicable impl for each `Se
 lookup has an unambiguous result.
 
 Component entries map `…Component` markers to provider types. The compiler resolves these
-associations and emits statically dispatched calls, without a runtime table or vtable lookup.
+associations and emits statically dispatched calls, without a runtime table or vtable lookup. An
+entry that names `UseDyn` resolves the same way, and the provider it selects then calls a trait
+object stored in a field, as [Choosing a provider at runtime](#choosing-a-provider-at-runtime)
+describes.
 
 A component entry connects the context to the selected provider through generated blanket impls.
 Once the provider's dependencies are satisfied, the context implements the consumer trait and calls
@@ -325,6 +328,112 @@ Prefer `open` for new per-type wiring. The legacy form remains for compatibility
 be deprecated and removed. See [higher-order providers](higher-order-providers.md) when reading its
 dispatch mechanics in existing code.
 
+## Choosing a provider at runtime
+
+Since `cgp` v0.9.0, a context can choose a component's provider at runtime, from configuration, a
+test, or a later assignment, by storing it as a trait object in a field. Mark the component with
+`#[derive_dyn]` beside `#[cgp_component]`. The attribute generates three items:
+
+- **`Dyn{Provider}<Context>`:** a dyn-compatible trait, the provider trait with a `&self` receiver
+  added before the context parameter of each method. `#[derive_dyn(Name)]` names it otherwise, for a
+  default name that would clash.
+- **An impl for `AsDyn<P>`:** for every provider `P` of the component, `AsDyn::<P>::new()` is a
+  value of the dyn-compatible trait whose methods call `P`. `AsDyn<P>` is `Send` and `Sync` for
+  every `P`.
+- **An impl for `UseDyn<Tag>`:** the provider trait, implemented by reading the field `Tag`,
+  dereferencing it through any pointer, such as `Box`, `Arc`, `Rc`, or `&`, and calling the value's
+  method with the context.
+
+`UseDyn` and `AsDyn` come from `cgp::core::component`, outside the prelude. A context that sends
+notifications by email or by Slack carries the fields of both providers and the chosen one:
+
+```rust
+use std::sync::Arc;
+
+use cgp::core::component::{AsDyn, UseDyn};
+
+#[cgp_component(Notifier)]
+#[derive_dyn]
+#[use_type(HasErrorType.Error)]
+pub trait CanNotify {
+    fn notify(&self, recipient: &str, message: &str) -> Result<String, Error>;
+}
+
+#[derive(HasField)]
+pub struct App {
+    pub smtp_relay: String,
+    pub slack_channel: String,
+    pub notifier: Arc<dyn DynNotifier<App> + Send + Sync>,
+}
+
+delegate_components! {
+    App {
+        open ErrorRaiserComponent;
+
+        ErrorTypeProviderComponent: UseType<String>,
+        @ErrorRaiserComponent.String: RaiseFrom,
+        NotifierComponent: UseDyn<Symbol!("notifier")>,
+    }
+}
+
+check_components! {
+    App {
+        NotifierComponent,
+    }
+}
+
+check_components! {
+    #[check_trait(CheckSelectableNotifiers)]
+    #[check_providers(NotifyByEmail, NotifyBySlack)]
+    App {
+        NotifierComponent,
+    }
+}
+
+pub fn notifier_from_config(kind: &str) -> Option<Arc<dyn DynNotifier<App> + Send + Sync>> {
+    match kind {
+        "email" => Some(Arc::new(AsDyn::<NotifyByEmail>::new())),
+        "slack" => Some(Arc::new(AsDyn::<NotifyBySlack>::new())),
+        _ => None,
+    }
+}
+```
+
+`NotifyByEmail` and `NotifyBySlack` are ordinary `#[cgp_impl]` providers of `Notifier`, each reading
+its own field; the email provider also raises a `String` error through the context, which the `open`
+entry wires to `RaiseFrom`. Each `app.notify(...)` reads the field and makes one indirect call; the
+provider behind it keeps its static wiring. Follow these rules:
+
+- **Check every selectable provider.** `check_components!` on the `UseDyn` entry checks the field
+  and its dyn type, not the providers the field may hold. Without the `#[check_providers]` check, a
+  provider whose field the context lacks fails only at its conversion to the trait object, with an
+  `E0277` that names the provider and its provider trait rather than the missing field, as ``the
+  trait bound `NotifyBySlack: Notifier<App>` is not satisfied``.
+- **Name an associated type in the dyn type.** A component's associated type without parameters
+  passes through, and the field names it, as `dyn DynTemplateRenderer<App, Output = String>`;
+  omitting it fails with `E0191`.
+- **Stateful values implement the trait directly.** A type of the user's own, such as a test's
+  recording notifier, implements `DynNotifier<Context>` for every context and is stored in the field
+  like an `AsDyn` value.
+- **A higher-ranked field for a lifetime parameter.** A component `CanLabel<'a>` gets
+  `DynLabeler<'a, Context>`, stored as `Box<dyn for<'a> DynLabeler<'a, App>>`.
+- **`open` for a type parameter.** A component with a type parameter gets one dyn trait over it, and
+  `open` wires each value to its own field, as
+  `@PriceFormatterComponent.Usd: UseDyn<Symbol!("usd_formatter")>`.
+
+The macro rejects, with a message on the item, every component it cannot serve: a method without a
+receiver or with any receiver but `&self`, a method with type or const parameters, `impl Trait` in
+an argument or the return type, `impl Future` included, a generic associated type, and an associated
+const. `#[cgp_type]` and `#[cgp_getter]` reject the attribute, and `#[cgp_auto_getter]` drops it
+without an error. The error components cannot take it, since `raise_error` has no receiver.
+
+An `async fn` passes the check, and the attribute that desugars it decides whether the dyn type
+compiles. CGP's `#[async_trait]` above `#[cgp_component]` turns it into `impl Future`, which the
+macro rejects; below, the dyn type fails with `E0038`, because a trait object cannot return
+`impl Future`. Use the `async-trait` crate's `#[async_trait::async_trait]` below `#[cgp_component]`,
+which boxes each future. Its default form returns a `Send` future and needs a `Sync` context, such
+as through `#[extend(Sync)]`; its `?Send` form needs neither.
+
 ## Related constructs
 
 Consult these references for the constructs used in wiring:
@@ -333,6 +442,7 @@ Consult these references for the constructs used in wiring:
 - [Checking](checking.md): Verifying wiring and transitive dependencies.
 - [Namespaces](namespaces.md): Shared tables and path-based dispatch.
 - [Higher-order providers](higher-order-providers.md): `UseContext`, provider composition, and legacy `UseDelegate` dispatch.
+- [Checking](checking.md#checking-providers-directly-with-check_providers): `#[check_providers]` for the providers a `UseDyn` field may hold.
 
 ## Further reference
 
@@ -341,3 +451,8 @@ The knowledge base provides complete definitions and expansions:
 - [`delegate_components!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/delegate_components.md).
 - [`DelegateComponent`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/traits/delegate_component.md).
 - [`UseContext`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/use_context.md).
+- [`#[derive_dyn]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/derive_dyn.md),
+  [`UseDyn`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/use_dyn.md),
+  and [`AsDyn`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/as_dyn.md),
+  with the [configured notifier](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/examples/configured-notifier.md)
+  example.

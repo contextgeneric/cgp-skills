@@ -60,7 +60,9 @@ The macro adds that doc line to every provider trait, after the consumer trait's
 has one, so an editor's hover on the trait names the key to import.
 
 Implement a provider trait on a dedicated zero-sized provider struct. The struct serves only as a
-type-level marker and is never instantiated. Each provider owns a distinct `Self` type while
+type-level marker and is never instantiated, except as the value form `AsDyn<Provider>` that a
+`#[derive_dyn]` component stores in a field since `cgp` v0.9.0 (see
+[wiring](wiring.md#choosing-a-provider-at-runtime)). Each provider owns a distinct `Self` type while
 remaining generic over `Context`, allowing `GreetHello`, `GreetGoodbye`, and other implementations
 to coexist. See [bypassing
 coherence](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/concepts/coherence.md)
