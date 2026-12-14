@@ -407,8 +407,9 @@ provider behind it keeps its static wiring. Follow these rules:
 - **Check every selectable provider.** `check_components!` on the `UseDyn` entry checks the field
   and its dyn type, not the providers the field may hold. Without the `#[check_providers]` check, a
   provider whose field the context lacks fails only at its conversion to the trait object, with an
-  `E0277` that names the provider and its provider trait rather than the missing field, as ``the
-  trait bound `NotifyBySlack: Notifier<App>` is not satisfied``.
+  `E0277` that leads with the provider and its provider trait, as ``the trait bound
+  `NotifyBySlack: Notifier<App>` is not satisfied``, and names the missing field only in a `help:`
+  note, as a truncated `HasField<Symbol<…>>` bound.
 - **Name an associated type in the dyn type.** A component's associated type without parameters
   passes through, and the field names it, as `dyn DynTemplateRenderer<App, Output = String>`;
   omitting it fails with `E0191`.
