@@ -434,7 +434,7 @@ macro rejects; below, the dyn type fails with `E0038`, because a trait object ca
 `impl Future`. Use the `async-trait` crate's `#[async_trait::async_trait]` below `#[cgp_component]`,
 which boxes each future. Its default form returns a `Send` future and needs a `Sync` context, such
 as through `#[extend(Sync)]`. The field must then keep the context `Sync`, as
-`Arc<dyn DynNotifier<App> + Send + Sync>` does. Its `?Send` form needs neither.
+`Arc<dyn DynNotifier<App> + Send + Sync>` does. The crate's `?Send` form needs neither.
 
 ## Related constructs
 
