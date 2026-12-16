@@ -269,14 +269,14 @@ table lists their accepted forms, effects, and hosts:
 | `#[handle_log]`, since `cgp` v0.9.0 | Rewrites the body's magic macros, such as `log_info!`, into logging-trait calls | `cgp_fn`, `cgp_impl`, `cgp_module` |
 
 `#[implicit]` takes an argument with a type and plain identifier, such as `#[implicit] width: f64`.
-Since `cgp` v0.9.0, it may name one getter type, as in `#[implicit(CloneField)] name: String` or
-`#[implicit(CloneField<UseField<Symbol!("first_name")>>)]`; on v0.8.0 it was a bare marker that
-rejected `#[implicit(x)]`. It now rejects an empty list, a name-value form such as `#[implicit = "x"]`,
-and more than one getter argument. The host removes the argument, adds the field or getter bound,
-and binds the value at the start of the body. A bare owned argument copies through `CopyField`,
-which requires `Copy` on the field, and a named getter applies no conversion: an owned getter
-implements `ValueGetter` and a `&T` getter implements `FieldGetter`. A mutable implicit must be the
-only implicit argument and requires `&mut self`.
+Since `cgp` v0.9.0, it may also name one getter type, as in `#[implicit(CloneField)] name: String`
+or `#[implicit(CloneField<UseField<Symbol!("first_name")>>)]`. On v0.8.0, it was a bare marker that
+rejected `#[implicit(x)]`. The attribute rejects an empty list, a name-value form such as
+`#[implicit = "x"]`, and more than one getter argument. The host removes the argument, adds the
+field or getter bound, and binds the value at the start of the body. A bare owned argument copies
+through `CopyField`, which requires `Copy` on the field. A named getter applies no conversion: an
+owned getter implements `ValueGetter`, and a `&T` getter implements `FieldGetter`. A mutable
+implicit must be the only implicit argument and requires `&mut self`.
 
 `#[uses]` accepts comma-separated bounds and accumulates repeated attributes. Prefer the simple
 `Trait<Params>` form. Associated-type equality such as `HasErrorType<Error = AppError>` is also

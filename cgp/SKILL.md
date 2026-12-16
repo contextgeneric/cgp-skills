@@ -844,12 +844,12 @@ fn rectangle_area(&self, #[implicit] width: f64, #[implicit] height: f64) -> f64
 This generates a `RectangleArea` trait (named from the function in PascalCase, or `#[cgp_fn(MyName)]`
 to override) with a blanket impl for any context that has `width: f64` and `height: f64` fields.
 Since `cgp` v0.9.0, a bare owned implicit argument copies its field through `CopyField` and requires
-the field's concrete type to be `Copy`; `#[implicit(CloneField)]` clones instead, and
-`#[implicit(GetterType)]` names another getter. On v0.8.0, an owned implicit argument cloned its
-field. A `&str` argument borrows any field that implements `AsRef<str>`, such as `String` or
-`Box<str>`. Generic
-parameters on the function move to the trait and impl, and the `where` clause becomes impl-side
-dependencies on the impl only. Generic *method* parameters are intentionally unsupported. Prefer
+the context's concrete field type to be `Copy`. Naming `#[implicit(CloneField)]` clones the field
+instead. Naming any other getter as `#[implicit(GetterType)]` supplies the value through that
+getter. On v0.8.0, an owned implicit argument cloned its field. A `&str` argument borrows any field
+that implements `AsRef<str>`, such as `String` or `Box<str>`. Generic parameters on the function
+move to the trait and impl, and the `where` clause becomes an impl-side dependency on the impl
+only. Generic *method* parameters are intentionally unsupported. Prefer
 implicit arguments for basic code, because they make CGP look like ordinary functions.
 
 ### `#[uses]`, `#[extend]`, `#[extend_where]`

@@ -189,7 +189,7 @@ Use `UseContext` as an inner provider when a [higher-order provider](higher-orde
 should defer to the context's existing implementation. Higher-order providers often make it the default
 type argument, allowing wiring to name an explicit inner provider only when that choice should
 differ. Since `cgp` v0.9.0, `CopyField` and `CloneField` also default their inner getter to
-`UseContext`, which reads the field named by the argument's tag through the context's `HasField` impl.
+`UseContext`. It reads the field named by the argument's tag through the context's `HasField` impl.
 
 Never delegate a component to `UseContext` when that delegation is the context's only implementation
 of the component. Resolution would require the consumer trait to obtain the provider trait, then

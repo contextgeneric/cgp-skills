@@ -209,8 +209,8 @@ where
 }
 ```
 
-On v0.8.0, each owned argument instead contributed a `HasField` bound and a `get_field` call with
-`.clone()`, so the impl carried two `Self: HasField<...>` bounds and read each field with
+On v0.8.0, each owned argument contributed a `HasField` bound and a `get_field` call with `.clone()`
+instead. The impl therefore carried two `Self: HasField<...>` bounds and read each field with
 `self.get_field(PhantomData::<Symbol!("…")>).clone()`.
 
 The substitution matches single-segment type paths without arguments whose identifier equals the
