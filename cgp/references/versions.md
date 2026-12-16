@@ -111,6 +111,14 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** a bare owned `#[implicit]` argument copies its field through `CopyField` and
+  requires the field's concrete type to be `Copy`, and `#[implicit(CloneField)]` opts into a clone.
+  `#[implicit(GetterType)]` names a getter over `ValueGetter` for owned values or `FieldGetter` for a
+  `&T`, with no conversion, and getter traits' owned returns copy through `copy_value` and require
+  `Copy`. On v0.8.0, owned implicit arguments and getter returns cloned. Replace a non-`Copy` owned
+  implicit read with `#[implicit(CloneField)]`, a borrow such as `&str` or `&[T]`, or a `&T`
+  argument; replace a non-`Copy` getter return with `&T`. See [functions and
+  getters](functions-and-getters.md#implicit-arguments).
 - **`cgp` v0.9.0:** `#[derive_dyn]` on a component generates a dyn-compatible trait,
   `Dyn{Provider}<Context>`, its impl for `AsDyn<P>`, the value form of every provider, and a
   `UseDyn<Tag>` provider that calls the value stored in a context field, so a context chooses the

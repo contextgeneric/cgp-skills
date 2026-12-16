@@ -12,9 +12,9 @@ the `HasField` operations they generate.
 This is an [impl-side dependency](components.md): the implementation requires it, but the consumer
 interface does not expose it.
 
-The examples use CGP v0.8.0, apart from the `#[cgp_module]` section's, which need v0.9.0, and assume
-`use cgp::prelude::*;`, with `HasField` from `cgp::core::field::traits` and `UseField` from
-`cgp::core::field::impls`.
+The examples use CGP v0.8.0, apart from the `#[cgp_module]` section's, which need v0.9.0, and the
+implicit getter forms marked since `cgp` v0.9.0. They assume `use cgp::prelude::*;`, with `HasField`
+from `cgp::core::field::traits` and `UseField` from `cgp::core::field::impls`.
 
 `HasField` declares the field’s type as `Value` and returns a reference to it. The
 `PhantomData<Tag>` argument identifies which field to read when several impls are available:
@@ -95,8 +95,8 @@ pub fn rectangle_area(&self, #[implicit] width: f64, #[implicit] height: f64) ->
 }
 ```
 
-The generated `RectangleArea` method takes only `&self`. Each implicit argument becomes a `HasField`
-bound and a binding at the start of the blanket impl’s body:
+The generated `RectangleArea` method takes only `&self`. On v0.8.0, each implicit argument becomes a
+`HasField` bound and a binding at the start of the blanket impl’s body:
 
 ```rust
 /// The trait for the `rectangle_area` operation.
@@ -113,6 +113,29 @@ where
     fn rectangle_area(&self) -> f64 {
         let width: f64 = self.get_field(PhantomData::<Symbol!("width")>).clone();
         let height: f64 = self.get_field(PhantomData::<Symbol!("height")>).clone();
+        width * height
+    }
+}
+```
+
+Since `cgp` v0.9.0, a bare owned argument binds through `CopyField` and a `ValueGetter` predicate
+instead, while the trait stays the same:
+
+```rust
+impl<__Context__> RectangleArea for __Context__
+where
+    CopyField: ValueGetter<Self, Symbol!("width"), Value = f64>,
+    CopyField: ValueGetter<Self, Symbol!("height"), Value = f64>,
+{
+    fn rectangle_area(&self) -> f64 {
+        let width: f64 = <CopyField as ValueGetter<Self, Symbol!("width")>>::get_value(
+            self,
+            PhantomData,
+        );
+        let height: f64 = <CopyField as ValueGetter<Self, Symbol!("height")>>::get_value(
+            self,
+            PhantomData,
+        );
         width * height
     }
 }
@@ -158,10 +181,23 @@ macro removes the argument from the public signature, adds the corresponding `Ha
 binds the field value at the start of the body. For example, `#[implicit] width: f64` requires a
 field named `width` of type `f64`.
 
-Owned implicit arguments clone the field value, leaving the context unchanged. An argument such as
-`f64` or `String` reads the field by reference and calls `.clone()`. The `&str` shorthand instead
-borrows any `AsRef<str>` field through `.as_ref()`, so a `String`, a `Cow<str>`, or a `Box<str>` field
-all work and none of them needs an allocator:
+On v0.8.0, owned implicit arguments clone the field value, leaving the context unchanged, so an
+argument such as `f64` or `String` reads the field by reference and calls `.clone()`.
+
+Since `cgp` v0.9.0, a bare owned argument copies through `CopyField` and requires the context's
+concrete field type to be `Copy`, so `f64` works and a `String` field does not. Name `CloneField` to
+clone a `Clone`-only field, as in `#[implicit(CloneField)] name: String`, or pass another getter as
+`#[implicit(GetterType)]`: an owned argument's getter implements `ValueGetter`, and a `&T` argument's
+getter implements `FieldGetter`, with no conversion. A getter may wrap `UseField` or `ChainGetters`
+to read a renamed or nested field, as in
+`#[implicit(CloneField<UseField<Symbol!("first_name")>>)] name: String`. A getter on `&str`, `&[T]`,
+`Option<&T>`, `Option<&str>`, `MRef`, or a mutable form is rejected with a message naming the form to
+read instead. Neither `CopyField`, `CloneField`, nor `ValueGetter` is in `cgp::prelude`; import
+`CopyField` and `CloneField` from `cgp::core::field::impls` and `ValueGetter` from
+`cgp::core::field::traits`.
+
+The `&str` shorthand instead borrows any `AsRef<str>` field through `.as_ref()`, so a `String`, a
+`Cow<str>`, or a `Box<str>` field all work and none of them needs an allocator:
 
 ```rust
 #[cgp_fn]
@@ -525,8 +561,10 @@ where
 
 Auto-getters use the same access rules as implicit arguments, except that a `&str` getter keeps the
 `String` field, because its `HasField` bound is also used by the `WithProvider` adapter. Shared
-getters borrow or clone according to the return type, while mutable getters require a `&mut self`
-receiver and use `get_field_mut`.
+getters borrow or copy according to the return type, while mutable getters require a `&mut self`
+receiver and use `get_field_mut`. Since `cgp` v0.9.0, an owned getter return copies through
+`copy_value`, and the declared return type must be `Copy`, so a non-`Copy` return fails at the
+trait's definition. On v0.8.0, owned returns cloned instead.
 
 The return type determines the field type and read operation:
 
@@ -538,7 +576,7 @@ The return type determines the field type and read operation:
 | `Option<&str>` | `Option<String>` | `.option_as_ref()` |
 | `&[T]` | `AsRef<[T]>` | `.as_ref()` |
 | `MRef<'_, T>` | `T` | Wrap the borrow as `MRef::Ref(..)` |
-| Owned path, tuple, or array | Matching field type | `.clone()` |
+| Owned path, tuple, or array | Matching field type (`Copy` since `cgp` v0.9.0) | copied through `copy_value` since `cgp` v0.9.0; `.clone()` on v0.8.0 |
 | `&mut T` | `T` | Borrow mutably |
 | `&mut str` | `String` | `.as_mut()` |
 | `&mut [T]` | `AsMut<[T]>` | `.as_mut()` |

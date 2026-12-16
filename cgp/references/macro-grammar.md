@@ -253,7 +253,7 @@ table lists their accepted forms, effects, and hosts:
 
 | Attribute | Effect | Host macros |
 | --- | --- | --- |
-| `#[implicit]` | Replaces an argument with a context-field read | `cgp_fn`, `cgp_impl`, and since `cgp` v0.9.0 a `cgp_module`'s functions |
+| `#[implicit]` | Replaces an argument with a field read through `CopyField`, a named getter, or a reference conversion | `cgp_fn`, `cgp_impl`, and since `cgp` v0.9.0 a `cgp_module`'s functions |
 | `#[uses(Trait, Trait<P>, …)]` | Adds `Self` bounds to the impl | `cgp_fn`, `cgp_impl`, and since `cgp` v0.9.0 `cgp_module` |
 | `#[extend(Trait, Trait<P>, …)]` | Adds supertraits; also adds impl bounds in `cgp_fn` and `cgp_module` | `cgp_fn`, `cgp_component`, and since `cgp` v0.9.0 `cgp_module` |
 | `#[extend_where(Pred, …)]` | Adds predicates to the generated trait's `where` clause | `cgp_fn`, and since `cgp` v0.9.0 `cgp_module` |
@@ -268,10 +268,15 @@ table lists their accepted forms, effects, and hosts:
 | `#[handle_error]` or `#[handle_error(Type, …)]`, since `cgp` v0.9.0 | Imports `Error` and rewrites the body's magic methods into error-trait calls | `cgp_fn`, `cgp_impl`, `cgp_module` |
 | `#[handle_log]`, since `cgp` v0.9.0 | Rewrites the body's magic macros, such as `log_info!`, into logging-trait calls | `cgp_fn`, `cgp_impl`, `cgp_module` |
 
-`#[implicit]` is a bare marker on an argument with a type and plain identifier, such as
-`#[implicit] width: f64`. It rejects `#[implicit(x)]` and `#[implicit = "x"]`. The host removes the
-argument, adds the field bound, and binds the value at the start of the body. A mutable implicit
-must be the only implicit argument and requires `&mut self`.
+`#[implicit]` takes an argument with a type and plain identifier, such as `#[implicit] width: f64`.
+Since `cgp` v0.9.0, it may name one getter type, as in `#[implicit(CloneField)] name: String` or
+`#[implicit(CloneField<UseField<Symbol!("first_name")>>)]`; on v0.8.0 it was a bare marker that
+rejected `#[implicit(x)]`. It now rejects an empty list, a name-value form such as `#[implicit = "x"]`,
+and more than one getter argument. The host removes the argument, adds the field or getter bound,
+and binds the value at the start of the body. A bare owned argument copies through `CopyField`,
+which requires `Copy` on the field, and a named getter applies no conversion: an owned getter
+implements `ValueGetter` and a `&T` getter implements `FieldGetter`. A mutable implicit must be the
+only implicit argument and requires `&mut self`.
 
 `#[uses]` accepts comma-separated bounds and accumulates repeated attributes. Prefer the simple
 `Trait<Params>` form. Associated-type equality such as `HasErrorType<Error = AppError>` is also

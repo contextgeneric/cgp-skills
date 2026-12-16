@@ -5,14 +5,15 @@ description: >-
   Use it for code that imports `cgp::prelude::*` or uses CGP's macros: the
   component, provider, function, type, and getter attributes (`#[cgp_component]`,
   `#[cgp_impl]`, `#[cgp_fn]`, `#[cgp_module]`, `#[cgp_type]`, `#[cgp_getter]`, and the other
-  `#[cgp_*]` attributes), `#[handle_error]` with its `raise_error!` and `.wrap_error()`
-  magic methods, `#[handle_log]` with its `log_info!` magic macros, `#[derive_dyn]` with
-  `UseDyn`, `cgp_namespace!`, wiring and checking macros such as `delegate_components!` and
-  `check_components!`, and type-level macros such as `Symbol!` and `Product!`. Use it too
-  for CGP's field traits and derives, providers, handlers, and error and logging backends;
-  for terms such as consumer trait, provider, wiring, or impl-side dependency; for an error
-  that mentions `IsProviderFor` or `DelegateComponent`; and when someone wants modular,
-  dependency-injected traits with several implementations, even without naming CGP.
+  `#[cgp_*]` attributes), `#[implicit]` owned reads and getters, `#[handle_error]` with
+  `raise_error!` and `.wrap_error()` magic methods, `#[handle_log]` with `log_info!` magic
+  macros, `#[derive_dyn]` with `UseDyn`, `cgp_namespace!`, wiring and checking macros like
+  `delegate_components!` and `check_components!`, and type-level macros such as `Symbol!`
+  and `Product!`. Use it too for CGP's field traits and derives, providers, handlers, and
+  error and logging backends; for terms like consumer trait, provider, wiring, or
+  impl-side dependency; for errors mentioning `IsProviderFor` or `DelegateComponent`; and
+  modular, dependency-injected traits with several implementations, even without naming
+  CGP.
 license: Apache-2.0
 ---
 
@@ -333,6 +334,8 @@ generated code and legacy implementations, and some advanced cases still require
 |---|---|---|
 | write a provider | `#[cgp_impl]`, header `impl Trait` (omit `for Context`) | raw `#[cgp_provider]` / `#[cgp_new_provider]` |
 | read a field from your own context | an `#[implicit]` argument | `#[cgp_auto_getter]` / any getter trait declared just to read it |
+| read an owned field from your own context (since `cgp` v0.9.0) | bare `#[implicit]` for `Copy`, `#[implicit(CloneField)]` for `Clone` | bare `#[implicit]` on a `Clone` type (it cloned on v0.8.0) |
+| read a renamed or nested field | `#[implicit(G)]` with `UseField` or `ChainGetters`, such as `#[implicit(CloneField<UseField<Symbol!("first_name")>>)]` | an `#[cgp_auto_getter]` declared only for that read |
 | declare a getter (field on *another* type, or a named accessor other code requires) | `#[cgp_auto_getter]`, used sparingly | `#[cgp_getter]` (only for per-context field choice) |
 | require a trait on the context | `#[uses(Trait)]` | `where Self: Trait` |
 | raise or wrap an error in a function or provider (since `cgp` v0.9.0) | `#[handle_error]` and its magic methods | `.map_err(Self::raise_error)` with `#[uses(CanRaiseError<…>)]` |
@@ -371,8 +374,9 @@ explicit imports:
 
 | Import from | What lives there |
 |---|---|
-| `cgp::core::field::traits` | the field-access traits `HasField` and `HasFields`; the builder traits `HasBuilder`, `BuildField`, and `FinalizeBuild`; the extractor traits `HasExtractor`, `HasExtractorRef`, `HasExtractorMut`, `ExtractField`, `FinalizeExtract`, `FinalizeExtractResult`; `FromVariant`; the shape traits `ToFields`, `ToFieldsRef`, `FromFields`, `HasFieldsRef`; `IntoBuilder`, `TakeField`, `UpdateField`, `PartialData`; `HasFieldMut`, `FieldGetter`, `MutFieldGetter`, `MapField`, `FieldMapper`, `OptionAsRef`; `MapType`, `MapTypeRef`, `StaticString`, `AppendProduct`, `ConcatProduct`, `MapFields`, `TransformMap`, `TransformMapFields` |
-| `cgp::core::field::impls` | the getter provider `UseField`, the casts `CanUpcast`, `CanDowncast`, `CanDowncastFields`, `CanBuildFrom`, and the markers `IsPresent`, `IsNothing`, `IsVoid`, `IsOptional`, `IsRef`, `IsMut`, and `IsOwned` |
+| `cgp::core::field::traits` | the field-access traits `HasField` and `HasFields`; the builder traits `HasBuilder`, `BuildField`, and `FinalizeBuild`; the extractor traits `HasExtractor`, `HasExtractorRef`, `HasExtractorMut`, `ExtractField`, `FinalizeExtract`, `FinalizeExtractResult`; `FromVariant`; the shape traits `ToFields`, `ToFieldsRef`, `FromFields`, `HasFieldsRef`; `IntoBuilder`, `TakeField`, `UpdateField`, `PartialData`; `HasFieldMut`, `FieldGetter`, `MutFieldGetter`, `ValueGetter` (since `cgp` v0.9.0), `MapField`, `FieldMapper`, `OptionAsRef`; `MapType`, `MapTypeRef`, `StaticString`, `AppendProduct`, `ConcatProduct`, `MapFields`, `TransformMap`, `TransformMapFields` |
+| `cgp::core::field::impls` | the getter provider `UseField`; since `cgp` v0.9.0, the owned getters `CopyField` and `CloneField`; the casts `CanUpcast`, `CanDowncast`, `CanDowncastFields`, `CanBuildFrom`, and the markers `IsPresent`, `IsNothing`, `IsVoid`, `IsOptional`, `IsRef`, `IsMut`, and `IsOwned` |
+| `cgp::core::field::functions` | since `cgp` v0.9.0, the copy helper `copy_value` |
 | `cgp::core::field::types` | the list types `Cons`, `Nil`, `Either`, and `Void` behind `Product!` and `Sum!`, `Field`, `Index`, `Life`, `MRef`, and the `Chars` and `Symbol` types behind `Symbol!` |
 | `cgp::core::base::traits` | `StaticFormat`, `ConcatPath` (and `cgp::core::base::types` for `PathCons`); since `cgp` v0.9.0, the kind traits `ErrorImplKind` and `DisplayImplKind` (and `cgp::core::base::types` for `IsImplemented` and `IsUnimplemented`) |
 | `cgp::core::component` | `DelegateComponent`, `IsProviderFor`, `CanUseComponent`, `RedirectLookup`, `UseContext`, `WithProvider`, `WithContext`, `UseFields`, `DefaultImpls1`, `DefaultImpls2`; since `cgp` v0.9.0, `UseDyn` and `AsDyn` |
@@ -839,8 +843,11 @@ fn rectangle_area(&self, #[implicit] width: f64, #[implicit] height: f64) -> f64
 
 This generates a `RectangleArea` trait (named from the function in PascalCase, or `#[cgp_fn(MyName)]`
 to override) with a blanket impl for any context that has `width: f64` and `height: f64` fields.
-An owned implicit argument clones its field, and a `&str` argument borrows any field that implements
-`AsRef<str>`, such as `String` or `Box<str>`. Generic
+Since `cgp` v0.9.0, a bare owned implicit argument copies its field through `CopyField` and requires
+the field's concrete type to be `Copy`; `#[implicit(CloneField)]` clones instead, and
+`#[implicit(GetterType)]` names another getter. On v0.8.0, an owned implicit argument cloned its
+field. A `&str` argument borrows any field that implements `AsRef<str>`, such as `String` or
+`Box<str>`. Generic
 parameters on the function move to the trait and impl, and the `where` clause becomes impl-side
 dependencies on the impl only. Generic *method* parameters are intentionally unsupported. Prefer
 implicit arguments for basic code, because they make CGP look like ordinary functions.
@@ -1302,8 +1309,9 @@ Choose the remaining references by task:
   cause through a signature line, and delegating error reading to a sub-agent.
 - **[Functions and getters](references/functions-and-getters.md):** Load for field access and
   function-style traits. Covers `HasField`, `#[cgp_fn]`, `#[cgp_module]` with `#[generics]` and
-  `#[bounds]` since `cgp` v0.9.0, implicit access and its borrowing rules, dependency attributes,
-  getter macros, `UseField`/`WithField`, and `ChainGetters`.
+  `#[bounds]` since `cgp` v0.9.0, implicit access and its borrowing rules, named getters with
+  `ValueGetter`, `CopyField`, and `CloneField` since `cgp` v0.9.0, dependency attributes, getter
+  macros, `UseField`/`WithField`, and `ChainGetters`.
 - **[Abstract types](references/abstract-types.md):** Load for associated-type abstraction. Covers
   `#[cgp_type]`, `HasType`/`TypeProvider`, `UseType`/`UseDelegatedType` wiring, `#[use_type]` imports,
   plain and open imports of a `#[cgp_module]` type since `cgp` v0.9.0, and
