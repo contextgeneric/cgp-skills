@@ -179,8 +179,8 @@ fn rectangle_area(
 }
 ```
 
-The expansion qualifies each `Scalar` and adds the trait requirements. The resulting trait and impl
-are:
+The expansion qualifies each `Scalar` and adds the trait requirements. Since `cgp` v0.9.0, the
+resulting trait and impl are:
 
 ```rust
 pub trait RectangleArea: HasScalarType {
@@ -189,19 +189,29 @@ pub trait RectangleArea: HasScalarType {
 
 impl<Context> RectangleArea for Context
 where
-    Self: HasField<Symbol!("width"), Value = <Self as HasScalarType>::Scalar>
-        + HasField<Symbol!("height"), Value = <Self as HasScalarType>::Scalar>,
+    CopyField: ValueGetter<Self, Symbol!("width"), Value = <Self as HasScalarType>::Scalar>,
+    CopyField: ValueGetter<Self, Symbol!("height"), Value = <Self as HasScalarType>::Scalar>,
     Self: HasScalarType,
 {
     fn rectangle_area(&self) -> <Self as HasScalarType>::Scalar {
         let width: <Self as HasScalarType>::Scalar =
-            self.get_field(PhantomData::<Symbol!("width")>).clone();
+            <CopyField as ValueGetter<Self, Symbol!("width")>>::get_value(
+                self,
+                PhantomData,
+            );
         let height: <Self as HasScalarType>::Scalar =
-            self.get_field(PhantomData::<Symbol!("height")>).clone();
+            <CopyField as ValueGetter<Self, Symbol!("height")>>::get_value(
+                self,
+                PhantomData,
+            );
         width * height
     }
 }
 ```
+
+On v0.8.0, each owned argument instead contributed a `HasField` bound and a `get_field` call with
+`.clone()`, so the impl carried two `Self: HasField<...>` bounds and read each field with
+`self.get_field(PhantomData::<Symbol!("…")>).clone()`.
 
 The substitution matches single-segment type paths without arguments whose identifier equals the
 imported name. It rewrites matching return types, implicit-argument annotations, and `let` bindings

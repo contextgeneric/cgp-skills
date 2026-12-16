@@ -164,8 +164,8 @@ where
 ```
 
 `Scalar` becomes a parameter of `RectangleArea<Scalar>` and its impl. The `Mul` and `Copy` bounds
-remain on the impl, before the implicit `HasField` bounds. Only the bounds `#[use_type]` and
-`#[use_provider]` add come after those.
+remain on the impl, before the implicit field and getter predicates. Only the bounds `#[use_type]`
+and `#[use_provider]` add come after those.
 
 `#[cgp_fn]` does not generate method-level generic parameters. If a method needs its own generics,
 write an explicit blanket impl or a full component.
@@ -177,8 +177,8 @@ dependencies look like function parameters, so basic code can use them without d
 `HasField`, `Symbol!`, or `PhantomData`.
 
 An implicit argument’s name selects the field, and its type determines the access operation. The
-macro removes the argument from the public signature, adds the corresponding `HasField` bound, and
-binds the field value at the start of the body. For example, `#[implicit] width: f64` requires a
+macro removes the argument from the public signature, adds the corresponding field or getter bound,
+and binds the value at the start of the body. For example, `#[implicit] width: f64` requires a
 field named `width` of type `f64`.
 
 On v0.8.0, owned implicit arguments clone the field value, leaving the context unchanged, so an

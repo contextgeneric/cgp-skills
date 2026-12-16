@@ -832,7 +832,7 @@ carries the tag so type inference knows which field is meant, and the call needs
 
 `#[cgp_fn]` turns one function into a single-implementation blanket-impl trait, the simplest entry
 point to CGP. Arguments marked `#[implicit]` are removed from the signature and pulled from context
-fields via `HasField`:
+fields through `HasField` or a getter provider:
 
 ```rust
 #[cgp_fn]
