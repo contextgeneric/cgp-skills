@@ -58,7 +58,7 @@ The generated names identify these roles:
 | `__Table__` | Namespace table parameter |
 | `__Output__` | Since `cgp` v0.9.0, the partial record after a builder step |
 | `__Last__` | Since `cgp` v0.9.0, a composite builder's unnamed last output |
-| `__Chain{c}Step{s}__` | Since `cgp` v0.9.0, an unnamed intermediate output in a composite builder's chain `c` |
+| `__Chain{c}Step{s}__` | Since `cgp` v0.9.0, an unnamed intermediate output in a composite builder's chain `c`, which a matching step of a later chain shares |
 
 Generated references to CGP constructs use `::cgp::macro_prelude::<Name>`. This allows expansions to
 compile when the crate has `cgp` in scope without separate imports for every generated name. Do not
