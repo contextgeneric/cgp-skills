@@ -56,6 +56,9 @@ The generated names identify these roles:
 | `__Value__` | Since `cgp` v0.9.0, the type of the field a `UseDyn` impl reads |
 | `__Dyn__` | Since `cgp` v0.9.0, the dyn-compatible type that field dereferences to |
 | `__Table__` | Namespace table parameter |
+| `__Output__` | Since `cgp` v0.9.0, the partial record after a builder step |
+| `__Last__` | Since `cgp` v0.9.0, a composite builder's unnamed last output |
+| `__Chain{c}Step{s}__` | Since `cgp` v0.9.0, an unnamed intermediate output in a composite builder's chain `c` |
 
 Generated references to CGP constructs use `::cgp::macro_prelude::<Name>`. This allows expansions to
 compile when the crate has `cgp` in scope without separate imports for every generated name. Do not
@@ -216,6 +219,7 @@ Their custom arguments select names:
 ```ebnf
 CgpFnArgs       -> TraitName?      // #[cgp_fn]:       default = fn name in PascalCase
 CgpModuleArgs   -> TraitName?      // #[cgp_module]:   default = module name in PascalCase
+CgpBuilderArgs  -> TraitName?      // #[cgp_builder]:  default = fn name in PascalCase
 CgpComputerArgs -> ProviderName?   // #[cgp_computer]: default = fn name in PascalCase
 CgpProducerArgs -> ProviderName?   // #[cgp_producer]: default = fn name in PascalCase
 BlanketTraitArgs -> ContextName?   // #[blanket_trait]: default = __Context__
@@ -237,6 +241,11 @@ name, with its public types' hidden items and aliases, one trait for its public 
 types, a private trait for its private functions, both blanket impls, and a glob re-export with the
 module's visibility. Unlike `#[cgp_fn]`, it keeps each function's generics on its method. See
 [functions-and-getters](functions-and-getters.md#cgp_module).
+
+Since `cgp` v0.9.0, `#[cgp_builder]` on a function that takes `self`, `mut self`, or no receiver
+emits a composite builder: a trait with an `Output` type and the function's method, and a blanket
+impl whose `where` clause chains the steps that its `#[use_builder]` attributes declare. See
+[extensible-data](extensible-data.md#composite-builders).
 
 `#[cgp_computer]` combines function parameters into one input tuple. Whether the function is async
 and whether it returns `Result` determine the base component and promotion bundle. `#[cgp_producer]`
@@ -267,6 +276,9 @@ table lists their accepted forms, effects, and hosts:
 | `#[default_impl(Key in NamespacePath)]` | Registers a provider as a namespace default | `cgp_impl` |
 | `#[handle_error]` or `#[handle_error(Type, …)]`, since `cgp` v0.9.0 | Imports `Error` and rewrites the body's magic methods into error-trait calls | `cgp_fn`, `cgp_impl`, `cgp_module` |
 | `#[handle_log]`, since `cgp` v0.9.0 | Rewrites the body's magic macros, such as `log_info!`, into logging-trait calls | `cgp_fn`, `cgp_impl`, `cgp_module` |
+| `#[builder(field => method)]` or `#[builder(.. => method)]`, since `cgp` v0.9.0 | Generates a builder step that inserts the function's value into a field, or every field of its returned record | `cgp_fn`, and a `pub` function inside a `cgp_module` |
+| `#[use_builder(Step => Name, …)]`, since `cgp` v0.9.0 | Declares one chain of builder steps and names their outputs | `cgp_builder` |
+| `#[finalize]`, since `cgp` v0.9.0 | Finishes the build with `FinalizeBuild` and returns the context | `cgp_builder` |
 
 `#[implicit]` takes an argument with a type and plain identifier, such as `#[implicit] width: f64`.
 Since `cgp` v0.9.0, it may also name one getter type, as in `#[implicit(CloneField)] name: String`
@@ -310,7 +322,22 @@ Since `cgp` v0.9.0, `#[cgp_module]` takes the companion attributes at the module
 applies to every item, and rejects them on an item inside the module. `#[generics]` takes Rust's
 generic parameters (lifetimes, types, and consts) with their bounds, and a type's or a const's
 default, which stays off the impls. `#[bounds]` takes Rust bounds, and is rejected on a function or
-a private type. Each may repeat, adding its entries in order.
+a private type. Each may repeat, adding its entries in order. `#[builder]` is the one companion
+attribute that a `pub` function inside the module takes.
+
+Since `cgp` v0.9.0, `#[builder]` takes a target, `=>`, and the builder method's name:
+
+```ebnf
+BuilderArgs    -> BuilderTarget `=>` IDENTIFIER
+BuilderTarget  -> IDENTIFIER | INTEGER_LITERAL | `..`
+
+UseBuilderArgs -> UseBuilderStep ( `,` UseBuilderStep )* `,`?
+UseBuilderStep -> TypePath ( `=>` IDENTIFIER )?
+```
+
+A function takes one `#[builder]`, and `#[finalize]` takes no arguments. Each `#[use_builder]`
+declares a chain of its own, so several attributes declare branches rather than one longer chain.
+See [extensible-data](extensible-data.md#builder-functions).
 
 `#[derive_delegate]` supports a single dispatch key or a tuple, such as `Wrapper<(A, B)>`. Repeat
 the attribute to generate several dispatchers. This is legacy syntax; prefer `open` for new wiring
@@ -643,7 +670,10 @@ name nothing declares is `[CGP-E044]` under `cargo cgp check`. See
 
 Data derives do not accept custom arguments. `HasField`, `HasFields`, `CgpData`, `CgpRecord`,
 `CgpVariant`, `BuildField`, `ExtractField`, and `FromVariant` generate code from the annotated
-item’s structure. Named struct fields use `Symbol!` tags, and tuple fields use `Index<N>`.
+item’s structure. Named struct fields use `Symbol!` tags, and tuple fields use `Index<N>`. Since
+`cgp` v0.9.0, `CgpData`, `CgpRecord`, and `CgpVariant` also make each partial type forward every
+component to the type itself, as [extensible-data](extensible-data.md#wiring-of-partial-records)
+describes.
 
 `CgpVariant`, enum `CgpData`, `ExtractField`, and `FromVariant` require each variant to carry one
 unnamed payload, as in `Circle(Circle)`, or no fields at all. A variant with no fields (`Closed`,

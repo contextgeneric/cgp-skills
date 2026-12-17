@@ -111,6 +111,13 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** builder functions build a context field by field. `#[builder(field => method)]`
+  on a `#[cgp_fn]` or a `pub` `#[cgp_module]` function generates a step that inserts the function's
+  value into a partial record, and `#[cgp_builder]` with `#[use_builder]` and `#[finalize]` chains
+  steps into one. The partial types of `CgpData`, `CgpRecord`, and `CgpVariant` forward every
+  component to the type. A `#[cgp_fn]` argument may be any pattern, such as `mut steps: u32`. On
+  v0.8.0, build a record with `build_field` calls or `BuildAndMergeOutputs`, and write a plain
+  identifier for each argument. See [extensible data](extensible-data.md#builder-functions).
 - **`cgp` v0.9.0:** a bare owned `#[implicit]` argument copies its field through `CopyField` and
   requires the context's concrete field type to be `Copy`. `#[implicit(CloneField)]` opts into a
   clone. `#[implicit(GetterType)]` names a getter over `ValueGetter` for owned values or

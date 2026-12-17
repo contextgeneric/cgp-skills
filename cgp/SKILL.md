@@ -7,9 +7,9 @@ description: >-
   `#[cgp_impl]`, `#[cgp_fn]`, `#[cgp_module]`, `#[cgp_type]`, `#[cgp_getter]`, and the other
   `#[cgp_*]` attributes), `#[implicit]` owned reads and getters, `#[handle_error]` with
   `raise_error!` and `.wrap_error()` magic methods, `#[handle_log]` with `log_info!` magic
-  macros, `#[derive_dyn]` with `UseDyn`, `cgp_namespace!`, wiring and checking macros like
-  `delegate_components!` and `check_components!`, and type-level macros such as `Symbol!`
-  and `Product!`. Use it too for CGP's field traits and derives, providers, handlers, and
+  macros, `#[derive_dyn]` with `UseDyn`, `#[builder]` steps, `cgp_namespace!`, wiring and
+  checking macros like `delegate_components!` and `check_components!`, and type-level macros
+  like `Symbol!`. Use it too for CGP's field traits and derives, providers, handlers, and
   error and logging backends; for terms like consumer trait, provider, wiring, or
   impl-side dependency; for errors mentioning `IsProviderFor` or `DelegateComponent`; and
   modular, dependency-injected traits with several implementations, even without naming
@@ -314,6 +314,9 @@ Most CGP code is readable once you recognize a handful of shapes:
   blanket trait, `Transfers`: its public functions become methods, and its public structs, enums,
   and type aliases become associated types. `#[use_type(Transfers.{open Amount})]` lets code outside
   build and read the module's `Amount`.
+- Since `cgp` v0.9.0, `#[builder(database => build_database)]` on a `#[cgp_fn]` adds a builder step,
+  `BuildDatabase`, so `App::builder().build_config(text)?.build_database().finalize_build()` builds
+  the context field by field. `#[cgp_builder]` with `#[use_builder(...)]` chains steps into one.
 - Since `cgp` v0.9.0, `#[derive_dyn]` on a component and
   `GreeterComponent: UseDyn<Symbol!("greeter")>` in a table mean the context calls whichever
   provider its `greeter` field holds, a trait object of the generated `DynGreeter<App>`, such as
@@ -347,6 +350,7 @@ generated code and legacy implementations, and some advanced cases still require
 | add a supertrait that contributes methods | `#[extend(Trait)]` | native `pub trait …: Supertrait` |
 | group functions with the concrete types they share, which hold abstract types (since `cgp` v0.9.0) | `#[cgp_module]` on an inline module | a `#[cgp_fn]` per function, with each struct generic over the abstract types by hand |
 | build or read a module's struct outside the module (since `cgp` v0.9.0) | `#[use_type(Transfers.{open Amount})]` | a plain `Transfers.Amount` import, which keeps the type opaque |
+| build a context field by field from functions, each reading the fields built before it (since `cgp` v0.9.0) | `#[builder(field => method)]` on a `#[cgp_fn]`, chained with `#[cgp_builder]` | a constructor written by hand for each context |
 | choose a component's provider at runtime, from configuration or a test (since `cgp` v0.9.0) | `#[derive_dyn]` on the component, a field holding `dyn Dyn{Provider}<Context>`, and `UseDyn<Tag>` wiring | a hand-written provider that matches on an enum or calls a `dyn Trait` field |
 | dispatch a component per type, on any of its parameters | the `open` statement (or a namespace), one path segment per parameter | `#[derive_delegate]` + `UseDelegate<new …>` or `UseInputDelegate<new …>` tables |
 | verify a context is fully wired | separate `check_components!` (or `delegate_and_check_components!` for a basic starter context) | leaving a context's wiring unchecked |
@@ -1225,6 +1229,14 @@ and the `ExtractField` family deconstructs them. Variant lists use `Sum![A, B]`,
 `Either` and `Void`. The handler dispatch combinators described above route variant inputs to their
 handlers.
 
+Since `cgp` v0.9.0, builder functions build a context field by field from ordinary functions.
+`#[builder(config => init_config)]` on a `#[cgp_fn]` adds a builder step, a trait whose method
+consumes a partial record, runs the function on it, and inserts its value. `#[cgp_builder]` chains
+steps into one, which can also start and finish the build, as `App::load_app(text)?`. The partial
+records of a `CgpData` type forward every component to the type, so a step uses the context's own
+wiring. Load [extensible data](references/extensible-data.md#builder-functions) before writing a
+step.
+
 Structural casts convert between data shapes. `CanUpcast` widens a smaller enum into a larger one,
 `CanDowncast` narrows an enum, and `CanBuildFrom` rebuilds a record from a superset of its fields.
 
@@ -1308,10 +1320,11 @@ Choose the remaining references by task:
   first. Covers summarizing raw errors, distinguishing hidden from surfaced causes, confirming a
   cause through a signature line, and delegating error reading to a sub-agent.
 - **[Functions and getters](references/functions-and-getters.md):** Load for field access and
-  function-style traits. Covers `HasField`, `#[cgp_fn]`, `#[cgp_module]` with `#[generics]` and
-  `#[bounds]` since `cgp` v0.9.0, implicit access and its borrowing rules, named getters with
-  `ValueGetter`, `CopyField`, and `CloneField` since `cgp` v0.9.0, dependency attributes, getter
-  macros, `UseField`/`WithField`, and `ChainGetters`.
+  function-style traits. Covers `HasField`, `#[cgp_fn]` with its argument patterns and `#[builder]`
+  steps, and `#[cgp_module]` with `#[generics]` and `#[bounds]`, each since `cgp` v0.9.0, implicit
+  access and its borrowing rules, named getters with `ValueGetter`, `CopyField`, and `CloneField`
+  since `cgp` v0.9.0, dependency attributes, getter macros, `UseField`/`WithField`, and
+  `ChainGetters`.
 - **[Abstract types](references/abstract-types.md):** Load for associated-type abstraction. Covers
   `#[cgp_type]`, `HasType`/`TypeProvider`, `UseType`/`UseDelegatedType` wiring, `#[use_type]` imports,
   plain and open imports of a `#[cgp_module]` type since `cgp` v0.9.0, and
@@ -1340,8 +1353,10 @@ Choose the remaining references by task:
   `HasRuntime`/`HasRuntimeType`, and `Send` recovery for async methods.
 - **[Extensible data](references/extensible-data.md):** Load for generic struct and enum operations.
   Covers data derives, builders, extractors, optional and defaulted fields, product and sum lists,
-  `AppendProduct`/`ConcatProduct`/`MapFields`, structural casts, exhaustiveness, and the
-  one-payload-or-none variant rule.
+  `AppendProduct`/`ConcatProduct`/`MapFields`, structural casts, exhaustiveness, the
+  one-payload-or-none variant rule, and, since `cgp` v0.9.0, builder functions: `#[builder]` steps,
+  `#[cgp_builder]` composites with `#[use_builder]` and `#[finalize]`, and the wiring that partial
+  records forward.
 - **[Namespaces](references/namespaces.md):** Load for grouped or inherited wiring. Covers
   `cgp_namespace!`, joining and iterating namespaces, `#[prefix]`, `#[default_impl]`,
   `RedirectLookup`, `Path!`, and `DefaultNamespace`.

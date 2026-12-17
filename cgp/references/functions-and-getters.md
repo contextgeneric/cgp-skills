@@ -12,8 +12,8 @@ the `HasField` operations they generate.
 This is an [impl-side dependency](components.md): the implementation requires it, but the consumer
 interface does not expose it.
 
-The examples use CGP v0.8.0, except for the `#[cgp_module]` section and the implicit getter forms
-marked since `cgp` v0.9.0. They assume `use cgp::prelude::*;`, with `HasField` from
+The examples use CGP v0.8.0, except for the `#[cgp_module]` section and the forms marked since `cgp`
+v0.9.0. They assume `use cgp::prelude::*;`, with `HasField` from
 `cgp::core::field::traits` and `UseField` from `cgp::core::field::impls`.
 
 `HasField` declares the field’s type as `Value` and returns a reference to it. The
@@ -170,6 +170,16 @@ and `#[use_provider]` add come after those.
 
 `#[cgp_fn]` does not generate method-level generic parameters. If a method needs its own generics,
 write an explicit blanket impl or a full component.
+
+Since `cgp` v0.9.0, an explicit argument may be any pattern, such as `mut steps: u32` or
+`(base, extra): (u32, u32)`. Rust denies patterns in a trait method without a body, so the trait's
+declaration drops `mut` and writes other patterns as `_`, while the impl keeps them. On v0.8.0,
+write a plain identifier and bind a mutable or destructured local in the body.
+
+Since `cgp` v0.9.0, `#[builder(field => method)]` on a `#[cgp_fn]` also generates a builder step, a
+trait whose method consumes a partial record, runs the function on it, and inserts the function's
+value into `field`. [Extensible data](extensible-data.md#builder-functions) describes the steps and
+the `#[cgp_builder]` composites that chain them.
 
 ## `#[implicit]` arguments
 
@@ -526,6 +536,24 @@ These cases are rejected, unsupported, or worth recognizing in a diagnostic:
 To build or read a module type in code outside the module, import it with `#[use_type]`, plain or
 open, as [abstract types](abstract-types.md#importing-a-module-type) describes.
 
+### Builder steps in a module
+
+`#[builder(field => method)]` on a `pub` function of the module generates a builder step, as on a
+`#[cgp_fn]`, whose impl calls the function through the module trait. It is the one companion
+attribute that a function inside the module takes. The module's one blanket impl sets two limits:
+
+- **Shared requirements:** a context gets the module trait only when it meets the requirements of
+  every function in the module. A step therefore runs only on a partial record that holds every
+  field a function of the module reads, so steps that read each other's fields go in separate
+  modules or in `#[cgp_fn]`s.
+- **Module types:** a step may insert a module type over the context's abstract types, which is the
+  same type over the partial record and the target, as `pub report: Report<Ledger>`. A type that
+  takes the context itself, such as every type of a generic module, differs between the two, and the
+  step's `BuildField` bound fails for it.
+
+`#[builder]` on the module itself or on a private function is rejected. See [extensible
+data](extensible-data.md#builder-functions) for the steps and the composites that chain them.
+
 ## `#[cgp_auto_getter]`
 
 Prefer [implicit arguments](#implicit-arguments) for fields on the
@@ -795,6 +823,8 @@ These online references describe these constructs:
   since `cgp` v0.9.0
 - [`#[generics]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/generics.md)
   and [`#[bounds]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/bounds.md),
+  since `cgp` v0.9.0
+- [`#[builder]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/builder.md),
   since `cgp` v0.9.0
 - [`#[cgp_auto_getter]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/cgp_auto_getter.md)
 - [`#[cgp_getter]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/cgp_getter.md)
