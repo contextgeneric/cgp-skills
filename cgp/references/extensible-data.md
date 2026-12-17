@@ -307,8 +307,8 @@ note: the trait `ConnectDatabase` must be implemented
 Call the step through its trait path to see the cause.
 `BuildDatabase::build_database(App::builder())` fails with `E0277`, whose help names the missing
 `HasField` for `config`. Its notes lead through `ConnectDatabase` to `BuildDatabase`. Run plain
-`cargo check` for this call: `cargo cgp check` rewrites it with the builder typed as `App`, and its
-output loses the missing field.
+`cargo check` for this call. `cargo cgp check` rewrites it with the builder typed as `App`, which
+loses the missing field.
 
 ### Composite builders
 
@@ -360,7 +360,7 @@ next partial record. A composite follows these rules:
 - **Names:** either every chain names its last step with one shared name, or none does. Unnamed
   last steps need `#[finalize]`. An unnamed step before the last gets a hidden parameter, such as
   `__Chain0Step1__`, of its own chain. Two chains that start with the same unnamed step therefore
-  fail at the definition with `E0284`, so name a shared step's output in both chains. A name hides
+  fail at the definition with `E0284`. Name a shared step's output in both chains. A name hides
   any type of the same name in the body, so name the partial record, as `WithDatabase`, rather than
   a record such as `Storage`.
 - **Attributes:** a composite takes `#[use_builder]`, `#[use_type]`, `#[finalize]`, generics, and a
