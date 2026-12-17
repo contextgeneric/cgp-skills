@@ -357,8 +357,10 @@ next partial record. A composite follows these rules:
   cause.
 - **Names:** either every chain names its last step with one shared name, or none does. Unnamed
   last steps need `#[finalize]`. An unnamed step before the last gets a hidden parameter, such as
-  `__Chain0Step1__`. A name hides any type of the same name in the body, so name the partial record,
-  as `WithDatabase`, rather than a record such as `Storage`.
+  `__Chain0Step1__`, of its own chain. Two chains that start with the same unnamed step therefore
+  fail at the definition with `E0284`, so name a shared step's output in both chains. A name hides
+  any type of the same name in the body, so name the partial record, as `WithDatabase`, rather than
+  a record such as `Storage`.
 - **Attributes:** a composite takes `#[use_builder]`, `#[use_type]`, `#[finalize]`, generics, and a
   `where` clause, which can bound a named output, as `where Built: CanRaiseError<String>`. It
   rejects `#[uses]`, `#[extend]`, `#[extend_where]`, `#[use_provider]`, `#[impl_generics]`,
