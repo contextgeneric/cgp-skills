@@ -1230,12 +1230,13 @@ and the `ExtractField` family deconstructs them. Variant lists use `Sum![A, B]`,
 handlers.
 
 Since `cgp` v0.9.0, builder functions build a context field by field from ordinary functions.
-`#[builder(config => init_config)]` on a `#[cgp_fn]` adds a builder step, a trait whose method
-consumes a partial record, runs the function on it, and inserts its value. `#[cgp_builder]` chains
-steps into one, which can also start and finish the build, as `App::load_app(text)?`. The partial
-records of a `CgpData` type forward every component to the type, so a step uses the context's own
-wiring. Load [extensible data](references/extensible-data.md#builder-functions) before writing a
-step.
+`#[builder(database => build_database)]` on a `#[cgp_fn]` adds a builder step, a trait whose method
+consumes a partial record, runs the function on it, and inserts its value. A function without a
+receiver makes an initializer step, which starts the build instead. `#[cgp_builder]` chains steps
+into one, which can also start and finish the build, as `App::load_app(text)?`. The partial records
+of a `CgpData`, `CgpRecord`, or `CgpVariant` type forward every component to the type, so a step
+uses the context's own wiring. Load
+[extensible data](references/extensible-data.md#builder-functions) before writing a step.
 
 Structural casts convert between data shapes. `CanUpcast` widens a smaller enum into a larger one,
 `CanDowncast` narrows an enum, and `CanBuildFrom` rebuilds a record from a superset of its fields.
