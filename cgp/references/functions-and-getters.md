@@ -172,9 +172,9 @@ and `#[use_provider]` add come after those.
 write an explicit blanket impl or a full component.
 
 Since `cgp` v0.9.0, an explicit argument may be any pattern, such as `mut steps: u32` or
-`(base, extra): (u32, u32)`. Rust denies patterns in a trait method without a body, so the trait's
-declaration drops `mut` and writes other patterns as `_`, while the impl keeps them. On v0.8.0,
-write a plain identifier and bind a mutable or destructured local in the body.
+`(base, extra): (u32, u32)`. Rust denies patterns in a trait method without a body. The trait's
+declaration therefore drops `mut` and writes other patterns as `_`, while the impl keeps them. On
+v0.8.0, write a plain identifier and bind a mutable or destructured local in the body.
 
 Since `cgp` v0.9.0, `#[builder(field => method)]` on a `#[cgp_fn]` also generates a builder step, a
 trait whose method consumes a partial record, runs the function on it, and inserts the function's
@@ -540,16 +540,16 @@ open, as [abstract types](abstract-types.md#importing-a-module-type) describes.
 
 `#[builder(field => method)]` on a `pub` function of the module generates a builder step, as on a
 `#[cgp_fn]`, whose impl calls the function through the module trait. It is the one companion
-attribute that a function inside the module takes. The module's one blanket impl sets two limits:
+attribute that a function inside the module takes. The module's one blanket impl sets these limits:
 
 - **Shared requirements:** a context gets the module trait only when it meets the requirements of
-  every function in the module. A step therefore runs only on a partial record that holds every
-  field a function of the module reads, so steps that read each other's fields go in separate
-  modules or in `#[cgp_fn]`s.
+  every function in the module. A step therefore runs only on a partial record holding every field
+  that the module's functions read. Put steps that read each other's fields in separate modules or
+  in `#[cgp_fn]`s.
 - **Module types:** a step may insert a module type over the context's abstract types, which is the
   same type over the partial record and the target, as `pub report: Report<Ledger>`. A type that
-  takes the context itself, such as every type of a generic module, differs between the two, and the
-  step's `BuildField` bound fails for it.
+  takes the context itself, such as every type of a generic module, differs between the two. The
+  step's `BuildField` bound fails for such a type.
 
 `#[builder]` on the module itself or on a private function is rejected. See [extensible
 data](extensible-data.md#builder-functions) for the steps and the composites that chain them.

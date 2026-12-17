@@ -242,10 +242,10 @@ types, a private trait for its private functions, both blanket impls, and a glob
 module's visibility. Unlike `#[cgp_fn]`, it keeps each function's generics on its method. See
 [functions-and-getters](functions-and-getters.md#cgp_module).
 
-Since `cgp` v0.9.0, `#[cgp_builder]` on a function that takes `self`, `mut self`, or no receiver
-emits a composite builder: a trait with an `Output` type and the function's method, and a blanket
-impl whose `where` clause chains the steps that its `#[use_builder]` attributes declare. See
-[extensible-data](extensible-data.md#composite-builders).
+Since `cgp` v0.9.0, `#[cgp_builder]` emits a composite builder from a function that takes `self` or
+`mut self`, or lacks a receiver. The macro emits a trait with an `Output` type and the function's
+method, and its blanket impl, whose `where` clause chains the steps of the `#[use_builder]`
+attributes. See [extensible-data](extensible-data.md#composite-builders).
 
 `#[cgp_computer]` combines function parameters into one input tuple. Whether the function is async
 and whether it returns `Result` determine the base component and promotion bundle. `#[cgp_producer]`

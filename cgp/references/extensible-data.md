@@ -179,16 +179,15 @@ replace a subsystem, or use code-based dispatch to select among target structs. 
 
 Since `cgp` v0.9.0, [builder functions](#builder-functions) give the pattern a second form, whose
 steps run on the target's own partial record. `BuildAndMergeOutputs` suits independent subsystems
-that each context chooses by wiring, and builder functions suit steps that read each other's
-results.
+that each context chooses by wiring. Builder functions suit steps that read each other's results.
 
 ## Builder functions
 
 Since `cgp` v0.9.0, builder functions build a context field by field from `#[cgp_fn]` functions.
 Each step runs on the context's partial record, reads the fields that earlier steps built, and uses
 the context's own wiring. On v0.8.0, build the record with `build_field` calls or
-`BuildAndMergeOutputs`, as above. `cgp_builder` is in the prelude; import `HasBuilder`,
-`BuildField`, and `FinalizeBuild` from `cgp::core::field::traits` to call them.
+`BuildAndMergeOutputs`, as above. `cgp_builder` is in the prelude. To call `HasBuilder`,
+`BuildField`, and `FinalizeBuild`, import them from `cgp::core::field::traits`.
 
 ### Builder steps
 
@@ -255,7 +254,7 @@ The source function's receiver, return type, and the attribute's target decide t
   implemented on the context type, not on its partial records.
 - **`#[builder(.. => method)]`:** a **record step** inserts every field of the returned record with
   `CanBuildFrom`, as `build_from` does. The returned record needs `HasFields` and `IntoBuilder`,
-  which `#[derive(CgpData)]` supplies, and each of its fields must exist on the target and still be
+  which `#[derive(CgpData)]` supplies. Each of its fields must exist on the target and still be
   absent.
 - **Other targets:** a raw identifier, as `r#type`, takes the field's tag, `Symbol!("type")`, and a
   tuple index, as `0`, takes `Index<0>`.
@@ -275,29 +274,30 @@ out.
 
 The forwarding covers wiring alone, which sets these limits:
 
-- **Fields:** a partial record implements `HasField` only for the fields it holds, so a provider
-  that reads a context field, such as an error raiser with a context, needs that field built first.
+- **Fields:** a partial record implements `HasField` only for the fields it holds. A provider
+  that reads a context field, such as an error raiser with a context, therefore needs that field
+  built first.
 - **Direct impls:** a consumer trait that `App` implements directly, such as `impl CanGreet for App`
   or `#[cgp_impl(Self)]`, and a provider written for `App` alone do not reach the partial record.
   Providers written with `#[cgp_impl]` are generic over the context and serve both.
 - **Types that name the context:** a partial record is a different context. A
   [`UseDyn`](wiring.md#choosing-a-provider-at-runtime) field of type `Arc<dyn DynGreeter<App>>` does
-  not serve it, so a step cannot call a component that `App` wires to `UseDyn`.
+  not serve it. A step therefore cannot call a component that `App` wires to `UseDyn`.
 
 ### Ordering
 
 The partial record's markers order the steps, as they order `build_field` calls:
 
 - **Reads:** a step that reads a field compiles only after an earlier step builds it.
-- **Builds:** a field built twice fails at `BuildField`, which needs the field absent, and a chain
-  that leaves a field absent lacks `finalize_build`.
-- **Own fields:** a step reads only other fields. A source that reads the field its step inserts
-  needs the field both present and absent, so every call fails.
-- **Owned values:** the step moves the partial record into the insertion after the source returns,
-  so the source returns an owned value, not one borrowed from `self`.
+- **Builds:** a field built twice fails at `BuildField`, which needs the field absent. A chain that
+  leaves a field absent lacks `finalize_build`.
+- **Own fields:** a step reads only other fields. A source that reads its own step's field needs
+  that field both present and absent. Every call of such a step therefore fails.
+- **Owned values:** the step moves the partial record into the insertion after the source returns.
+  The source therefore returns an owned value rather than one borrowed from `self`.
 
-A step called before the field it reads fails with an `E0599` that names the source trait but not
-the field:
+A step called before the field it reads fails with an `E0599`. The error names the source trait but
+not the field:
 
 ```text
 error[E0599]: the method `build_database` exists for struct `__PartialApp<IsNothing, IsNothing, IsNothing>`, but its trait bounds were not satisfied
@@ -306,14 +306,15 @@ note: the trait `ConnectDatabase` must be implemented
 
 Call the step through its trait path to see the cause.
 `BuildDatabase::build_database(App::builder())` fails with `E0277`, whose help names the missing
-`HasField` for `config` and whose notes lead through `ConnectDatabase` to `BuildDatabase`.
+`HasField` for `config`. Its notes lead through `ConnectDatabase` to `BuildDatabase`.
 
 ### Composite builders
 
-`#[cgp_builder]` turns a function that calls builder steps into a **composite builder**, which is a
-builder step itself. `#[use_builder(...)]` declares the steps the body calls, in order. Each
-`Step => Name` binds that step's output to a type parameter of the composite's impl, which the body
-and the function's `where` clause can name, and the last name becomes the composite's `Output`:
+`#[cgp_builder]` turns a function that calls builder steps into a **composite builder**. The
+composite is itself a builder step. `#[use_builder(...)]` declares the steps the body calls, in
+order. Each `Step => Name` binds that step's output to a type parameter of the composite's impl,
+which the body and the function's `where` clause can name. The last name becomes the composite's
+`Output`:
 
 ```rust
 #[cgp_builder]
@@ -345,16 +346,16 @@ next partial record. A composite follows these rules:
   composite's. Steps with a concrete error, such as `ParseIntError`, chain without the import.
 - **`#[finalize]`:** the composite calls `finalize_build` itself and returns the finished context:
   `Self` in a composite without a receiver, `Self::Target` in one that takes `self`, or a concrete
-  type such as `App`. Its last step needs no name, and its body runs in a `move` closure, or an
+  type such as `App`. Its last step needs no name. Its body runs in a `move` closure, or an
   `async move` block, so `?` and `return` leave with the last step's output. A finalizing composite
   ends a chain, so another composite cannot call it as a step.
 - **Branches:** several `#[use_builder]` attributes declare several chains, which the body chooses
   among with `if` or `match`. Every chain ends at the one output, so the chains must build the same
-  set of fields, in any order. The impl carries every chain's bounds, so a context needs the fields
-  and wiring of every chain, even one a run never takes. Chains that end in different partial
-  records compile at the definition and fail at every call with an `E0599` that does not name the
+  set of fields, in any order. The impl carries every chain's bounds. A context therefore needs the
+  fields and wiring of every chain, even a chain that a run skips. Chains that end in different
+  partial records compile at the definition and fail at every call with an `E0599`, which omits the
   cause.
-- **Names:** either every chain names its last step with one shared name, or none does, and unnamed
+- **Names:** either every chain names its last step with one shared name, or none does. Unnamed
   last steps need `#[finalize]`. An unnamed step before the last gets a hidden parameter, such as
   `__Chain0Step1__`. A name hides any type of the same name in the body, so name the partial record,
   as `WithDatabase`, rather than a record such as `Storage`.
@@ -364,8 +365,8 @@ next partial record. A composite follows these rules:
   `#[handle_error]`, `#[handle_log]`, `#[builder]`, and `#[implicit]` arguments.
 
 rustc checks a composite's body against its declared chains at the definition. A body that calls a
-step out of the declared order fails with `E0599` on the type parameter `__Context__`, and rustc's
-help suggests a bound on it. Fix the call order or the declared chain instead of adding that bound,
+step out of the declared order fails with `E0599` on the type parameter `__Context__`. rustc's help
+then suggests a bound on it. Fix the call order or the declared chain instead of adding that bound,
 which would make the composite demand the step on the context itself.
 
 ## Constructing and deconstructing variants
