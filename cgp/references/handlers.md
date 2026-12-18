@@ -326,7 +326,10 @@ because their generated helpers and computers collide, which `cargo cgp check` r
 `Cow<str>`, must be written out as `Cow<'_, str>` so the macro can name it.
 
 Methods cannot have non-lifetime generic parameters because the generated impl would need a
-quantified bound Rust cannot express. Use dispatch combinators directly for those methods.
+quantified bound Rust cannot express. Use dispatch combinators directly for those methods. Since
+`cgp` v0.9.0, `#[derive_dispatch]` with `#[dispatch]` on the receiver covers the same cases for a
+`#[cgp_component]` trait, method type parameters included, as
+[wiring](wiring.md#dispatching-an-enum-on-its-variants) describes.
 
 `MatchWithHandlers<Handlers>` converts an enum input to an extractor and runs the supplied
 per-variant adapters. It also has borrowed, mutable, and `MatchFirstWith…` forms.
@@ -366,6 +369,30 @@ routes each payload back through the context's own wiring. A bracketed segment l
 share one provider. See [wiring](wiring.md#dispatching-on-a-later-parameter) for the key forms and
 the one overlap rule.
 
+Since `cgp` v0.9.0, every handler trait with an input carries
+[`#[derive_dispatch]`](wiring.md#dispatching-an-enum-on-its-variants) with `#[dispatch] input`:
+`CanCompute`, `CanComputeRef`, `CanTryCompute`, `CanTryComputeRef`, `CanComputeAsync`,
+`CanComputeAsyncRef`, `CanHandle`, and `CanHandleRef`. `UseDispatch`, from `cgp::core::component`,
+then serves an enum input in the matcher's place:
+
+```rust
+delegate_components! {
+    App {
+        open ComputerComponent;
+
+        @ComputerComponent.<Code> Code.[Circle, Rectangle]: ComputeArea,
+        @ComputerComponent.<Code> Code.Shape: UseDispatch,
+    }
+}
+```
+
+`app.compute(code, shape)` then returns what the call with the variant's payload returns. The code
+passes through unchanged, and every variant's provider must give the same `Output`. Unlike the
+matchers, `UseDispatch` also serves the fallible members, `TryComputer` and `Handler`, without
+promotion. `CanProduce` takes no input and does not carry the attribute. For a concrete context and
+an owned input, the dispatched future of an async member is `Send` when each variant's is. Under a
+borrowed input, as in `CanHandleRef`, it is not provably `Send`.
+
 **Legacy form (read but don't write):** older code wires the same dispatch through a nested
 `UseInputDelegate` table. It still works, since the handler components keep
 `#[derive_delegate(UseInputDelegate<Input>)]`:
@@ -396,27 +423,49 @@ which branch passes a value to the next step and which returns immediately.
 provider:
 
 ```rust
-PipeMonadic::<ErrMonadic, Product![Increment, Increment, Increment]>::compute(&context, code, 253)
+use cgp::extra::monad::monadic::and_then::AndThenMonadic;
+use cgp::extra::monad::providers::PipeMonadic;
+
+PipeMonadic::<AndThenMonadic, Product![Increment, Increment, Increment]>::compute(
+    &context, code, 253,
+)
 // 253 -> Ok(254) -> Ok(255) -> Err("overflow"); the third overflow becomes the output
+// On v0.8.0, the marker is `ErrMonadic`, from `cgp::extra::monad::monadic::err`.
 ```
 
-Choose the monad marker according to the branch that should stop the pipeline. `IdentMonadic` passes
-every value onward, matching ordinary `PipeHandlers`. `ErrMonadic` continues on `Ok` and stops at
-the first `Err`, like `?`. `OkMonadic` continues on `Err` and stops at the first `Ok`, supporting
-retry-until-success and variant matching.
+Choose the monad marker according to the branch that should stop the pipeline. Since `cgp` v0.9.0,
+the `Result` markers are named after the `Result` combinator their pipeline matches:
 
-`OkMonadicTrans<M>` and `ErrMonadicTrans<M>` combine result branching with a base monad. For
-example, a pipeline over `Result<Result<T, E>, F>` can stop on the outer error while passing the
-inner result onward.
+| Marker since `cgp` v0.9.0 | On v0.8.0 | Continues on | Stops on |
+| --- | --- | --- | --- |
+| `IdentMonadic` | `IdentMonadic` | every value | never |
+| `AndThenMonadic` | `ErrMonadic` | `Ok(value)` | `Err`, like `?` |
+| `OrElseMonadic` | `OkMonadic` | `Err(value)` | `Ok`, for retry-until-success and variant matching |
 
-`BindOk<M, Cont>` and `BindErr<M, Cont>` supply the individual steps that `PipeMonadic` composes.
-They can also appear directly in a `PipeHandlers` list. `BindErr` runs `Cont` on an `Ok` value and
-stops on `Err`; `BindOk` does the reverse.
+`PipeMonadic<AndThenMonadic, Product![A, B, C]>` computes `a.and_then(b).and_then(c)`, and
+`IdentMonadic` matches ordinary `PipeHandlers`. The markers and steps come from
+`cgp::extra::monad::monadic::{ident, and_then, or_else}`, and `PipeMonadic` from
+`cgp::extra::monad::providers`. On v0.8.0, the modules are `ident`, `err`, and `ok`. The old
+names have no alias, so code on v0.9.0 uses the new ones.
+
+`OrElseMonadicTrans<M>` and `AndThenMonadicTrans<M>` combine result branching with a base monad. On
+v0.8.0, they are `OkMonadicTrans<M>` and `ErrMonadicTrans<M>`. For example, a pipeline over
+`Result<Result<T, E>, F>` can stop on the outer error while passing the inner result onward.
+
+`AndThen<M, Cont>` and `OrElse<M, Cont>` supply the individual steps that `PipeMonadic` composes.
+On v0.8.0, they are `BindErr` and `BindOk`. They can also appear directly in a `PipeHandlers` list.
+`AndThen` runs `Cont` on an `Ok` value and stops on `Err`. `OrElse` does the reverse:
+
+```rust
+PipeHandlers::<Product![Increment, AndThen<IdentMonadic, Increment>]>::compute(&context, code, 1)
+// Ok(3)
+```
 
 Monadic pipelines also support fallible and async-fallible components. They convert each provider
-through `TryPromote`, apply `M` as a transformer over `ErrMonadic` (`M: MonadicTrans<ErrMonadic>`,
-so the outer error layer is `ErrMonadic`'s), and wrap the result again. Calls
-through `try_compute` or `handle` therefore stop on the context’s error type as well.
+through `TryPromote`, apply `M` as a transformer over `AndThenMonadic`
+(`M: MonadicTrans<AndThenMonadic>`, so the outer error layer is `AndThenMonadic`'s), and wrap the
+result again. Calls through `try_compute` or `handle` therefore stop on the context’s error type as
+well.
 
 ## Recovering `Send` bounds
 
@@ -479,3 +528,4 @@ These online references describe the constructs as of CGP v0.8.0:
 - [providers/handler_combinators.md](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/handler_combinators.md)
 - [providers/dispatch_combinators.md](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/dispatch_combinators.md)
 - [providers/monad_providers.md](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/monad_providers.md)
+- [providers/use_dispatch.md](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/use_dispatch.md)

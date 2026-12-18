@@ -6,8 +6,8 @@ description: >-
   component, provider, function, type, and getter attributes (`#[cgp_component]`,
   `#[cgp_impl]`, `#[cgp_fn]`, `#[cgp_module]`, `#[cgp_type]`, `#[cgp_getter]`, and the other
   `#[cgp_*]` attributes), `#[implicit]` owned reads and getters, `#[handle_error]` with
-  `raise_error!` and `.wrap_error()` magic methods, `#[handle_log]` with `log_info!` magic
-  macros, `#[derive_dyn]` with `UseDyn`, `#[builder]` steps, `cgp_namespace!`, wiring and
+  `raise_error!` and `.wrap_error()` magic methods, `#[handle_log]` with `log_info!`,
+  `#[derive_dyn]`, `#[derive_dispatch]`, `#[builder]` steps, `cgp_namespace!`, wiring and
   checking macros like `delegate_components!` and `check_components!`, and type-level macros
   like `Symbol!`. Use it too for CGP's field traits and derives, providers, handlers, and
   error and logging backends; for terms like consumer trait, provider, wiring, or
@@ -321,6 +321,9 @@ Most CGP code is readable once you recognize a handful of shapes:
   `GreeterComponent: UseDyn<Symbol!("greeter")>` in a table mean the context calls whichever
   provider its `greeter` field holds, a trait object of the generated `DynGreeter<App>`, such as
   `Arc::new(AsDyn::<GreetHello>::new())`.
+- Since `cgp` v0.9.0, `#[derive_dispatch]` on a component, with `#[dispatch]` on one argument or
+  the receiver of each method, and `@EncoderComponent.FooBar: UseDispatch` in a table mean a
+  `FooBar` value reaches the provider wired for its current variant's payload.
 
 A consumer trait can also be implemented directly on a context like any normal Rust trait
 (`impl CanGreet for Person { … }`). CGP traits are a superset of vanilla traits, and the macros
@@ -352,6 +355,7 @@ generated code and legacy implementations, and some advanced cases still require
 | build or read a module's struct outside the module (since `cgp` v0.9.0) | `#[use_type(Transfers.{open Amount})]` | a plain `Transfers.Amount` import, which keeps the type opaque |
 | build a context field by field from functions, each reading the fields built before it (since `cgp` v0.9.0) | `#[builder(field => method)]` on a `#[cgp_fn]`, chained with `#[cgp_builder]` | a constructor written by hand for each context |
 | choose a component's provider at runtime, from configuration or a test (since `cgp` v0.9.0) | `#[derive_dyn]` on the component, a field holding `dyn Dyn{Provider}<Context>`, and `UseDyn<Tag>` wiring | a hand-written provider that matches on an enum or calls a `dyn Trait` field |
+| send an enum value to the provider of its variant's payload (since `cgp` v0.9.0) | `#[derive_dispatch]` on the component, `#[dispatch]` on each method's argument or receiver, and `UseDispatch` wiring | a hand-written provider that matches the variants |
 | dispatch a component per type, on any of its parameters | the `open` statement (or a namespace), one path segment per parameter | `#[derive_delegate]` + `UseDelegate<new …>` or `UseInputDelegate<new …>` tables |
 | verify a context is fully wired | separate `check_components!` (or `delegate_and_check_components!` for a basic starter context) | leaving a context's wiring unchecked |
 | build a field/list/string/path type | `Symbol!` / `Product!` / `Sum!` / `Path!` sugar | hand-written `Cons`/`Nil`/`Chars`/`Either`/`PathCons` |
@@ -383,7 +387,7 @@ explicit imports:
 | `cgp::core::field::functions` | since `cgp` v0.9.0, the copy helper `copy_value` |
 | `cgp::core::field::types` | the list types `Cons`, `Nil`, `Either`, and `Void` behind `Product!` and `Sum!`, `Field`, `Index`, `Life`, `MRef`, and the `Chars` and `Symbol` types behind `Symbol!` |
 | `cgp::core::base::traits` | `StaticFormat`, `ConcatPath` (and `cgp::core::base::types` for `PathCons`); since `cgp` v0.9.0, the kind traits `ErrorImplKind` and `DisplayImplKind` (and `cgp::core::base::types` for `IsImplemented` and `IsUnimplemented`) |
-| `cgp::core::component` | `DelegateComponent`, `IsProviderFor`, `CanUseComponent`, `RedirectLookup`, `UseContext`, `WithProvider`, `WithContext`, `UseFields`, `DefaultImpls1`, `DefaultImpls2`; since `cgp` v0.9.0, `UseDyn` and `AsDyn` |
+| `cgp::core::component` | `DelegateComponent`, `IsProviderFor`, `CanUseComponent`, `RedirectLookup`, `UseContext`, `WithProvider`, `WithContext`, `UseFields`, `DefaultImpls1`, `DefaultImpls2`; since `cgp` v0.9.0, `UseDyn`, `AsDyn`, and `UseDispatch` |
 | `cgp::core::types` | `HasType`, `TypeProvider` |
 | `cgp::core::error` / `cgp::extra::error` | the error wiring keys, and the generic error providers; since `cgp` v0.9.0, the keys `ErrorRaiserWithContextComponent` and `ErrorWrapperWithContextComponent` and the providers `RaiseErrorWithoutContext` and `WrapErrorWithoutContext` in `cgp::core::error` |
 | `cgp::core::log` | since `cgp` v0.9.0, the loggers', the filter's, and the common fields' wiring keys `LoggerComponent`, `LoggerWithContextComponent`, `LogFilterComponent`, and `CommonLogFieldsGetterComponent`, their provider traits `Logger`, `LoggerWithContext`, `LogFilter`, and `CommonLogFieldsGetter`, the level types `LevelTrace` to `LevelError`, the providers `IgnoreLog`, `LogWithoutContext`, `EnableLog`, and `NoCommonLogFields`, `LogSite`, `LogFields`, and the value types `LogValue`, `LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and `LogOption` |
@@ -740,6 +744,45 @@ test can store a value of its own type that implements `DynGreeter<Context>` dir
 accepts only `&self` methods and rejects `impl Trait` arguments and returns; an `async fn` works
 through a dyn value only under the `async-trait` crate placed below `#[cgp_component]`. Load
 [wiring](references/wiring.md#choosing-a-provider-at-runtime) before using it.
+
+### Dispatching an enum on its variants
+
+Since `cgp` v0.9.0, `#[derive_dispatch]` on a component sends an extensible enum to the provider
+wired for its current variant's payload. Each method marks the value it dispatches on with
+`#[dispatch]`, on one argument of type `P`, `&P`, or `&mut P`, or on the receiver. The attribute
+implements the provider trait for `UseDispatch<Inner = UseContext>`, from `cgp::core::component`:
+
+```rust
+use cgp::core::component::UseDispatch;
+use cgp::core::error::ErrorTypeProviderComponent;
+
+#[cgp_component(Encoder)]
+#[derive_dispatch]
+#[use_type(HasErrorType.Error)]
+pub trait CanEncode<T> {
+    fn encode(&self, #[dispatch] value: &T) -> Result<String, Error>;
+}
+
+delegate_components! {
+    App {
+        open EncoderComponent;
+
+        ErrorTypeProviderComponent: UseType<String>,
+        @EncoderComponent.Foo: EncodeFoo,
+        @EncoderComponent.Bar: EncodeBar,
+        @EncoderComponent.FooBar: UseDispatch,
+    }
+}
+
+// App.encode(&FooBar::Bar(bar)) returns App.encode(&bar), through EncodeBar.
+```
+
+When every method marks its receiver, the enum is the context. The entry
+`AreaCalculatorComponent: UseDispatch` in the enum's own table makes it call each payload's
+implementation. A variant without a provider fails at `check_components!` with an error that names
+the payload. Load
+[wiring](references/wiring.md#dispatching-an-enum-on-its-variants) before using it, for the accepted
+shapes and the limits.
 
 ---
 
@@ -1200,8 +1243,13 @@ delegate_components! {
 Dispatch routes an extensible-data input to per-variant handlers. `#[cgp_auto_dispatch]` generates a
 handler from a trait, and the combinators `MatchWithHandlers`, `MatchWithValueHandlers`, and
 `ExtractFieldAndHandle` match an enum's variants to sub-handlers, proving exhaustiveness without a
-wildcard. Monadic handlers (`PipeMonadic`, `BindOk`, `BindErr`, the identity/ok/err monads) compose
-handlers through a monad. The handler family is broad, so read [handlers](references/handlers.md)
+wildcard. Since `cgp` v0.9.0, every handler trait with an input carries `#[derive_dispatch]`, so a
+context wires an enum input to `UseDispatch`, as
+`@ComputerComponent.<Code> Code.Shape: UseDispatch`. Monadic handlers compose handlers through a
+monad: `PipeMonadic` with the markers `IdentMonadic`, `AndThenMonadic`, and `OrElseMonadic`, and
+the steps `AndThen` and `OrElse`. Since `cgp` v0.9.0, these names follow `Result::and_then` and
+`Result::or_else`. On v0.8.0, they were `ErrMonadic`, `OkMonadic`, `BindErr`, and `BindOk`.
+The handler family is broad, so read [handlers](references/handlers.md)
 for the full set, including `Send`-bound recovery for async trait methods.
 
 ---
@@ -1312,7 +1360,8 @@ Choose the remaining references by task:
   `delegate_components!` forms, `open` and its dispatch on a later parameter such as a handler's
   input, direct consumer impls, `UseContext` cycles, legacy `UseDelegate` tables, adapters such
   as `WithProvider`, `WithField`, `WithType`, `WithContext`, and `UseDefault`, and, since `cgp`
-  v0.9.0, a provider chosen at runtime through `#[derive_dyn]`, `UseDyn`, and `AsDyn`.
+  v0.9.0, a provider chosen at runtime through `#[derive_dyn]`, `UseDyn`, and `AsDyn`, and an enum
+  sent to its variant's provider through `#[derive_dispatch]` and `UseDispatch`.
 - **[Checking](references/checking.md):** Load when wiring fails to compile. Explains lazy wiring,
   check traits, `CanUseComponent`, and the `#[check_trait]`, `#[check_providers]`, `#[check_params]`,
   and `#[skip_check]` options for locating missing dependencies.
@@ -1350,8 +1399,9 @@ Choose the remaining references by task:
   `cgp-error-eyre`, or `cgp-error-std`. Covers each backend's four providers, routing each source
   type, when a backend is unnecessary, per-crate behavior, and the common wiring errors.
 - **[Handlers](references/handlers.md):** Load for computation and I/O pipelines. Covers the
-  computation families, function and dispatch macros, combinators, monadic handlers,
-  `HasRuntime`/`HasRuntimeType`, and `Send` recovery for async methods.
+  computation families, function and dispatch macros, combinators, `UseDispatch` on the handler
+  traits and the renamed monads since `cgp` v0.9.0, monadic handlers, `HasRuntime`/`HasRuntimeType`,
+  and `Send` recovery for async methods.
 - **[Extensible data](references/extensible-data.md):** Load for generic struct and enum operations.
   Covers data derives, builders, extractors, optional and defaulted fields, product and sum lists,
   `AppendProduct`/`ConcatProduct`/`MapFields`, structural casts, exhaustiveness, the

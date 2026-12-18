@@ -437,6 +437,114 @@ which boxes each future. Its default form returns a `Send` future and needs a `S
 as through `#[extend(Sync)]`. The field must then keep the context `Sync`, as
 `Arc<dyn DynNotifier<App> + Send + Sync>` does. The crate's `?Send` form needs neither.
 
+## Dispatching an enum on its variants
+
+Since `cgp` v0.9.0, a component can send an [extensible enum](extensible-data.md) to the provider
+wired for its current variant's payload. Mark the component with `#[derive_dispatch]` beside
+`#[cgp_component]`. Mark the value that each method dispatches on with `#[dispatch]`. The attribute
+implements the provider trait for `UseDispatch<Inner = UseContext>`, which comes from
+`cgp::core::component`, outside the prelude:
+
+```rust
+use cgp::core::component::UseDispatch;
+use cgp::core::error::ErrorTypeProviderComponent;
+
+#[cgp_component(Encoder)]
+#[derive_dispatch]
+#[use_type(HasErrorType.Error)]
+pub trait CanEncode<T> {
+    fn encode(&self, #[dispatch] value: &T) -> Result<String, Error>;
+}
+
+#[derive(CgpData)]
+pub enum FooBar {
+    Foo(Foo),
+    Bar(Bar),
+}
+
+delegate_components! {
+    App {
+        open EncoderComponent;
+
+        ErrorTypeProviderComponent: UseType<String>,
+        @EncoderComponent.Foo: EncodeFoo,
+        @EncoderComponent.Bar: EncodeBar,
+        @EncoderComponent.FooBar: UseDispatch,
+    }
+}
+
+check_components! {
+    App {
+        EncoderComponent: [Foo, Bar, FooBar],
+    }
+}
+```
+
+`App.encode(&FooBar::Bar(bar))` returns what `App.encode(&bar)` returns, through `EncodeBar`. The
+default `Inner`, `UseContext`, sends each payload back through the context's own wiring. A payload
+that is itself an enum wired to `UseDispatch` therefore dispatches again. `UseDispatch<EncodeDebug>`
+names one provider for every variant instead, without an entry per payload.
+
+When every method marks its receiver, the enum is the context. Each payload then becomes the
+context of its own call, and the enum is wired once:
+
+```rust
+#[cgp_component(AreaCalculator)]
+#[derive_dispatch]
+pub trait HasArea {
+    fn area(#[dispatch] &self) -> f64;
+}
+
+#[derive(CgpData)]
+pub enum Shape {
+    Circle(Circle),
+    Square(Square),
+}
+
+delegate_components! {
+    Shape {
+        AreaCalculatorComponent: UseDispatch,
+    }
+}
+```
+
+Each payload implements `HasArea`, directly or through its own wiring, and
+`Shape::Square(square).area()` calls the square's. A payload may be a foreign type with a direct
+impl. A fieldless variant's payload is `Nil`, so one impl for `Nil` serves every fieldless variant.
+This form covers the cases of `#[cgp_auto_dispatch]` on a plain trait, which stays unchanged, as
+[handlers](handlers.md#dispatching-over-extensible-data) describes.
+
+A hidden walk trait per method, over the enum's variant list, resolves the match at compile time.
+A variant without a provider fails at `check_components!` with an error that names the
+payload, such as an unsatisfied `UseContext: Encoder<Partial, Bar>`. Follow these rules:
+
+- **One marker per method.** Every method marks exactly one argument of type `P`, `&P`, or
+  `&mut P` for one type parameter `P` of the trait, at any position, or marks `self`, `&self`, or
+  `&mut self`. Every method dispatches on the same type, which may appear nowhere else in its
+  signature or bounds.
+- **Associated types agree.** Each associated type takes its value from the first variant's
+  provider, and every other variant's provider must give the same type. An associated const is
+  rejected.
+- **Imported types under receiver dispatch.** Import each supertrait type with `#[use_type]`, such
+  as `Error`. For each imported type that a method names, the walk requires each payload's type to
+  equal the enum's. A type projected on `Self` by hand, as `Self::Error`, is rejected.
+- **Bounds on `P` carry over.** A bound such as `trait CanSummarize<T: Debug>` is copied to each
+  payload, so every payload must meet it.
+
+The macro rejects each other shape with a message on the item, and `#[cgp_getter]` and
+`#[cgp_type]` reject the attribute. These limits remain:
+
+- **A borrowing enum must be `'static`** under `&self`, `&mut self`, or a marked `&P` with an elided
+  or method lifetime. An owned form, or a borrow for a lifetime parameter of the trait, takes any
+  lifetime.
+- **A borrowed async input's future is not provably `Send`.** Under `CanHandleRef` or
+  `CanComputeAsyncRef`, a caller that requires `Send` gets rustc's "not general enough" error. The
+  owned forms' futures are `Send` when each variant's is.
+- **A self-containing enum behind `Box`** dispatches on an argument only when the boxed payload's
+  provider is written for the concrete context. A provider generic over the context that names the
+  trait in `#[uses]` overflows with `E0275`.
+- **An enum without variants** gets no impl of a trait with associated types.
+
 ## Related constructs
 
 Consult these references for the constructs used in wiring:
@@ -447,6 +555,7 @@ Consult these references for the constructs used in wiring:
   providers a `UseDyn` field may hold.
 - [Namespaces](namespaces.md): Shared tables and path-based dispatch.
 - [Higher-order providers](higher-order-providers.md): `UseContext`, provider composition, and legacy `UseDelegate` dispatch.
+- [Handlers](handlers.md): `UseDispatch` on the handler traits, and the dispatch combinators.
 
 ## Further reference
 
@@ -460,3 +569,5 @@ The knowledge base provides complete definitions and expansions:
   and [`AsDyn`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/as_dyn.md),
   with the [configured notifier](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/examples/configured-notifier.md)
   example.
+- [`#[derive_dispatch]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/derive_dispatch.md)
+  and [`UseDispatch`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/use_dispatch.md).

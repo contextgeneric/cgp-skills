@@ -111,6 +111,18 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** the `Result` monads are renamed after `Result`'s combinators, without aliases:
+  `ErrMonadic`, `ErrMonadicTrans`, and `BindErr` become `AndThenMonadic`, `AndThenMonadicTrans`, and
+  `AndThen`, and `OkMonadic`, `OkMonadicTrans`, and `BindOk` become `OrElseMonadic`,
+  `OrElseMonadicTrans`, and `OrElse`, in the modules `monadic::and_then` and `monadic::or_else`.
+  Each pipeline keeps its behavior. On v0.8.0, write the old names, from `monadic::err` and
+  `monadic::ok`. See [handlers](handlers.md#composing-through-a-monad).
+- **`cgp` v0.9.0:** `#[derive_dispatch]` on a component, with `#[dispatch]` on one argument or the
+  receiver of each method, implements the provider trait for `UseDispatch<Inner>`, from
+  `cgp::core::component`, which sends an extensible enum to the provider of its variant's payload.
+  The handler traits with an input carry it. On v0.8.0, use a hand-written provider that matches
+  the variants, a value matcher for `Computer` and `AsyncComputer`, or `#[cgp_auto_dispatch]` on a
+  plain trait. See [wiring](wiring.md#dispatching-an-enum-on-its-variants).
 - **`cgp` v0.9.0:** builder functions build a context field by field. `#[builder(field => method)]`
   on a `#[cgp_fn]` or a `pub` `#[cgp_module]` function generates a step that inserts the function's
   value into a partial record. `#[cgp_builder]` with `#[use_builder]` and `#[finalize]` chains steps
