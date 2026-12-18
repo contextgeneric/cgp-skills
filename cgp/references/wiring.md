@@ -537,9 +537,9 @@ The macro rejects each other shape with a message on the item, and `#[cgp_getter
 - **A borrowing enum must be `'static`** under `&self`, `&mut self`, or a marked `&P` with an elided
   or method lifetime. An owned form, or a borrow for a lifetime parameter of the trait, takes any
   lifetime.
-- **A borrowed async input's future is not provably `Send`.** Under `CanHandleRef` or
-  `CanComputeAsyncRef`, a caller that requires `Send` gets rustc's "not general enough" error. The
-  owned forms' futures are `Send` when each variant's is.
+- **An async method that returns a borrow of its dispatched value** gives a future that is not
+  provably `Send`, with rustc's "not general enough" error. Other async methods, the borrowed
+  handler traits such as `CanHandleRef` included, give `Send` futures when each variant's is.
 - **A self-containing enum behind `Box`** dispatches on an argument only when the boxed payload's
   provider is written for the concrete context. A provider generic over the context that names the
   trait in `#[uses]` overflows with `E0275`.

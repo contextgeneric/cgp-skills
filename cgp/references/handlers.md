@@ -390,8 +390,8 @@ delegate_components! {
 passes through unchanged, and every variant's provider must give the same `Output`. Unlike the
 matchers, `UseDispatch` also serves the fallible members, `TryComputer` and `Handler`, without
 promotion. `CanProduce` takes no input and does not carry the attribute. For a concrete context and
-an owned input, the dispatched future of an async member is `Send` when each variant's is. Under a
-borrowed input, as in `CanHandleRef`, it is not provably `Send`.
+an owned or a borrowed input, the dispatched future of an async member is `Send` when each variant's
+is.
 
 **Legacy form (read but don't write):** older code wires the same dispatch through a nested
 `UseInputDelegate` table. It still works, since the handler components keep
