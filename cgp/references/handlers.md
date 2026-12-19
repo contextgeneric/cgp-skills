@@ -335,8 +335,11 @@ impl fails where the enum's method is called with `E0277`, headed
 ``the trait bound `Rectangle: HasFields` is not satisfied``, whose notes name `Rectangle` and the
 trait. An impl of the trait on the enum itself conflicts only when every payload implements the
 trait. A return type that hides its lifetime, as `Cow<str>`, fails with `E0106`, so write
-`Cow<'_, str>`; the same type in an argument compiles. The macro comes from `cgp::prelude` and
-`cgp_core`'s prelude; `cgp_extra`'s prelude no longer exports it.
+`Cow<'_, str>`; the same type in an argument compiles. An enum that borrows, as `Borrowing<'x>`,
+dispatches through `&self` or `&mut self` with an elided or a method lifetime only as `'static`,
+while a receiver borrowed for a lifetime parameter of the trait, as `&'a self` in `CanPrefix<'a>`,
+takes the enum's own lifetime. The macro comes from `cgp::prelude` and `cgp_core`'s prelude;
+`cgp_extra`'s prelude no longer exports it.
 
 On v0.8.0, each method generates a per-variant computer named `Compute` plus the method name, from
 a private helper function named `__compute_` plus the method name plus `__`. The enum impl uses
