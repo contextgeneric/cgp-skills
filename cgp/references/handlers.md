@@ -312,16 +312,16 @@ assert_eq!(shape.area(), 4.0);
 ```
 
 In every release, the receiver must be `self`, `&self`, or `&mut self`, and the attribute takes no
-arguments. Elided lifetimes in a method follow Rust's elision rules, and a supertrait is required of
-the enum, which must provide it, for instance by dispatching it too. A payload that is a foreign
-type, or the `Nil` of a fieldless variant, cannot take an impl of the trait, which conflicts with
-the blanket impl (`E0119`). Such an enum dispatches through the combinators, or since `cgp`
-v0.9.0 through `#[derive_dispatch]`.
+arguments. Elided lifetimes in a method follow Rust's elision rules. The enum must also implement
+each supertrait, for instance by dispatching it too. An impl of the trait for a foreign payload
+type, or for the `Nil` of a fieldless variant, conflicts with the blanket impl (`E0119`). Such an
+enum dispatches through the combinators, or since `cgp` v0.9.0 through `#[derive_dispatch]`.
 
 Since `cgp` v0.9.0, the macro generates its dispatch through the walk that `#[derive_dispatch]`
 uses: a hidden trait per method, `__CgpDispatchWalk__{Trait}__{method}`, over the enum's variant
 list, and a blanket impl that bounds the enum by `HasFields` and the extractor trait of each
-receiver. It generates no computers, and it accepts these shapes:
+receiver. The macro comes from `cgp::prelude` and `cgp_core`'s prelude; `cgp_extra`'s prelude no
+longer exports it. It does not generate computers, and it accepts these shapes:
 
 - **Method generics:** a method may take type and const parameters.
 - **Associated types:** a trait may declare them, without parameters or a `where` clause, and every
@@ -330,8 +330,7 @@ receiver. It generates no computers, and it accepts these shapes:
 
 In a method, `Self` may appear only in the receiver, in the trait's own associated types, and in
 `where Self: Sized`. The macro rejects any other use, as `other: &Self` or `-> Self`, with a
-message, and also a supertrait's type projected on `Self`, as `Self::Error`. The macro comes from
-`cgp::prelude` and `cgp_core`'s prelude; `cgp_extra`'s prelude no longer exports it.
+message. It also rejects a supertrait's type projected on `Self`, as `Self::Error`.
 
 These failures and limits hold since `cgp` v0.9.0:
 
@@ -404,8 +403,8 @@ The table sends `Circle` and `Rectangle` to `ComputeArea`, while `Shape` uses th
 routes each payload back through the context's own wiring. `ComputeArea` is a `Computer` provider
 for the payloads, such as one that `#[cgp_computer]` writes from a function calling
 `HasArea::area`. On v0.8.0, `#[cgp_auto_dispatch]` on `HasArea` also generates a provider of that
-name, which the macro no longer generates since `cgp` v0.9.0. A bracketed segment lets several
-inputs share one provider. See [wiring](wiring.md#dispatching-on-a-later-parameter) for the key
+name; since `cgp` v0.9.0, it does not. A bracketed segment lets several inputs share one
+provider. See [wiring](wiring.md#dispatching-on-a-later-parameter) for the key
 forms and the one overlap rule.
 
 Since `cgp` v0.9.0, every handler trait with an input carries

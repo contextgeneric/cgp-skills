@@ -60,8 +60,8 @@ Variants with no fields have three practical consequences:
   apart.
 - **`#[cgp_auto_dispatch]` cannot serve the enum:** the dispatched trait would need an impl for the
   foreign `Nil`, which conflicts with the macro's blanket impl. Use the dispatch combinators with a
-  provider instead, or, since `cgp` v0.9.0, `#[derive_dispatch]` with `UseDispatch`, whose payload
-  `Nil` takes the trait directly, as [wiring](wiring.md#dispatching-an-enum-on-its-variants)
+  provider instead, or, since `cgp` v0.9.0, `#[derive_dispatch]` with `UseDispatch`, under which
+  `Nil` implements the trait directly, as [wiring](wiring.md#dispatching-an-enum-on-its-variants)
   describes.
 - **A `no_std` crate needs `Box` in scope:** the mutable extractor builds the `&mut Nil` with
   `Box::leak(Box::new(Nil))`, resolving `Box` where the derive is used.

@@ -1243,7 +1243,7 @@ delegate_components! {
 Dispatch routes an extensible-data input to per-variant handlers. `#[cgp_auto_dispatch]` implements
 a plain trait for every extensible enum whose payloads implement it. Since `cgp` v0.9.0, it does so
 through a hidden walk per method, and accepts method type and const parameters and associated
-types; on v0.8.0, it generates a computer per method and rejects both. The combinators
+types. On v0.8.0, it generates a computer per method and rejects both. The combinators
 `MatchWithHandlers`, `MatchWithValueHandlers`, and `ExtractFieldAndHandle` match an enum's variants
 to sub-handlers, proving exhaustiveness without a wildcard. Since `cgp` v0.9.0, every handler trait
 with an input carries `#[derive_dispatch]`, so a context wires an enum input to `UseDispatch`, as
