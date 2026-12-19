@@ -113,12 +113,13 @@ newest first.
 
 - **`cgp` v0.9.0:** `#[cgp_auto_dispatch]` generates its dispatch through `#[derive_dispatch]`'s
   walk, without the `Compute{Method}` computers. It accepts a method's type and const parameters and
-  associated types on which every payload agrees, lets two dispatch traits in one module share a
-  method name, and rejects `Self` outside the receiver with a message. A payload without the impl
-  fails with `E0277` on `HasFields`, and only a return type that hides its lifetime fails. The macro
-  comes from `cgp_core`'s prelude and `cgp::prelude`, and no longer from `cgp_extra`'s. On v0.8.0,
-  the macro generates a `Compute{Method}` computer per method and rejects method type and const
-  parameters and associated types. See [handlers](handlers.md#dispatching-over-extensible-data).
+  associated types on which every payload agrees, and lets two dispatch traits in one module share a
+  method name. It rejects, with a message, `Self` outside the receiver and the trait's own
+  associated types. A payload without the impl fails with `E0277` on `HasFields`, and a hidden
+  lifetime fails only in a return type. The macro comes from `cgp_core`'s prelude and
+  `cgp::prelude`, and no longer from `cgp_extra`'s. On v0.8.0, the macro generates a
+  `Compute{Method}` computer per method and rejects method type and const parameters and associated
+  types. See [handlers](handlers.md#dispatching-over-extensible-data).
 - **`cgp` v0.9.0:** the `Result` monads are renamed after `Result`'s combinators, without aliases:
   `ErrMonadic`, `ErrMonadicTrans`, and `BindErr` become `AndThenMonadic`, `AndThenMonadicTrans`, and
   `AndThen`, and `OkMonadic`, `OkMonadicTrans`, and `BindOk` become `OrElseMonadic`,

@@ -330,16 +330,21 @@ receiver. It generates no computers, and it accepts these shapes:
 
 In a method, `Self` may appear only in the receiver, in the trait's own associated types, and in
 `where Self: Sized`. The macro rejects any other use, as `other: &Self` or `-> Self`, with a
-message, and also a supertrait's type projected on `Self`, as `Self::Error`. A payload without the
-impl fails where the enum's method is called with `E0277`, headed
-``the trait bound `Rectangle: HasFields` is not satisfied``, whose notes name `Rectangle` and the
-trait. An impl of the trait on the enum itself conflicts only when every payload implements the
-trait. A return type that hides its lifetime, as `Cow<str>`, fails with `E0106`, so write
-`Cow<'_, str>`; the same type in an argument compiles. An enum that borrows, as `Borrowing<'x>`,
-dispatches through `&self` or `&mut self` with an elided or a method lifetime only as `'static`,
-while a receiver borrowed for a lifetime parameter of the trait, as `&'a self` in `CanPrefix<'a>`,
-takes the enum's own lifetime. The macro comes from `cgp::prelude` and `cgp_core`'s prelude;
-`cgp_extra`'s prelude no longer exports it.
+message, and also a supertrait's type projected on `Self`, as `Self::Error`. The macro comes from
+`cgp::prelude` and `cgp_core`'s prelude; `cgp_extra`'s prelude no longer exports it.
+
+These failures and limits hold since `cgp` v0.9.0:
+
+- **A payload without the impl:** the call of the enum's method fails with `E0277`, headed
+  ``the trait bound `Rectangle: HasFields` is not satisfied``, whose notes name `Rectangle` and the
+  trait.
+- **An impl on the enum itself:** it conflicts with the blanket impl only when every payload
+  implements the trait.
+- **A hidden lifetime:** a return type that hides its lifetime, as `Cow<str>`, fails with `E0106`,
+  so write `Cow<'_, str>`. The same type in an argument compiles.
+- **A borrowing enum:** an enum such as `Borrowing<'x>` dispatches through `&self` or `&mut self`
+  with an elided or a method lifetime only as `'static`. A receiver borrowed for a lifetime
+  parameter of the trait, as `&'a self` in `CanPrefix<'a>`, takes the enum's own lifetime.
 
 On v0.8.0, each method generates a per-variant computer named `Compute` plus the method name, from
 a private helper function named `__compute_` plus the method name plus `__`. The enum impl uses
