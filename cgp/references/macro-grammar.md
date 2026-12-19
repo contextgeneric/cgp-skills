@@ -746,8 +746,15 @@ locate the syntax to change:
 - **``cannot find type `Box` in this scope`` on an enum variant:** A `no_std` crate is deriving
   `CgpVariant`, `CgpData`, or `ExtractField` over a variant with no fields, whose mutable extractor
   uses `Box`. Add `extern crate alloc; use alloc::boxed::Box;`.
-- **Generic `#[cgp_auto_dispatch]` method:** Non-lifetime method parameters require a quantified
-  bound that Rust cannot express, so the macro rejects them.
+- **Generic `#[cgp_auto_dispatch]` method:** On v0.8.0, non-lifetime method parameters require a
+  quantified bound that Rust cannot express, so the macro rejects them, and it rejects every trait
+  item but a method. Since `cgp` v0.9.0, it accepts method type and const parameters and associated
+  types.
+- **`Self` in a `#[cgp_auto_dispatch]` method:** Since `cgp` v0.9.0, `Self` may appear only in the
+  receiver, in the trait's own associated types, and in `where Self: Sized`. The macro rejects any
+  other use, and a supertrait's type projected on `Self`, as `Self::Error`, each with a message
+  naming the method. It also rejects an associated const, an associated type with parameters or a
+  `where` clause, and a trait `where` clause on the trait's own associated type.
 - **Typed `#[cgp_auto_dispatch]` receiver:** A receiver such as `self: Box<Self>` is rejected; use
   `self`, `&self`, or `&mut self`. The attribute itself takes no arguments.
 - **`impl Trait` in `#[cgp_computer]` or `#[cgp_producer]`:** A provider impl cannot name it, so

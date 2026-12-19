@@ -511,8 +511,9 @@ delegate_components! {
 Each payload implements `HasArea`, directly or through its own wiring, and
 `Shape::Square(square).area()` calls the square's. A payload may be a foreign type with a direct
 impl. A fieldless variant's payload is `Nil`, so one impl for `Nil` serves every fieldless variant.
-This form covers the cases of `#[cgp_auto_dispatch]` on a plain trait, which stays unchanged, as
-[handlers](handlers.md#dispatching-over-extensible-data) describes.
+`#[cgp_auto_dispatch]` gives a plain trait the same receiver dispatch without a component or wiring,
+but it cannot serve foreign or `Nil` payloads. Since `cgp` v0.9.0, it generates its dispatch through
+the same walk, as [handlers](handlers.md#dispatching-over-extensible-data) describes.
 
 A hidden walk trait per method, over the enum's variant list, resolves the match at compile time.
 A variant without a provider fails at `check_components!` with an error that names the

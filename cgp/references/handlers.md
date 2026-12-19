@@ -311,25 +311,53 @@ let shape = Shape::Rectangle(Rectangle { width: 2.0, height: 2.0 });
 assert_eq!(shape.area(), 4.0);
 ```
 
-Each method generates a per-variant computer named `Compute` plus the method name, from a private
-helper function named `__compute_` plus the method name plus `__`. The enum impl uses
+In every release, the receiver must be `self`, `&self`, or `&mut self`, and the attribute takes no
+arguments. Elided lifetimes in a method follow Rust's elision rules, and a supertrait is required of
+the enum, which must provide it, for instance by dispatching it too. A payload that is a foreign
+type, or the `Nil` of a fieldless variant, cannot take an impl of the trait, which conflicts with
+the blanket impl (`E0119`). Such an enum dispatches through the combinators, or since `cgp`
+v0.9.0 through `#[derive_dispatch]`.
+
+Since `cgp` v0.9.0, the macro generates its dispatch through the walk that `#[derive_dispatch]`
+uses: a hidden trait per method, `__CgpDispatchWalk__{Trait}__{method}`, over the enum's variant
+list, and a blanket impl that bounds the enum by `HasFields` and the extractor trait of each
+receiver. It generates no computers, and it accepts these shapes:
+
+- **Method generics:** a method may take type and const parameters.
+- **Associated types:** a trait may declare them, without parameters or a `where` clause, and every
+  payload must give each the same type. An associated const is rejected.
+- **Shared method names:** two dispatch traits in one module may share a method name.
+
+In a method, `Self` may appear only in the receiver, in the trait's own associated types, and in
+`where Self: Sized`. The macro rejects any other use, as `other: &Self` or `-> Self`, with a
+message, and also a supertrait's type projected on `Self`, as `Self::Error`. A payload without the
+impl fails where the enum's method is called with `E0277`, headed
+``the trait bound `Rectangle: HasFields` is not satisfied``, whose notes name `Rectangle` and the
+trait. An impl of the trait on the enum itself conflicts only when every payload implements the
+trait. A return type that hides its lifetime, as `Cow<str>`, fails with `E0106`, so write
+`Cow<'_, str>`; the same type in an argument compiles. The macro comes from `cgp::prelude` and
+`cgp_core`'s prelude; `cgp_extra`'s prelude no longer exports it.
+
+On v0.8.0, each method generates a per-variant computer named `Compute` plus the method name, from
+a private helper function named `__compute_` plus the method name plus `__`. The enum impl uses
 `MatchWithValueHandlersRef` for `&self`, `MatchWithValueHandlersMut` for `&mut self`, and
 `MatchWithValueHandlers` for `self`, with the `MatchFirstWith…` forms when the method takes extra
-arguments; an async method keeps the same matcher and bounds it as an `AsyncComputer`. Elided
-lifetimes in a method follow Rust's elision rules, and a supertrait is required of the enum, which
-must provide it, for instance by dispatching it too. The receiver must be `self`, `&self`, or
-`&mut self`, and the attribute takes no arguments.
+arguments; an async method keeps the same matcher and bounds it as an `AsyncComputer`. These shapes
+fail on v0.8.0:
 
-Two shapes still fail to compile. Two dispatch traits in one module must not share a method name,
-because their generated helpers and computers collide, which `cargo cgp check` reports as one
-`[CGP-E061]`. A lifetime hidden in a path, as in
-`Cow<str>`, must be written out as `Cow<'_, str>` so the macro can name it.
+- **Shared method names:** two dispatch traits in one module must not share a method name, because
+  their generated helpers and computers collide, which `cargo cgp check` reports as one
+  `[CGP-E061]`.
+- **Hidden lifetimes:** a lifetime hidden in a path, as in `Cow<str>`, must be written out as
+  `Cow<'_, str>` so the macro can name it.
+- **Method generics:** a method's type and const parameters are rejected, because the generated
+  impl would need a quantified bound Rust cannot express. Use dispatch combinators directly for
+  those methods.
+- **Associated types:** the macro accepts only methods in the trait.
 
-Methods cannot have non-lifetime generic parameters because the generated impl would need a
-quantified bound Rust cannot express. Use dispatch combinators directly for those methods. Since
-`cgp` v0.9.0, `#[derive_dispatch]` with `#[dispatch]` on the receiver covers the same cases for a
-`#[cgp_component]` trait, method type parameters included, as
-[wiring](wiring.md#dispatching-an-enum-on-its-variants) describes.
+Since `cgp` v0.9.0, `#[derive_dispatch]` with `#[dispatch]` on the receiver serves the same
+dispatch for a `#[cgp_component]` trait, as [wiring](wiring.md#dispatching-an-enum-on-its-variants)
+describes. It also serves foreign and `Nil` payloads and dispatch that a context wires.
 
 `MatchWithHandlers<Handlers>` converts an enum input to an extractor and runs the supplied
 per-variant adapters. It also has borrowed, mutable, and `MatchFirstWith…` forms.
@@ -365,9 +393,12 @@ delegate_components! {
 ```
 
 The table sends `Circle` and `Rectangle` to `ComputeArea`, while `Shape` uses the matcher, which
-routes each payload back through the context's own wiring. A bracketed segment lets several inputs
-share one provider. See [wiring](wiring.md#dispatching-on-a-later-parameter) for the key forms and
-the one overlap rule.
+routes each payload back through the context's own wiring. `ComputeArea` is a `Computer` provider
+for the payloads, such as one that `#[cgp_computer]` writes from a function calling
+`HasArea::area`. On v0.8.0, `#[cgp_auto_dispatch]` on `HasArea` also generates a provider of that
+name, which the macro no longer generates since `cgp` v0.9.0. A bracketed segment lets several
+inputs share one provider. See [wiring](wiring.md#dispatching-on-a-later-parameter) for the key
+forms and the one overlap rule.
 
 Since `cgp` v0.9.0, every handler trait with an input carries
 [`#[derive_dispatch]`](wiring.md#dispatching-an-enum-on-its-variants) with `#[dispatch] input`:
