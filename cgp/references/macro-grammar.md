@@ -678,8 +678,10 @@ describes.
 `CgpVariant`, enum `CgpData`, `ExtractField`, and `FromVariant` require each variant to carry one
 unnamed payload, as in `Circle(Circle)`, or no fields at all. A variant with no fields (`Closed`,
 `Closed()`, or `Closed {}`) carries the payload `Nil`. Multi-field tuple variants and struct-style
-variants with fields fail with “Expected variant to contain exactly one unnamed field, or no
-fields”. Wrap a richer payload in a dedicated struct. See [extensible-data](extensible-data.md)
+variants with fields fail. Since `cgp` v0.9.0, the message names the variant and the fix, as
+``the variant `Rect` holds named fields, but a variant holds one unnamed field or none; move the fields into a payload struct, as `Rect(Rect)` ``.
+On v0.8.0, it reads “Expected variant to contain exactly one unnamed field, or no fields”. Wrap a
+richer payload in a dedicated struct. See [extensible-data](extensible-data.md)
 for the derives and their restrictions.
 
 ---
@@ -741,8 +743,10 @@ locate the syntax to change:
   entries. Remove the attribute or use the macro that supports it.
 - **Rejected const generic:** Component-trait parameters and provider-trait arguments must fit the
   type-based dispatch representation. An associated `const` item on a trait is allowed.
-- **“Expected variant to contain exactly one unnamed field, or no fields”:** Wrap the variant's
-  fields in a separate struct and make it the variant's one unnamed field.
+- **``the variant `Rect` holds named fields, but a variant holds one unnamed field or none``,** or
+  on v0.8.0 **“Expected variant to contain exactly one unnamed field, or no fields”:** Wrap the
+  variant's fields in a separate struct and make it the variant's one unnamed field, as the
+  message's `Rect(Rect)` shows.
 - **``cannot find type `Box` in this scope`` on an enum variant:** A `no_std` crate is deriving
   `CgpVariant`, `CgpData`, or `ExtractField` over a variant with no fields, whose mutable extractor
   uses `Box`. Add `extern crate alloc; use alloc::boxed::Box;`.

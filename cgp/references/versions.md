@@ -111,6 +111,10 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** the variant derives reject a variant with named or several fields with a
+  message that names the variant and the fix, as `Rect(Rect)`. On v0.8.0, the message reads
+  “Expected variant to contain exactly one unnamed field, or no fields”. See
+  [macro grammar](macro-grammar.md).
 - **`cgp` v0.9.0:** `#[cgp_auto_dispatch]` generates its dispatch through `#[derive_dispatch]`'s
   walk, without the `Compute{Method}` computers. It accepts a method's type and const parameters and
   associated types on which every payload agrees, and lets two dispatch traits in one module share a
@@ -135,7 +139,9 @@ newest first.
 - **`cgp` v0.9.0:** builder functions build a context field by field. `#[builder(field => method)]`
   on a `#[cgp_fn]` or a `pub` `#[cgp_module]` function generates a step that inserts the function's
   value into a partial record. `#[cgp_builder]` with `#[use_builder]` and `#[finalize]` chains steps
-  into one. The partial types of `CgpData`, `CgpRecord`, and `CgpVariant` forward every
+  into one. Each step's trait takes the marker `IsFieldBuilderStep<Tag>` or
+  `IsRecordBuilderStep<Record>`, and each composite's `IsCompositeBuilderStep`, which hold for every
+  type. The partial types of `CgpData`, `CgpRecord`, and `CgpVariant` forward every
   component to the type. A `#[cgp_fn]` argument may be any pattern, such as `mut steps: u32`. On
   v0.8.0, build a record with `build_field` calls or `BuildAndMergeOutputs`, and write a plain
   identifier for each argument. See [extensible data](extensible-data.md#builder-functions).

@@ -265,6 +265,13 @@ The source function's receiver, return type, and the attribute's target decide t
 module trait, as [functions and getters](functions-and-getters.md#builder-steps-in-a-module)
 describes. `#[cgp_impl]` rejects it.
 
+Each step's trait takes a marker supertrait from `cgp::core::field::traits`:
+`IsFieldBuilderStep<Symbol!("database")>` for a field step and `IsRecordBuilderStep<Storage>` for a
+record step, initializers included, and a composite's trait takes `IsCompositeBuilderStep`. A
+marker's blanket impl holds for every type, so it adds no bound for a context to meet. It lets
+tools recognize a step and the field or record it builds, so read it in `cargo cgp expand` as the
+step's mark, not as a requirement.
+
 ### Wiring of partial records
 
 Since `cgp` v0.9.0, `#[derive(CgpData)]`, `CgpRecord`, and `CgpVariant` make each partial type
