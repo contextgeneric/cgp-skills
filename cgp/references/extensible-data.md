@@ -381,9 +381,11 @@ next partial record. A composite follows these rules:
   `#[handle_error]`, `#[handle_log]`, `#[builder]`, and `#[implicit]` arguments.
 
 rustc checks a composite's body against its declared chains at the definition. A body that calls a
-step out of the declared order fails with `E0599` on the type parameter `__Context__`. rustc's help
-then suggests a bound on it. Fix the call order or the declared chain instead of adding that bound,
-which would make the composite demand the step on the context itself.
+step out of the declared order fails with `E0599` on a type parameter, `__Context__` or a chain's
+intermediate output. rustc's help then suggests a bound on it. Fix the call order or the declared
+chain instead of adding that bound. The bound would make the composite demand the step where the
+chain does not run it. `cargo cgp check` reads the failure as `[CGP-E072]`, which names the step to
+call first.
 
 ## Constructing and deconstructing variants
 
