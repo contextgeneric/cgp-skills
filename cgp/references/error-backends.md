@@ -215,8 +215,8 @@ at the check entry:
   v0.9.0, `cargo cgp check` reports it as `[CGP-E001]`, "`String` has no error kind: it does not
   implement `core::error::Error`", with root cause `[CGP-E132]`: `String` lacks a kind, since it is
   not a standard error and nothing declares it `IsUnimplemented`. Its help replaces the bare key
-  with `open ErrorRaiserComponent;` and an entry routed through `Display`: route `String` to
-  `DisplayAnyhowError`.
+  with `open ErrorRaiserComponent;` and an entry that formats `String` through `Display`. Route
+  `String` to `DisplayAnyhowError`.
 - **A raiser without its error type.** Wiring `RaiseAnyhowError` with no `ErrorTypeProviderComponent`
   entry fails with `[CGP-E001]`, whose root cause `[CGP-E113]` names the missing
   `ErrorTypeProviderComponent`. Add `UseAnyhowErrorType`, or wire the aggregate `UseAnyhowError`.
