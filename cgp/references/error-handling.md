@@ -139,8 +139,8 @@ own `CanRaiseError` and `CanWrapError`. Each error backend's aggregate provider 
 
 `cargo cgp check` reports a call on a context without these keys as
 ``[CGP-E003] missing wiring for `ErrorRaiserWithContextComponent` on `App` ``, over the `[CGP-E113]`
-root cause. Its help to wire the key names no provider, so wire one of the two adapters or a
-backend's aggregate there. Per-type raiser entries without `open ErrorRaiserComponent;` read as an
+root cause. Its help to wire the key names no provider, so wire that key to one of the two adapters
+or to a backend's aggregate. Per-type raiser entries without `open ErrorRaiserComponent;` read as an
 unwired `ErrorRaiserComponent`, and the tool's help then says to add the `open` statement before
 the entries.
 
