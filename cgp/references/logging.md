@@ -276,6 +276,10 @@ Wrap a value of another type to record it:
 - **A type of your own:** implement `LogValue` by returning `LogPrimitive::Any(self)`, for a
   `'static` type that implements `Display`.
 
+`cargo cgp check` reports a field whose type is not a `LogValue` as `[CGP-E083]`. Its help names the
+`?` or `%` form that the type's `Debug` or `Display` allows, or for an abstract or generic type a
+`LogValue` or `core::fmt::Debug` bound.
+
 `LogPrimitive` is `#[non_exhaustive]`, so a provider in another crate that matches it needs a `_`
 arm, which records the value through its `Display`.
 

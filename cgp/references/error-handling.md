@@ -276,6 +276,12 @@ Keep these limits in mind when writing a `#[handle_error]` body:
   `Result<&mut Entry, Error>`, fails with `E0502` on stable Rust. Call the plain trait there, as
   `.map_err(Self::raise_error)` under `#[uses(CanRaiseError<E>)]`.
 
+`cargo cgp check` names three mistakes in such a body. A `?` on a foreign error, in a `#[cgp_fn]`,
+`#[cgp_impl]`, or `#[cgp_module]` body, reads as `[CGP-E080]`, with a help to raise the error with
+`.raise_error()?`, or with `.raise_error::<E>()?` when nothing declares the source. An untyped
+`.raise_error()` whose source nothing declares reads as `[CGP-E081]`. `.wrap_error()` on a foreign
+error reads as `[CGP-E082]`, whose help calls `.raise_and_wrap_error::<E>(…)` instead.
+
 ## The generic error providers
 
 Wire `ErrorRaiserComponent` and `ErrorWrapperComponent` to select how a context creates and enriches
