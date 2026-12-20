@@ -137,6 +137,13 @@ wrappers do not read the context wires them to `RaiseErrorWithoutContext` and
 own `CanRaiseError` and `CanWrapError`. Each error backend's aggregate provider wires both, as
 [error backends](error-backends.md#wiring-a-backend) shows.
 
+`cargo cgp check` reports a context without these keys as
+``[CGP-E113] missing wiring for `ErrorRaiserWithContextComponent` on `App` ``. Its help to wire the
+key names no provider, so wire one of the two adapters or a backend's aggregate there.
+Per-type raiser entries without `open ErrorRaiserComponent;` read as an unwired
+`ErrorRaiserComponent`, and the tool's help then says to add the `open` statement before the
+entries.
+
 The component attributes name the provider traits `ErrorRaiser` and `ErrorWrapper`. The library
 definitions shown above use `#[derive_delegate(UseDelegate<...>)]` to support dispatch by
 `SourceError` or `Detail`. The wiring examples below use the preferred `open` form.

@@ -210,6 +210,12 @@ A function that logs at a level the context leaves unwired lacks its trait on th
 any unwired component. `AnyLogLevel` is wired like the other level types, and its provider filters
 each call at runtime, so wiring cannot remove such calls per level.
 
+`cargo cgp check` reports an unwired level as missing wiring for `LogFilterComponent` or a logger's
+key. Its help names no provider, so wire `EnableLog`, `IgnoreLog`, or `LogWithoutContext` there, as
+the list above describes. A context that wires `@cgp.core.log` paths without joining
+`DefaultNamespace` reads the same, and the tool's help then says to add
+`namespace DefaultNamespace;`, or to make the namespace the context joins inherit it.
+
 A provider of your own implements `Logger`, `LoggerWithContext`, or both. A `LoggerWithContext`
 provider reads the calling context as `self`. A provider that does not also implement `Logger`
 leaves a function without a receiver lacking its trait on a context whose loggers are wired to it:
