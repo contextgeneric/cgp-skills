@@ -268,9 +268,9 @@ describes. `#[cgp_impl]` rejects it.
 Each step's trait takes a marker supertrait from `cgp::core::field::traits`:
 `IsFieldBuilderStep<Symbol!("database")>` for a field step and `IsRecordBuilderStep<Storage>` for a
 record step, initializers included, and a composite's trait takes `IsCompositeBuilderStep`. A
-marker's blanket impl holds for every type, so it adds no bound for a context to meet. It lets
-tools recognize a step and the field or record it builds, so read it in `cargo cgp expand` as the
-step's mark, not as a requirement.
+marker's blanket impl holds for every type, so it adds no bound for a context to meet. The marker
+lets tools recognize a step and the field or record it builds, and `cargo cgp expand` shows it among
+the step trait's supertraits.
 
 ### Wiring of partial records
 
