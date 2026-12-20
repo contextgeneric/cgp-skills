@@ -300,6 +300,11 @@ key a first-parameter value either on its own or per later parameter, never both
 `@ComputerComponent.<Code> Code.Plus<MathExpr>` also overlaps `@ComputerComponent.Eval`: a table
 that dispatches on the input alone cannot key any code on its own.
 
+A key that leaves out a parameter's segment, such as `@ComputerComponent.Shape` for an input
+`Shape`, keys the first parameter instead. `cargo cgp check` then names the missing segment and the
+generic key to write, `@ComputerComponent.<Code> Code.Shape`, unless the table keys `Shape` under a
+concrete code, which that key would overlap.
+
 Use full namespace paths when the context joins a namespace that registers the component with
 `#[prefix(...)]`. Opening that same component at its bare name conflicts with its namespace route.
 See [namespaces](namespaces.md) for shared tables, prefixed paths, and the `namespace` statement.
