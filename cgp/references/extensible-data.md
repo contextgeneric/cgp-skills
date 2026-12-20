@@ -315,9 +315,10 @@ note: the trait `ConnectDatabase` must be implemented
 
 Call the step through its trait path to see the cause.
 `BuildDatabase::build_database(App::builder())` fails with `E0277`, whose help names the missing
-`HasField` for `config`. Its notes lead through `ConnectDatabase` to `BuildDatabase`. Run plain
-`cargo check` for this call. `cargo cgp check` rewrites it with the builder typed as `App`, which
-loses the missing field.
+`HasField` for `config`. Its notes lead through `ConnectDatabase` to `BuildDatabase`.
+`cargo cgp check` names `config` in both forms, as a missing `HasField` derive on the partial
+record. Its help to derive `HasField` there does not apply, since the field only needs its step
+first.
 
 ### Composite builders
 
