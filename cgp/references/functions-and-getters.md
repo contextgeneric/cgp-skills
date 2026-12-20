@@ -197,7 +197,8 @@ argument such as `f64` or `String` reads the field by reference and calls `.clon
 
 Since `cgp` v0.9.0, a bare owned argument copies its value through `CopyField` and requires the
 context's concrete field type to be `Copy`. A `Copy` field such as `f64` works, while a `String`
-field does not. To clone a `Clone`-only field, name `CloneField`, as in
+field does not. `cargo cgp check` reads that failure as `[CGP-E131]`, with a help to borrow the
+field or to clone it. To clone a `Clone`-only field, name `CloneField`, as in
 `#[implicit(CloneField)] name: String`. To read another field, pass any other getter as
 `#[implicit(GetterType)]`. An owned argument's getter implements `ValueGetter`, and a `&T`
 argument's getter implements `FieldGetter`. Neither applies a conversion. A getter may wrap
@@ -594,7 +595,8 @@ Auto-getters use the same access rules as implicit arguments, except that a `&st
 getters borrow or copy according to the return type. Mutable getters require a `&mut self` receiver
 and use `get_field_mut`. Since `cgp` v0.9.0, an owned getter return copies through `copy_value`, and
 its declared return type must be `Copy`. A non-`Copy` return therefore fails at the trait's
-definition. On v0.8.0, owned returns cloned instead.
+definition, which `cargo cgp check` reads as `[CGP-E071]` with a help to return a reference. On
+v0.8.0, owned returns cloned instead.
 
 The return type determines the field type and read operation:
 
