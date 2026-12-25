@@ -266,6 +266,9 @@ Keep these limits in mind when writing a `#[handle_error]` body:
   type's own `wrap_error` through its path.
 - **Body-local types:** a turbofish type declared or imported inside the body is out of scope in the
   impl's bounds and fails with `E0425`; declare it at the module's level.
+- **Borrowing sources:** a `'_` in the attribute's list or in a turbofish fails with `E0637`. In a
+  `#[cgp_fn]`, declare the lifetime and name it, as `Misread<'a>`. In a `#[cgp_impl]` method, write
+  `#[uses(for<'a> CanRaiseErrorWithContext<Misread<'a>>)]` and an untyped `.raise_error()`.
 - **Rejections:** a message on `.raise_error()`, a `_` or empty turbofish, a turbofish on
   `.wrap_error()`, a missing or non-literal message, a magic method in a macro body that does not
   parse, and the attribute on a trait macro are rejected with a message on the offending token.
