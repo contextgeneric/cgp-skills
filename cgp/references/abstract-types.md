@@ -269,7 +269,9 @@ reference, an import takes one of two forms:
 
 - **Plain,** `#[use_type(Transfers.Amount)]`: the type stays opaque. The item calls the module's
   functions on it and uses the bounds the module's `#[bounds]` declares, or its own, as
-  `where Amount: Clone`. A struct literal or a field read fails, with `E0609` for the read.
+  `where Amount: Clone`. A struct literal or a field read fails, with `E0609` for the read. A
+  literal, or a call that takes the opaque type for the struct behind it, fails with `E0308`, which
+  `cargo cgp check` reads as `[CGP-E073]`, with a help that opens the type.
 - **Open,** `#[use_type(Transfers.{open Amount})]`: the type is pinned to the module's alias, so the
   item builds the struct with a literal, matches it, and reads its fields.
 
@@ -335,8 +337,9 @@ time in these cases, which `#[use_type]` cannot see, since the module is another
   for a generic associated type, whose alias keeps none: `Tags.{open Tagged<V>}` beside
   `#[generics(T = u8)]` pins `Tagged<Self, V>` against `Tagged<Context, T, V>`. Write the trait's
   argument, as `Tags<u8>.{open Tagged<V>}`.
-- **A macro body:** the rewrite skips it, so `matches!(o, Outcome::Done(_))` fails with `E0284`;
-  write `Outcome::<Self>::Done(_)` there.
+- **A macro body:** the rewrite skips it, so `matches!(o, Outcome::Done(_))` fails with `E0284`,
+  which `cargo cgp check` reads as `[CGP-E074]`; write `Outcome::<Self>::Done(_)` there. Plain code
+  outside the CGP macros names the context in the same way, as `Outcome::<App>::Done(_)`.
 - **A `..` before another element,** as `Pair(.., b)`, stays as written and fails with `E0532`.
 
 ## Sharing one type across contexts
