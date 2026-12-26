@@ -385,7 +385,7 @@ step out of the declared order fails with `E0599` on a type parameter, `__Contex
 intermediate output. rustc's help then suggests a bound on it. Fix the call order or the declared
 chain instead of adding that bound. The bound would make the composite demand the step where the
 chain does not run it. `cargo cgp check` reads the failure as `[CGP-E072]`, which names the step to
-call first.
+call first, or says that the body has already run the step.
 
 ## Constructing and deconstructing variants
 
