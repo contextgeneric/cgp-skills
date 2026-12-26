@@ -262,7 +262,7 @@ table lists their accepted forms, effects, and hosts:
 
 | Attribute | Effect | Host macros |
 | --- | --- | --- |
-| `#[implicit]` | Replaces an argument with a field read through `CopyField`, a named getter, or a reference conversion | `cgp_fn`, `cgp_impl`, and since `cgp` v0.9.0 a `cgp_module`'s functions |
+| `#[implicit]` | Replaces an argument with a field read through `CopyField`, a named getter, or a reference conversion, from the context or, since `cgp` v0.9.0, from an earlier argument | `cgp_fn`, `cgp_impl`, and since `cgp` v0.9.0 a `cgp_module`'s functions |
 | `#[uses(Trait, Trait<P>, …)]` | Adds `Self` bounds to the impl | `cgp_fn`, `cgp_impl`, and since `cgp` v0.9.0 `cgp_module` |
 | `#[extend(Trait, Trait<P>, …)]` | Adds supertraits; also adds impl bounds in `cgp_fn` and `cgp_module` | `cgp_fn`, `cgp_component`, and since `cgp` v0.9.0 `cgp_module` |
 | `#[extend_where(Pred, …)]` | Adds predicates to the generated trait's `where` clause | `cgp_fn`, and since `cgp` v0.9.0 `cgp_module` |
@@ -282,13 +282,24 @@ table lists their accepted forms, effects, and hosts:
 
 `#[implicit]` takes an argument with a type and plain identifier, such as `#[implicit] width: f64`.
 Since `cgp` v0.9.0, it may also name one getter type, as in `#[implicit(CloneField)] name: String`
-or `#[implicit(CloneField<UseField<Symbol!("first_name")>>)]`. On v0.8.0, it was a bare marker that
-rejected `#[implicit(x)]`. The attribute rejects an empty list, a name-value form such as
-`#[implicit = "x"]`, and more than one getter argument. The host removes the argument, adds the
-field or getter bound, and binds the value at the start of the body. A bare owned argument copies
-through `CopyField`, which requires `Copy` on the field. A named getter applies no conversion: an
-owned getter implements `ValueGetter`, and a `&T` getter implements `FieldGetter`. A mutable
-implicit must be the only implicit argument and requires `&mut self`.
+or `#[implicit(CloneField<UseField<Symbol!("first_name")>>)]`, and an earlier argument to read from,
+as in `#[implicit(in request)]` or `#[implicit(CloneField in request)]`:
+
+```ebnf
+ImplicitArgs -> Getter Source? | Source
+Getter       -> Type
+Source       -> `in` IDENTIFIER
+```
+
+On v0.8.0, it was a bare marker that rejected `#[implicit(x)]`. The attribute rejects an empty list,
+a name-value form such as `#[implicit = "x"]`, and more than one getter argument. The host removes
+the argument, adds the field or getter bound, and binds the value at the start of the body. A bare
+owned argument copies through `CopyField`, which requires `Copy` on the field. A named getter
+applies no conversion: an owned getter implements `ValueGetter`, and a `&T` getter implements
+`FieldGetter`. A mutable implicit must be the only one that reads from the context and requires
+`&mut self`. A read from an argument cannot be mutable.
+[Functions and getters](functions-and-getters.md#reading-from-another-argument) gives the rules on
+the argument.
 
 `#[uses]` accepts comma-separated bounds and accumulates repeated attributes. Prefer the simple
 `Trait<Params>` form. Associated-type equality such as `HasErrorType<Error = AppError>` is also

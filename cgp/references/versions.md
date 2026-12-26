@@ -111,6 +111,12 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** `#[implicit(in foo)]` reads a field from the earlier argument `foo` instead of
+  from the context, and `#[implicit(CloneField in foo)]` does so through a getter. The argument can
+  be implicit itself, so reads form a chain. A function whose implicit arguments all name such a
+  source may leave `self` out, and a mutable implicit argument may stand beside them. On v0.8.0,
+  declare a getter trait on the argument's type, and give every function with implicit arguments a
+  `self`. See [functions and getters](functions-and-getters.md#reading-from-another-argument).
 - **`cgp` v0.9.0:** the variant derives reject a variant with named or several fields with a
   message that names the variant and the fix, as `Rect(Rect)`. On v0.8.0, the message reads
   “Expected variant to contain exactly one unnamed field, or no fields”. See

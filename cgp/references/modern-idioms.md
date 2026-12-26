@@ -153,9 +153,16 @@ impl AreaCalculator {
 }
 ```
 
+Since `cgp` v0.9.0, an implicit argument also reads a field of an earlier argument, as
+`#[implicit(in request)] recipient: &UserId`. It replaces a getter trait that a function requires on
+the argument's type only to read the field, as `Request: HasRecipient<Self>`. See
+[functions and getters](functions-and-getters.md#reading-from-another-argument) for both forms.
+
 Use `#[cgp_auto_getter]` when the access needs a trait of its own:
 
-- **Another type's field:** Require a getter on that type, such as `Request: HasBasicAuthHeader<Self>`.
+- **Another type's field:** Require a getter on that type, such as
+  `Request: HasBasicAuthHeader<Self>`, for a value that is not an argument, or a field that the body
+  writes. On v0.8.0, every field on another type needs one.
 - **Named accessor:** Expose an accessor that other code requires through a trait bound.
 - **Abstract field type:** Infer a getter's associated return type from the field.
 

@@ -342,7 +342,8 @@ generated code and legacy implementations, and some advanced cases still require
 | read a field from your own context | an `#[implicit]` argument | `#[cgp_auto_getter]` / any getter trait declared just to read it |
 | read an owned field from your own context (since `cgp` v0.9.0) | bare `#[implicit]` for `Copy`, `#[implicit(CloneField)]` for `Clone` | bare `#[implicit]` on a `Clone` type (it cloned on v0.8.0) |
 | read a renamed or nested field | `#[implicit(G)]` with `UseField` or `ChainGetters`, such as `#[implicit(CloneField<UseField<Symbol!("first_name")>>)]` | an `#[cgp_auto_getter]` declared only for that read |
-| declare a getter (field on *another* type, or a named accessor other code requires) | `#[cgp_auto_getter]`, used sparingly | `#[cgp_getter]` (only for per-context field choice) |
+| read a field of another argument whose type is abstract or generic (since `cgp` v0.9.0) | `#[implicit(in request)]`, naming an earlier argument | an `#[cgp_auto_getter]` trait on the argument's type, which v0.8.0 needs |
+| declare a getter (a field of a value that is not an argument, a write to another type, or a named accessor other code requires) | `#[cgp_auto_getter]`, used sparingly | `#[cgp_getter]` (only for per-context field choice) |
 | require a trait on the context | `#[uses(Trait)]` | `where Self: Trait` |
 | raise or wrap an error in a function or provider (since `cgp` v0.9.0) | `#[handle_error]` and its magic methods | `.map_err(Self::raise_error)` with `#[uses(CanRaiseError<…>)]` |
 | log from a function or provider (since `cgp` v0.9.0) | `#[handle_log]` and its magic macros, such as `log_info!` | `log_enabled` and `log` calls written by hand |
@@ -561,8 +562,10 @@ the required bounds:
 - **Dependencies:** Use [`#[uses]`](references/functions-and-getters.md) for trait dependencies and
   [`#[use_provider]`](references/higher-order-providers.md) for inner providers.
 - **Field access:** Prefer [`#[implicit]`](references/functions-and-getters.md) for fields on the
-  provider's context, including fields read by several providers. Use getter traits for access on
-  other types, named accessors other code requires, or associated types inferred from fields.
+  provider's context, including fields read by several providers, and since `cgp` v0.9.0
+  `#[implicit(in request)]` for fields of another argument. Use getter traits for a value that is
+  not an argument, a write to another type, a named accessor other code requires, or an associated
+  type inferred from a field. On v0.8.0, use one for every field on another type.
 - **Method supertraits:** Use [`#[extend]`](references/functions-and-getters.md).
 - **Abstract types:** Import them with [`#[use_type]`](references/abstract-types.md) and use the bare
   alias, including in `#[cgp_component]` definitions.
@@ -893,7 +896,8 @@ to override) with a blanket impl for any context that has `width: f64` and `heig
 Since `cgp` v0.9.0, a bare owned implicit argument copies its field through `CopyField` and requires
 the context's concrete field type to be `Copy`. Naming `#[implicit(CloneField)]` clones the field
 instead. Naming any other getter as `#[implicit(GetterType)]` supplies the value through that
-getter. On v0.8.0, an owned implicit argument cloned its field. A `&str` argument borrows any field
+getter. `#[implicit(in request)]` reads the field from the earlier argument `request` instead of the
+context. On v0.8.0, an owned implicit argument cloned its field. A `&str` argument borrows any field
 that implements `AsRef<str>`, such as `String` or `Box<str>`. Generic parameters on the function
 move to the trait and impl, and the `where` clause becomes an impl-side dependency on the impl
 only. Generic *method* parameters are intentionally unsupported. Prefer
@@ -979,13 +983,16 @@ types](references/abstract-types.md#importing-a-module-type) before importing it
 ### Getters
 
 Prefer `#[implicit]` arguments for reading fields from the provider's own context. They cover
-fields shared by several providers and borrow plain `&T` arguments without cloning.
+fields shared by several providers and borrow plain `&T` arguments without cloning. Since `cgp`
+v0.9.0, `#[implicit(in request)] user: &User` reads the field from an earlier argument, `request`,
+in place of a getter trait on the request's type.
 
 Use getter traits sparingly, for the cases implicit arguments cannot express:
 
-- **Access on another type:** Take that type as the first argument, as in
-  `fn foo_bar(foo: &Self::Foo) -> &Self::Bar`, called as `App::foo_bar(&foo)`, or require a getter
-  bound such as `Request: HasBasicAuthHeader<Self>`.
+- **Access on another type:** Require a getter bound such as `Request: HasBasicAuthHeader<Self>`, or
+  take that type as the first argument, as in `fn foo_bar(foo: &Self::Foo) -> &Self::Bar`, called as
+  `App::foo_bar(&foo)`. Since `cgp` v0.9.0, only a value that is not an argument, a field that the
+  body writes, or a read at a certain point of the body needs this.
 - **Named accessor:** Expose an accessor that other code requires through a bound such as
   `#[uses(HasName)]` or a supertrait.
 - **Abstract field type:** Declare an associated return type inferred from the field, keeping its
@@ -1374,8 +1381,9 @@ Choose the remaining references by task:
 - **[Functions and getters](references/functions-and-getters.md):** Load for field access and
   function-style traits. Covers `HasField`, `#[cgp_fn]` with its argument patterns and `#[builder]`
   steps, and `#[cgp_module]` with `#[generics]` and `#[bounds]`, each since `cgp` v0.9.0, implicit
-  access and its borrowing rules, named getters with `ValueGetter`, `CopyField`, and `CloneField`
-  since `cgp` v0.9.0, dependency attributes, getter macros, `UseField`/`WithField`, and
+  access and its borrowing rules, reads from another argument with `#[implicit(in foo)]` and named
+  getters with `ValueGetter`, `CopyField`, and `CloneField`, both since `cgp` v0.9.0, dependency
+  attributes, getter macros, `UseField`/`WithField`, and
   `ChainGetters`.
 - **[Abstract types](references/abstract-types.md):** Load for associated-type abstraction. Covers
   `#[cgp_type]`, `HasType`/`TypeProvider`, `UseType`/`UseDelegatedType` wiring, `#[use_type]` imports,

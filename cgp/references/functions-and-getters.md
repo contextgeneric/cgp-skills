@@ -225,13 +225,15 @@ pub fn greet(&self, #[implicit] name: &str) {
 `Value: OptionAsRef<str> + 'static` and the binding appends `.option_as_ref()`, so an
 `Option<String>`, an `Option<Cow<str>>`, or an `Option<Box<str>>` field all work.
 
-An implicit argument requires `self` as the function’s first argument and a bare identifier as its
-pattern. Destructuring and `mut` patterns are rejected; create a mutable local inside the body when
-needed. Multiple immutable implicit arguments can share the context borrow.
+An implicit argument that reads from the context requires `self` as the function’s first argument.
+Every implicit argument needs a bare identifier as its pattern. Destructuring and `mut` patterns are
+rejected; create a mutable local inside the body when needed. Multiple immutable implicit arguments
+can share the context borrow.
 
-A mutable implicit argument must be the only implicit argument and requires a `&mut self` receiver.
-It reads through `get_field_mut`, which borrows the entire context exclusively. The argument’s type
-determines whether access is mutable; a mutable receiver alone does not.
+A mutable implicit argument must be the only one that reads from the context, and requires a
+`&mut self` receiver. It reads through `get_field_mut`, which borrows the entire context
+exclusively. The argument’s type determines whether access is mutable; a mutable receiver alone does
+not.
 
 Mutable forms mirror the shared access rules. `&mut T` borrows a field directly, `&mut [T]` uses
 `AsMut<[T]>`, `Option<&mut T>` uses `.as_mut()`, and `Option<&mut str>` borrows an `Option<String>`
@@ -243,6 +245,97 @@ counterpart and lets the body accept an owned-or-borrowed value.
 
 Use `#[implicit]` in `#[cgp_fn]` or methods of a `#[cgp_impl]` provider. Both generate the same
 access operations; in a provider, the field bounds join the impl’s `where` clause.
+
+### Reading from another argument
+
+Since `cgp` v0.9.0, `#[implicit(in request)]` reads the field from `request`, an earlier argument of
+the same function, instead of from the context. That argument is the **source**. The bound goes on
+the source's type, `Request: HasField<Symbol!("recipient"), …>`, so the function works for every
+type with the field and needs no getter trait:
+
+```rust
+#[cgp_fn]
+#[use_type(HasUserIdType.UserId)]
+pub fn is_recipient<Request>(
+    &self,
+    user: &UserId,
+    request: &Request,
+    #[implicit(in request)] recipient: &UserId,
+) -> bool
+where
+    UserId: PartialEq,
+{
+    user == recipient
+}
+```
+
+On v0.8.0, declare a getter trait on the request's type and bound the type by it, as
+`Request: HasRecipient<Self>`:
+
+```rust
+#[cgp_auto_getter]
+#[use_type(HasUserIdType.UserId in App)]
+pub trait HasRecipient<App> {
+    fn recipient(&self) -> &UserId;
+}
+```
+
+The access forms and the getters work as they do on the context. A getter comes before `in`, as
+`#[implicit(CloneField in request)] name: String`. These rules apply to the source:
+
+- **Order:** the source stands before the argument that reads from it, and may be a regular or an
+  implicit argument.
+- **Type:** the source is a `T`, a `&T`, or a `&mut T`, where `T` is an abstract type, a generic
+  parameter, `Self`, or a concrete type. The macro rejects a `&str`, a slice, a trait object, an
+  `Option<&T>`, an `MRef`, an `impl Trait`, a name inside a pattern, and a type with an elided
+  lifetime, as `&Request<'_>`, each with a message that names the form to write.
+- **Mutability:** a read from a source is shared or owned, never `&mut`.
+- **Receiver:** a function whose implicit arguments all have a source may leave `self` out.
+- **In a `#[cgp_impl]`:** the source's type cannot be an associated type that the block defines, so
+  write `request: Request` rather than `request: Self::Request`.
+- **Concrete types:** a function that names the struct, as `config: &AppConfig`, reads `config.host`
+  and needs no source.
+
+An implicit argument can be the source of a later one, so a function reads a nested field without
+fixing the types on the way:
+
+```rust
+#[cgp_fn]
+#[impl_generics(Config, Database)]
+pub fn database_url(
+    &self,
+    #[implicit] config: &Config,
+    #[implicit(in config)] database: &Database,
+    #[implicit(in database)] host: &str,
+) -> String {
+    format!("db://{host}")
+}
+```
+
+A function that returns a borrow of a regular source names its lifetime, because the elided lifetime
+of the result belongs to `&self`. A function that does not use `self` can leave it out instead.
+Through a chain, the type of each link that the signature does not name also needs a bound, or the
+function fails with `E0309`. Here, `HasServerTypes` declares the three abstract types, and the bound
+is `Server: 'a`:
+
+```rust
+#[cgp_fn]
+#[use_type(HasServerTypes.{Config, Server, Name})]
+pub fn server_name<'a>(
+    &self,
+    config: &'a Config,
+    #[implicit(in config)] server: &Server,
+    #[implicit(in server)] name: &Name,
+) -> &'a Name
+where
+    Server: 'a,
+{
+    name
+}
+```
+
+A chain of references from `self` ties its result to `&self` as written. It needs the bound only for
+a link whose type is a generic parameter, as `Config: 'a` with `&'a self`.
 
 ## `#[uses]`
 
@@ -557,14 +650,15 @@ data](extensible-data.md#builder-functions) for the steps and the composites tha
 
 ## `#[cgp_auto_getter]`
 
-Prefer [implicit arguments](#implicit-arguments) for fields on the
-provider’s own context. They borrow plain `&T` arguments without cloning and cover fields used by
-several providers. A getter trait adds a named accessor such as `self.name()`, with
-`#[cgp_auto_getter]` generating access to the field of the same name. Use a getter when an implicit
-argument cannot express the required access:
+Prefer [implicit arguments](#implicit-arguments) for fields on the provider’s own context, and since
+`cgp` v0.9.0 for [fields of another argument](#reading-from-another-argument). They borrow plain
+`&T` arguments without cloning and cover fields used by several providers. A getter trait adds a
+named accessor such as `self.name()`, with `#[cgp_auto_getter]` generating access to the field of
+the same name. Use a getter when an implicit argument cannot express the required access:
 
 - **Access on another type:** Require a getter bound such as `Request: HasBasicAuthHeader<Self>`
-  when the field belongs to a value other than the provider's context.
+  when a call returns the value, the body builds it, or the body writes the field or reads it at a
+  certain point. On v0.8.0, every field on a type other than the context needs a getter.
 - **Named accessor:** Expose an accessor that other code requires through `#[uses(HasName)]` or
   a supertrait.
 - **Abstract field type:** Infer an associated type from the field while keeping it abstract for
@@ -661,8 +755,9 @@ pub trait HasFooBar: HasFooType + HasBarType {
 ```
 
 The macro rewrites `Self` in argument and return types to the context type. A shared or mutable
-first reference determines the access mode. This supports field access on another type, which
-implicit arguments cannot perform.
+first reference determines the access mode. This supports field access on another type. Since
+`cgp` v0.9.0, a function that only reads the field of its own argument uses `#[implicit(in foo)]`
+instead.
 
 A getter may accept one additional `PhantomData` argument, as in
 `fn foo(&self, _tag: PhantomData<Foo>) -> &Foo;`. The generated method preserves that argument but
@@ -797,11 +892,13 @@ macros automate this access when useful.
 
 ## Choosing between the constructs
 
-Use `#[implicit]` by default when a provider reads its own context’s fields. This keeps the
-dependency local and works even when several providers read the same field.
+Use `#[implicit]` by default when a provider reads its own context’s fields, and since `cgp` v0.9.0
+`#[implicit(in foo)]` for the fields of another argument. This keeps the dependency local and works
+even when several providers read the same field.
 
-Use a getter trait for access on another type, a named accessor required by other code, or a
-field-inferred associated type. Choose `#[cgp_auto_getter]` for fields matching the method name and
+Use a getter trait for a value that is not an argument, a write to another type, a named accessor
+required by other code, or a field-inferred associated type. On v0.8.0, use one for every field on
+another type. Choose `#[cgp_auto_getter]` for fields matching the method name and
 `#[cgp_getter]` with `UseField` when wiring must select the source field.
 
 Use `#[cgp_fn]` for an operation with one implementation and a full [component](components.md) for
