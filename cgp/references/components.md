@@ -296,7 +296,8 @@ A key that does not resolve fails with `E0425` on the trait's name in the header
 with the key's import path, and a derived name that is not the component's as `[CGP-E070]`, naming
 the key in the attribute form. Each comes with a fix, `help: import the component` or
 `help: name the component in the attribute`, which an editor running `cargo cgp check` offers on the
-trait's name.
+trait's name. Since `cargo-cgp` v0.2.0, `[CGP-E041]` also says when a library keeps the key private.
+Nothing in the program can name such a key, so the library has to export it beside the trait.
 
 ## Impl-side dependencies
 
