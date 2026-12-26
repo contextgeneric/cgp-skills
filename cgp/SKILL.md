@@ -305,6 +305,8 @@ Most CGP code is readable once you recognize a handful of shapes:
 - `#[cgp_fn] fn rectangle_area(&self, #[implicit] width: f64, #[implicit] height: f64) -> f64 { … }`
   defines a trait with a single blanket implementation, pulling `width`/`height` from
   the context's fields automatically.
+- Since `cgp` v0.9.0, `#[implicit(in request)] user: &User` after an argument `request: &Request`
+  reads the field `user` of `request` instead of a field of the context.
 - `delegate_components! { Person { GreeterComponent: GreetHello } }` wires the `Person` context. It
   says "for the `Greeter` component, `Person` uses the `GreetHello` provider." After this, `Person`
   implements `CanGreet`.

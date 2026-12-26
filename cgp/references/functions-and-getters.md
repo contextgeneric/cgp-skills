@@ -531,7 +531,9 @@ these rules:
 - **Calls:** a function calls another as `self.name(...)` or `Self::name(...)`; a bare `name(...)`
   fails with `E0425`.
 - **Function generics:** stay on the method, unlike `#[cgp_fn]`, which lifts them onto the trait.
-  An implicit argument whose type names a method generic is rejected.
+  An implicit argument whose type or getter names a method generic is rejected, and so is a
+  [source](#reading-from-another-argument) whose type names a method generic or a lifetime of the
+  method; declare the parameter in `#[generics]`.
 
 `#[generics(...)]` gives both traits and both impls lifetime, type, and const parameters of their
 own, with inline bounds and, for a type or a const, an optional default, which stays on the traits.
