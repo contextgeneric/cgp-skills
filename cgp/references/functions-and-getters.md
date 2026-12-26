@@ -595,8 +595,8 @@ Auto-getters use the same access rules as implicit arguments, except that a `&st
 getters borrow or copy according to the return type. Mutable getters require a `&mut self` receiver
 and use `get_field_mut`. Since `cgp` v0.9.0, an owned getter return copies through `copy_value`, and
 its declared return type must be `Copy`. A non-`Copy` return therefore fails at the trait's
-definition, which `cargo cgp check` reads as `[CGP-E071]` with a help to return a reference. On
-v0.8.0, owned returns cloned instead.
+definition, which `cargo cgp check` reads as `[CGP-E071]` with a help to return a reference, or to
+declare the `Copy` bound that a generic return lacks. On v0.8.0, owned returns cloned instead.
 
 The return type determines the field type and read operation:
 
