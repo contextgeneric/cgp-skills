@@ -353,7 +353,7 @@ arguments; an async method keeps the same matcher and bounds it as an `AsyncComp
 fail on v0.8.0:
 
 - **Shared method names:** two dispatch traits in one module must not share a method name, because
-  their generated helpers and computers collide, which `cargo cgp check` reports as one
+  their generated helpers and computers collide, which `cargo-cgp` v0.1.0 reports as one
   `[CGP-E061]`.
 - **Hidden lifetimes:** a lifetime hidden in a path, as in `Cow<str>`, must be written out as
   `Cow<'_, str>` so the macro can name it.
