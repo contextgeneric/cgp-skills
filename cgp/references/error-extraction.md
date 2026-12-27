@@ -72,8 +72,8 @@ the trait by its path; a key that `name:` renames or gives parameters, or a trai
 another name, goes in the attribute, as `#[cgp_impl(new UnitArea: AreaComponent)]`. A header that
 names its trait through a module re-exporting the trait alone fails as
 ``cannot find type `GreeterComponent` in module `crate::facade` ``. `cargo cgp check` reports these
-as `[CGP-E041]` and `[CGP-E070]`, each with a fix an editor applies; see
-[components](components.md#importing-the-component-key).
+as `[CGP-E041]`, with an import that an editor applies, and `[CGP-E070]`, whose `help` writes the
+attribute; see [components](components.md#importing-the-component-key).
 
 Add a check before searching further when the error is hidden. An `E0599` headline without a nested
 dependency requires a new diagnostic, not a broader search.

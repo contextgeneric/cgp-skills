@@ -528,9 +528,9 @@ so an editor's hover on the trait shows which key to import.
 
 A key that does not resolve fails with `E0425`, ``cannot find type `GreeterComponent` ``, on the
 trait's name in the header. `cargo cgp check` reports it as `[CGP-E041]`, with a fix that inserts
-the `use` line, or as `[CGP-E070]` when the derived name is not the component's, with a fix that
-names the key in the attribute. An editor running `cargo cgp check` offers either fix on the trait's
-name. See [components](references/components.md#importing-the-component-key) for an example.
+the `use` line, or as `[CGP-E070]` when the derived name is not the component's, with a `help` that
+names the key in the attribute. An editor running `cargo cgp check` offers the `use` line on the
+trait's name. See [components](references/components.md#importing-the-component-key) for an example.
 
 The `GreetHello` example expands to a provider-trait impl with an explicit context parameter:
 
