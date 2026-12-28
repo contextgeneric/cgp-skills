@@ -150,6 +150,10 @@ newest first.
   `cgp::prelude`, and no longer from `cgp_extra`'s. On v0.8.0, the macro generates a
   `Compute{Method}` computer per method and rejects method type and const parameters and associated
   types. See [handlers](handlers.md#dispatching-over-extensible-data).
+- **`cgp` v0.9.0:** a `#[cgp_producer]` function that returns `Result<T, E>` fails with its `Err`
+  from `try_compute` and `handle`. On v0.8.0, those members give the `Err` as a success,
+  `Ok(Err(…))`.
+  See [handlers](handlers.md#defining-handlers-from-functions).
 - **`cgp` v0.9.0:** each entry of a promotion bundle, such as `PromoteComputer<P>`, starts from the
   member that the bundle is for, so a hand-written provider needs no wiring of its own. On v0.8.0,
   chain the single-step adapters. A `TryComputer` or `Handler` impl that `P` has beside that member

@@ -232,10 +232,12 @@ fn magic_number() -> u64 {
 ```
 
 Producer functions must be synchronous and have neither parameters, generics, nor an `impl Trait`
-return type. The generated
-`MagicNumber` provider returns `42` through `produce` and the promoted computation interfaces.
-`PromoteProducer` ignores the supplied input for `compute`, `try_compute`, `handle`, and their
-borrowed forms.
+return type. The generated `MagicNumber` provider returns `42` through `produce` and the promoted
+computation interfaces. `PromoteProducer` ignores the supplied input for `compute`, `try_compute`,
+`handle`, and their borrowed forms. Since `cgp` v0.9.0, a return type written `Result<T, E>`
+selects `PromoteTryProducer`, so `try_compute` and `handle` fail with the `Err`, under the same
+rules as for a computer. On v0.8.0, they give it as a success, `Ok(Err(…))`, so write such a
+producer as a `#[cgp_computer]` function without parameters.
 
 ## Composing and promoting with handler combinators
 
