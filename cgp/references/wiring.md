@@ -425,7 +425,8 @@ call, and the provider behind that call keeps its static wiring. Follow these ru
   like an `AsDyn` value.
 - **Write a lifetime that an output holds.** `-> &str`, `-> Option<&str>`, and `-> Cow<'_, str>`
   borrow from the context through a dyn value too. A hidden lifetime, as in `Cow<str>`, fails with
-  lifetime errors on generated types.
+  lifetime errors on generated types. Beside a second borrowed argument, every component needs the
+  lifetime named, as `fn find<'a>(&'a self, key: &str) -> &'a str`.
 - **A higher-ranked field for a lifetime parameter.** A component `CanLabel<'a>` gets
   `DynLabeler<'a, Context>`, stored as `Box<dyn for<'a> DynLabeler<'a, App>>`.
 - **`open` for a type parameter.** A component with a type parameter gets one dyn trait over it, and

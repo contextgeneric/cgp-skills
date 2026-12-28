@@ -777,6 +777,11 @@ locate the syntax to change:
   rejects a trait without methods, since its bounds on the payloads come from the methods. Implement
   a marker trait for the enum by hand. On v0.8.0, a marker trait holds for an enum whose payloads
   do not implement it.
+- **`E0106` on the output of a component's method:** In `#[cgp_component]` and `#[cgp_impl]`, an
+  output such as `-> &str` cannot leave its lifetime out beside a second borrowed argument, because
+  the receiver becomes an ordinary argument. Name the receiver's lifetime in the trait and in the
+  provider, as `fn find<'a>(&'a self, key: &str) -> &'a str`, and leave `key` without it, unlike
+  the compiler's suggestion.
 - **Typed `#[cgp_auto_dispatch]` receiver:** A receiver such as `self: Box<Self>` is rejected; use
   `self`, `&self`, or `&mut self`. The attribute itself takes no arguments.
 - **`impl Trait` in `#[cgp_computer]` or `#[cgp_producer]`:** A provider impl cannot name it, so
