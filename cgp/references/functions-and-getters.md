@@ -584,20 +584,21 @@ enough". A module type's own lifetime or const named like a `#[generics]` one is
 
 A module type **captures** when it mentions an abstract type, a `#[generics]` parameter, or `Self`,
 directly or through another module type, and every type of a module with `#[generics]` captures.
-Each capturing struct or enum is emitted as a hidden item over the abstract types it mentions and
-every module generic, as `__Amount<Currency, Quantity>`, with the module's lifetimes first, as
-`__Tag<'a, Currency, T, const N: usize>`. Each capturing module type, type aliases included, also
-gets an alias with its own name over the context's projections, which takes the context and every
-module generic, as `Amount<Context>` or `Tag<Context, T>`:
+Each capturing struct or enum moves into a hidden inner module, called after the module with
+`_types`, over the abstract types it mentions and every module generic, as
+`transfers_types::Amount<Currency, Quantity>`, with the module's lifetimes first, as
+`tags_types::Tag<'a, Currency, T, const N: usize>`. Each capturing module type, type aliases
+included, also gets an alias with its own name over the context's projections, which takes the
+context and every module generic, as `Amount<Context>` or `Tag<Context, T>`:
 
-- **Derives:** the hidden item keeps the user's derives, which then bound the abstract types, so
-  `#[derive(Clone, Debug)]` works for a context that is neither `Clone` nor `Debug` as long as its
-  currency and quantity are.
+- **Derives:** the struct keeps its name and the user's derives, which then bound the abstract
+  types, so `#[derive(Clone, Debug)]` works for a context that is neither `Clone` nor `Debug` as
+  long as its currency and quantity are.
 - **Context fields:** a context stores a module type through the alias, as `Amount<App>`. A field
   typed `<App as Transfers>::Amount` overflows with `E0275`.
 - **Inside the module:** write the bare name everywhere. In a signature or a body's type position, a
   public type becomes `Self::Amount` and a private one its alias over `Self`; in a struct literal or
-  a pattern, the hidden name, whose parameters the compiler infers.
+  a pattern, `transfers_types::Amount`, whose parameters the compiler infers.
 - **`Self` and unused parameters:** `Self` in a module type's body is the context. The macro adds no
   field, so hold every parameter a type does not use in `PhantomData`, as
   `pub struct Wrapper { pub inner: T, pub context: PhantomData<(Self, U)> }`; a missing one fails
@@ -625,7 +626,13 @@ module. `#[bounds]` on a function or a private type is rejected.
 These cases are rejected, unsupported, or worth recognizing in a diagnostic:
 
 - **Impl blocks:** an impl block inside the module is rejected; write a `Display` impl outside it,
-  on the hidden item, as `impl<C: Display, Q: Display> Display for __Amount<C, Q>`.
+  as `impl<C: Display, Q: Display> Display for transfers_types::Amount<C, Q>`.
+- **Relative paths:** a type that captures stands one module deeper, so a field `super::Rate` does
+  not resolve; write `use super::Rate;` in the module, and then `Rate`.
+- **A derive that replaces one of Rust's own,** after `use derive_more::Debug;`, is ambiguous on
+  such a type (`E0659`); write `#[derive(derive_more::Debug)]`.
+- **A CGP module `transfers_types` beside `transfers`** clashes with the inner module (`E0659`);
+  rename one.
 - **Nested items and macro bodies:** the rewrite sees only bare names, so a module type inside a
   macro invocation such as `vec![…]`, or written as `self::Amount`, is not rewritten, and a nested
   `fn` in a body cannot name a module type (`E0401`).
@@ -636,8 +643,7 @@ These cases are rejected, unsupported, or worth recognizing in a diagnostic:
 - **A private type that names `Self`,** directly or through another module type, needs
   `where Self: Sized` on each function whose signature names it (`E0277`, "the size for values of
   type `Self` cannot be known at compilation time"); a body that only builds or reads it needs none.
-- **Diagnostics** name the hidden items, as
-  `transfers::__Amount<<App as HasCurrencyType>::Currency, …>`.
+- **Diagnostics** name the inner items, as `transfers_types::Amount<String, u64>` for `Amount<App>`.
 
 To build or read a module type in code outside the module, import it with `#[use_type]`, plain or
 open, as [abstract types](abstract-types.md#importing-a-module-type) describes.

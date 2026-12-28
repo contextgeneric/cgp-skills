@@ -239,11 +239,11 @@ behavior comes from the annotated trait and supported companion attributes.
 the impl, and converts implicit arguments to field reads. It does not generate method-level
 generics: parameters written on the function become trait and impl parameters.
 
-Since `cgp` v0.9.0, `#[cgp_module]` on an inline module emits the module private under its own
-name, with its public types' hidden items and aliases, one trait for its public functions and
-types, a private trait for its private functions, both blanket impls, and a glob re-export with the
-module's visibility. Unlike `#[cgp_fn]`, it keeps each function's generics on its method. See
-[functions-and-getters](functions-and-getters.md#cgp_module).
+Since `cgp` v0.9.0, `#[cgp_module]` on an inline module emits the module private under its own name,
+with an inner module for the structs and enums that hold an abstract type, their aliases, one trait
+for its public functions and types, a private trait for its private functions, both blanket impls,
+and a glob re-export with the module's visibility. Unlike `#[cgp_fn]`, it keeps each function's
+generics on its method. See [functions-and-getters](functions-and-getters.md#cgp_module).
 
 Since `cgp` v0.9.0, `#[cgp_builder]` emits a composite builder from a function that takes `self` or
 `mut self`, or lacks a receiver. The macro emits a trait with an `Output` type and the function's
