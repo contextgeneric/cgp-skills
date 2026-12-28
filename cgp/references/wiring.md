@@ -551,6 +551,8 @@ the attribute. These limits remain, without a message of the macro:
 - **An async method that returns a borrow of its dispatched value** gives a future that is not
   provably `Send`, with rustc's "not general enough" error. Other async methods, the borrowed
   handler traits such as `CanHandleRef` included, give `Send` futures when each variant's is.
+- **An async method that returns a borrow of an abstract type,** as `&Text` for an imported `Text`,
+  fails with `E0309`. Return an owned value or a concrete type such as `&str`.
 - **A self-containing enum behind `Box`** dispatches on an argument only when the boxed payload's
   provider is written for the concrete context. A provider generic over the context that names the
   trait in `#[uses]` overflows with `E0275`.
