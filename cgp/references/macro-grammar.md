@@ -229,6 +229,9 @@ ProviderName -> IDENTIFIER
 ContextName  -> IDENTIFIER
 ```
 
+A default name drops a raw identifier's `r#`, so `fn r#type` gives `Type`. In `cgp` v0.8.0,
+`#[cgp_fn]` panics on such a name, so name the trait there, as `#[cgp_fn(Type)]`.
+
 `#[cgp_auto_getter]`, `#[cgp_auto_dispatch]`, and `#[async_trait]` do not accept arguments. Their
 behavior comes from the annotated trait and supported companion attributes.
 
