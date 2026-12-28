@@ -530,13 +530,14 @@ payload, such as an unsatisfied `UseContext: Encoder<Partial, Bar>`. Follow thes
   `&mut self`. Every method dispatches on the same type, which may appear nowhere else in its
   signature or bounds.
 - **Associated types agree.** Each associated type takes its value from the first variant's
-  provider, and every other variant's provider must give the same type. An associated const is
-  rejected.
+  provider, and every other variant's provider must give the same type, which may be `str` for a
+  `type Name: ?Sized;`. An associated const is rejected.
 - **Imported types under receiver dispatch.** Import each supertrait type with `#[use_type]`, such
   as `Error`. For each imported type that a method names, the walk requires each payload's type to
   equal the enum's. A type projected on `Self` by hand, as `Self::Error`, is rejected.
 - **Bounds on `P` carry over.** A bound such as `trait CanSummarize<T: Debug>` is copied to each
-  payload, so every payload must meet it.
+  payload, so every payload must meet it. A `?Sized` on `P` is not, so a component that also serves
+  `str` may take the attribute.
 
 The macro rejects each other shape with a message on the item, and `#[cgp_getter]` and
 `#[cgp_type]` reject the attribute. These limits remain:
@@ -551,6 +552,9 @@ The macro rejects each other shape with a message on the item, and `#[cgp_getter
   provider is written for the concrete context. A provider generic over the context that names the
   trait in `#[uses]` overflows with `E0275`.
 - **An enum without variants** gets no impl of a trait with associated types.
+- **An imported type without a known size,** such as `str`, works under receiver dispatch only
+  where the methods name it behind a reference, as `&Name`. Elsewhere, as in `Box<Name>`, declare
+  it as the component's own `type Name: ?Sized;`.
 
 ## Related constructs
 
