@@ -784,8 +784,9 @@ locate the syntax to change:
 - **A `#[cgp_computer]` parameter only the return type uses:** The generated impl cannot determine
   it, so the macro rejects it. Take an argument whose type names it, or write a `Computer` provider
   by hand on a provider generic over it.
-- **One-argument `Result<T>` in `#[cgp_computer]`:** Only `Result<T, E>` selects the fallible
-  promotion, so write the error type.
+- **``must be written as `Result<T, E>` ``** from `#[cgp_computer]` or `#[cgp_producer]`: only this
+  spelling selects the fallible promotion, so write the error type. A path such as `io::Result<T>`
+  gives no error, and its `Err` is returned as a success.
 
 ---
 

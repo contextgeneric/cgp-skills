@@ -209,10 +209,11 @@ The signature selects these generated forms:
 | Async, `Result` return | `AsyncComputer` with `Result` output | `PromoteHandler` |
 
 The `Result` check reads the tokens: only a return type written `Result<T, E>` selects a fallible
-bundle. `core::result::Result<T, E>` and `anyhow::Result<T>` are treated as plain values, so
-`try_compute` wraps them in `Ok`, and a one-argument alias written `Result<T>` is rejected with an
-error asking for the `Result<T, E>` form. Write the full `Result<T, E>` in a fallible computer's
-signature. The fallible
+bundle. `core::result::Result<T, E>`, `io::Result<T>`, `anyhow::Result<T>`, an alias of another
+name, and a `Result` in parentheses are plain values, so `try_compute` and `handle` return their
+error as a success, `Ok(Err(…))`. Any other form that starts with `Result`, such as a one-argument
+alias `Result<T>` or `Result<T, E,>`, is rejected with an error asking for `Result<T, E>`. Write
+the full type in a fallible computer's signature, as `Result<(), std::io::Error>`. The fallible
 bundles pass the `Err` through unconverted, so `E` must be the context's `HasErrorType::Error`, or
 the fallible members fail with `E0271`.
 
@@ -333,8 +334,13 @@ longer exports it. It does not generate computers, and it accepts these shapes:
 
 In a method, `Self` may appear only in the receiver, in the trait's own associated types, and in
 `where Self: Sized`. The macro rejects any other use, as `other: &Self` or `-> Self`, with a
-message. It also rejects a supertrait's type projected on `Self`, as `Self::Error`, and a trait
-without methods.
+message. It also rejects a supertrait's type projected on `Self`, as `Self::Error`, a method
+without a receiver, and a trait without methods.
+
+Two shapes have no message of their own and fail in the generated code. A method that returns
+`impl Trait`, other than `impl Future<Output = T>`, gives `E0308`, so return a boxed value. A
+supertrait that names the trait's own associated type, as `Into<<Self as Tr>::Out>`, overflows with
+`E0275`, so require it where the trait is used.
 
 These failures and limits hold since `cgp` v0.9.0:
 

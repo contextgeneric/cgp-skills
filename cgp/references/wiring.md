@@ -541,8 +541,9 @@ payload, such as an unsatisfied `UseContext: Encoder<Partial, Bar>`. Follow thes
   payload, so every payload must meet it. A `?Sized` on `P` is not, so a component that also serves
   `str` may take the attribute.
 
-The macro rejects each other shape with a message on the item, and `#[cgp_getter]` and
-`#[cgp_type]` reject the attribute. These limits remain:
+The macro rejects a method without a marker, a typed receiver, and a use of the dispatched type
+that breaks these rules, each with a message on the item. `#[cgp_getter]` and `#[cgp_type]` reject
+the attribute. These limits remain, without a message of the macro:
 
 - **A borrowing enum must be `'static`** under `&self`, `&mut self`, or a marked `&P` with an elided
   or method lifetime. An owned form, or a borrow for a lifetime parameter of the trait, takes any
@@ -557,6 +558,15 @@ The macro rejects each other shape with a message on the item, and `#[cgp_getter
 - **An imported type without a known size,** such as `str`, works under receiver dispatch only
   where the methods name it behind a reference, as `&Name`. Elsewhere, as in `Box<Name>`, declare
   it as the component's own `type Name: ?Sized;`.
+- **A returned `impl Trait`,** other than `impl Future<Output = T>`, gives `E0308`, since each
+  provider returns a type of its own. Return a boxed value.
+- **An associated type with generic parameters or a `where` clause** gives `E0107` or `E0277`. For
+  a type that borrows, declare `type Out: ?Sized;` and return `&'a Self::Out`.
+- **An import that names the dispatched parameter,** as `#[use_type(HasOutType.Out in T)]`, gives
+  `E0425` on `T` once a method names it. Declare `type Out;` on the component, which each provider
+  sets.
+- **A supertrait's type projected by hand** beside an own type of the same name gives `E0425` on
+  `__Context__`. Import it with `#[use_type(HasOtherUnit.{Unit as OtherUnit})]`.
 
 ## Related constructs
 
