@@ -150,6 +150,9 @@ newest first.
   `cgp::prelude`, and no longer from `cgp_extra`'s. On v0.8.0, the macro generates a
   `Compute{Method}` computer per method and rejects method type and const parameters and associated
   types. See [handlers](handlers.md#dispatching-over-extensible-data).
+- **`cgp` v0.9.0:** `#[async_trait]` allows the lint `async_fn_in_trait` and leaves each `async fn`
+  as it is. On v0.8.0, it rewrites the method to return `impl Future`, and a default body then drops
+  an argument written as `_` or as a pattern before it runs, so give such an argument a name.
 - **`cgp` v0.9.0:** a `#[cgp_producer]` function that returns `Result<T, E>` fails with its `Err`
   from `try_compute` and `handle`. On v0.8.0, those members give the `Err` as a success,
   `Ok(Err(…))`.

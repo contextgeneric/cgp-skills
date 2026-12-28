@@ -511,9 +511,9 @@ well.
 
 ## Recovering `Send` bounds
 
-An async trait method does not promise callers a `Send` future. `#[async_trait]` rewrites it to
-return an unboxed `impl Future` without a `Send` bound. An executor that moves suspended tasks
-between threads needs that guarantee when spawning.
+An async trait method does not promise callers a `Send` future, and CGP's `#[async_trait]` adds
+neither a box nor a `Send` bound. An executor that moves suspended tasks between threads needs that
+guarantee when spawning.
 
 Return Type Notation would express the required bound as `handle(..): Send`. The stable Rust version
 covered by this skill does not support that notation, so a separate trait must state the stronger

@@ -251,10 +251,10 @@ method, and its blanket impl, whose `where` clause chains the steps of the `#[us
 attributes. See [extensible-data](extensible-data.md#composite-builders).
 
 `#[cgp_computer]` combines function parameters into one input tuple. Whether the function is async
-and whether it returns `Result` determine the base component and promotion bundle. `#[cgp_producer]`
-requires a synchronous function without parameters or generics. `#[async_trait]` rewrites async
-methods to return `impl Future`. See [functions-and-getters](functions-and-getters.md) and
-[handlers](handlers.md) for expansions.
+and whether it returns `Result` determine the base component and promotion bundle.
+`#[cgp_producer]` requires a synchronous function without parameters or generics. `#[async_trait]`
+silences the lint on `async fn` in a trait. See [functions-and-getters](functions-and-getters.md)
+and [handlers](handlers.md) for expansions.
 
 ---
 

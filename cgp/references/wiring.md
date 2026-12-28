@@ -438,12 +438,11 @@ an argument or the return type, `impl Future` included, a generic associated typ
 const. `#[cgp_type]` and `#[cgp_getter]` reject the attribute, and `#[cgp_auto_getter]` drops it
 without an error. The error components cannot take it, since `raise_error` has no receiver.
 
-An `async fn` passes the check, and the attribute that desugars it decides whether the dyn type
-compiles. CGP's `#[async_trait]` above `#[cgp_component]` turns it into `impl Future`, which the
-macro rejects; below, the dyn type fails with `E0038`, because a trait object cannot return
-`impl Future`. Use the `async-trait` crate's `#[async_trait::async_trait]` below `#[cgp_component]`,
-which boxes each future. Its default form returns a `Send` future and needs a `Sync` context, such
-as through `#[extend(Sync)]`. The field must then keep the context `Sync`, as
+An `async fn` passes the check, and the async attribute beside it decides whether the dyn type
+compiles. Under CGP's `#[async_trait]`, the dyn type fails with `E0038`, because a trait object
+cannot serve an `async fn`. Use the `async-trait` crate's `#[async_trait::async_trait]` below
+`#[cgp_component]`, which boxes each future. Its default form returns a `Send` future and needs a
+`Sync` context, such as through `#[extend(Sync)]`. The field must then keep the context `Sync`, as
 `Arc<dyn DynNotifier<App> + Send + Sync>` does. The crate's `?Send` form needs neither.
 
 ## Dispatching an enum on its variants

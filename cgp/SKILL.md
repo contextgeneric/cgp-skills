@@ -1224,10 +1224,11 @@ infallible versus fallible, and input-taking versus input-free:
 - **`Handler` / `CanHandle`** is the general **async, fallible, error-aware** computation, used for I/O and pipelines. It requires `HasErrorType` as a supertrait.
 - **`CanRun` / `CanSendRun`** are task runners.
 
-Any CGP trait with async methods, whether a handler, a runner, or one you define, declares them under
-the `#[async_trait]` attribute. The attribute rewrites each `async fn` to `-> impl Future`, the
-lint-clean, allocation-free form. The generated future does not carry a `Send` bound, so spawning it
-on a work-stealing executor needs the `Send`-recovery pattern in [handlers](references/handlers.md).
+Any CGP trait with async methods, whether a handler, a runner, or one you define, declares them
+under the `#[async_trait]` attribute. The attribute silences the lint that warns about an
+`async fn` in a trait, and boxes no future. On v0.8.0, it does so by rewriting the method to return
+`impl Future`. The future does not carry a `Send` bound, so spawning it on a work-stealing executor
+needs the `Send`-recovery pattern in [handlers](references/handlers.md).
 
 `#[cgp_computer]` and `#[cgp_producer]` define a `Computer`/`Producer` provider from a function.
 Providers compose through combinators. `PipeHandlers<Product![A, B, C]>` chains handlers left to
