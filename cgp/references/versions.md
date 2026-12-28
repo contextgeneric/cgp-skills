@@ -111,6 +111,10 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** `#[derive(CgpData)]` and `#[derive(ExtractField)]` work on an enum in a module
+  with its own `Result`, such as `use std::io::Result;`. On v0.8.0, the derive fails there with
+  "type alias takes 1 generic argument but 2 generic arguments were supplied": move the enum to a
+  module without that import. See [extensible data](extensible-data.md).
 - **`cgp` v0.9.0:** a lending read serves a field that itself holds a borrow, such as `&'a str`: an
   `#[implicit]` `&str`, `Option<&str>`, or slice, a slice getter, and `UseFieldRef`. On v0.8.0, the
   borrow must be `'static`, and a shorter one fails at the caller with `E0597` or `E0521`. See
