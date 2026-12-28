@@ -633,6 +633,11 @@ These cases are rejected, unsupported, or worth recognizing in a diagnostic:
   such a type (`E0659`); write `#[derive(derive_more::Debug)]`.
 - **A CGP module `transfers_types` beside `transfers`** clashes with the inner module (`E0659`);
   rename one.
+- **A turbofish on a type that captures,** as `Tagged::<u8> { .. }`, fails with `E0107`, since the
+  inner item has more parameters. Leave it out, or annotate the binding, as
+  `let tagged: Tagged<u8> = Tagged { .. };`.
+- **An alias that captures, in another module type's body,** needs every argument written, as
+  `Pair<u8, u8>` for `type Pair<X, Y = X>`. A surplus argument there is dropped without an error.
 - **Nested items and macro bodies:** the rewrite sees only bare names, so a module type inside a
   macro invocation such as `vec![…]`, or written as `self::Amount`, is not rewritten, and a nested
   `fn` in a body cannot name a module type (`E0401`).
