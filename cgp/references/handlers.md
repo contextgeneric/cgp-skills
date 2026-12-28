@@ -278,16 +278,17 @@ converts between a `Result`-valued `Computer` and `TryComputer` in either direct
 between a `Result`-valued `AsyncComputer` and `Handler`.
 
 Prefer promotion bundles when wiring several related interfaces. `PromoteComputer`,
-`PromoteTryComputer`, `PromoteProducer`, `PromoteAsyncComputer`, and `PromoteHandler` are delegation
-tables that select the appropriate adapters for a base provider. The function macros use these
-bundles automatically, passing `Self`. A bundle expects its parameter to be a provider wired to that
-same bundle, because some entries reach the base through a sibling component: `PromoteComputer<P>`
-answers `Handler` through `PromoteAsync<P>`, which needs `P: TryComputer`. To lift a hand-written
-provider without wiring it to a bundle, chain the single-step adapters, as in
-`PromoteAsync<Promote<MyComputer>>` for a `Handler` from a `Computer`, or
+`PromoteTryComputer`, `PromoteProducer`, `PromoteAsyncComputer`, and `PromoteHandler` are
+delegation tables that select the appropriate adapters for a base provider. The function macros use
+these bundles automatically, passing `Self`. Since `cgp` v0.9.0, a bundle needs only the member
+that it starts from, so a context lifts a hand-written `Computer` with
+`HandlerComponent: PromoteComputer<MyComputer>`. On v0.8.0, a bundle expects a provider that is
+wired to that same bundle, because some entries start from another member: `HandlerComponent` is
+`PromoteAsync<P>`, which needs `P: TryComputer`. There, chain the single-step adapters, which works
+on both versions: `PromoteAsync<Promote<MyComputer>>` for a `Handler` from a `Computer`, or
 `PromoteAsync<TryPromote<MyCheckedComputer>>` from a `Computer` returning `Result`. The `*Ref`
-entries also need a base that accepts a borrow as its input; a base over an owned `u64` answers none
-of them.
+entries also need a base that accepts a borrow as its input; a base over an owned `u64` answers
+none of them.
 
 ## Dispatching over extensible data
 

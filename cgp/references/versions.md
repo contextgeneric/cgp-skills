@@ -150,6 +150,11 @@ newest first.
   `cgp::prelude`, and no longer from `cgp_extra`'s. On v0.8.0, the macro generates a
   `Compute{Method}` computer per method and rejects method type and const parameters and associated
   types. See [handlers](handlers.md#dispatching-over-extensible-data).
+- **`cgp` v0.9.0:** each entry of a promotion bundle, such as `PromoteComputer<P>`, starts from the
+  member that the bundle is for, so a hand-written provider needs no wiring of its own. On v0.8.0,
+  chain the single-step adapters. A `TryComputer` or `Handler` impl that `P` has beside that member
+  no longer serves other entries, which changes a result without an error, so name the step, as
+  `PromoteAsync<P>`. See [handlers](handlers.md#composing-and-promoting-with-handler-combinators).
 - **`cgp` v0.9.0:** the `Result` monads are renamed after `Result`'s combinators, without aliases:
   `ErrMonadic`, `ErrMonadicTrans`, and `BindErr` become `AndThenMonadic`, `AndThenMonadicTrans`, and
   `AndThen`, and `OkMonadic`, `OkMonadicTrans`, and `BindOk` become `OrElseMonadic`,
