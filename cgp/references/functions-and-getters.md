@@ -96,6 +96,10 @@ pub fn rectangle_area(&self, #[implicit] width: f64, #[implicit] height: f64) ->
 }
 ```
 
+Name the trait in the attribute, as `#[cgp_fn(CanSend)]`, when the default would be the name of a
+trait in Rust's prelude. `fn send`, `fn clone`, or `fn drop` otherwise declares a trait `Send`,
+`Clone`, or `Drop` that hides Rust's in the module, often without an error.
+
 The generated `RectangleArea` method takes only `&self`. On v0.8.0, each implicit argument becomes a
 `HasField` bound and a binding at the start of the blanket impl’s body:
 
@@ -445,9 +449,11 @@ meets the module's dependencies gains the trait, without wiring. On v0.8.0, writ
 function instead.
 
 The trait takes the module's name in PascalCase, so `transfers` gives `Transfers`, unless the
-attribute names it, as `#[cgp_module(CanTransfer)]`. A module named like one of its types, such as
-`transfer` beside `pub struct Transfer`, is rejected, since the trait would take the type's name.
-This module holds one type, two public functions, and a private helper:
+attribute names it, as `#[cgp_module(CanTransfer)]`. The trait and each `pub` type also become names
+of the parent module, where they hide a name of Rust's prelude, such as `Send` or `Result`. A module
+named like one of its types, such as `transfer` beside `pub struct Transfer`, is rejected, since the
+trait would take the type's name. This module holds one type, two public functions, and a private
+helper:
 
 ```rust
 #[cgp_type]
