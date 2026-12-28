@@ -111,6 +111,11 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** the bound of a `#[cgp_type]` type may name `Self`, a supertrait's type, and a
+  type that `#[use_type]` imports, and the type may be named like the trait in its bound. On v0.8.0,
+  each fails with errors on the generated impls. For the first three, declare the trait with
+  `#[cgp_component]` there and write its provider by hand. For the last, write the trait by its
+  path. See [abstract types](abstract-types.md).
 - **`cgp` v0.9.0:** a component's method may share its name with a method of another trait, such as
   `into` or a supertrait's method, and may have a type or const parameter that no argument mentions.
   On v0.8.0, the first fails with `E0034` and the second with `E0282` or `E0284`. See

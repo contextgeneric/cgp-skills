@@ -56,7 +56,11 @@ and `NameTypeProviderComponent`. Override the provider name with an argument suc
 `#[cgp_type(ProvideName)]`.
 
 Bounds on the associated type apply throughout the expansion. For example, `type Name: Clone;`
-requires the concrete type selected by the context to implement `Clone`.
+requires the concrete type selected by the context to implement `Clone`. Since `cgp` v0.9.0, a bound
+may also name the context as `Self`, a supertrait's type as `Self::Amount`, or an imported type, as
+`type Price: Into<Amount>;` under `#[use_type(HasAmountType.Amount)]`, and the type may be named
+like the trait in its bound, as `type Error: Error;`. On v0.8.0, a bound may name only the type
+itself, as `Self::Name`, and other traits and types by a name that differs from the type's.
 
 `#[cgp_type]` differs from a plain component in one extra blanket impl, for the `UseType` provider
 described next. That impl lets a context pick a concrete type without writing a provider of its own.
@@ -64,8 +68,8 @@ described next. That impl lets a context pick a concrete type without writing a 
 ## Wiring a concrete type with `UseType`
 
 Wire an abstract-type component to `UseType<T>` to select `T` as its concrete type. `#[cgp_type]`
-generates a blanket provider impl for `UseType<Name>` that sets the associated type to `Name`, so
-the context can name its choice directly in the table:
+generates a blanket provider impl for `UseType<__Type__>` that sets the associated type to
+`__Type__`, so the context can name its choice directly in the table:
 
 ```rust
 delegate_components! {
@@ -83,8 +87,8 @@ see [functions and getters](functions-and-getters.md).
 `#[cgp_type]` generates this blanket impl to supply the associated type from the provider parameter:
 
 ```rust
-impl<Name, __Context__> NameTypeProvider<__Context__> for UseType<Name> {
-    type Name = Name;
+impl<__Type__, __Context__> NameTypeProvider<__Context__> for UseType<__Type__> {
+    type Name = __Type__;
 }
 ```
 
