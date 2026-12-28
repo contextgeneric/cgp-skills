@@ -546,9 +546,9 @@ The macro rejects a method without a marker, a typed receiver, and a use of the 
 that breaks these rules, each with a message on the item. `#[cgp_getter]` and `#[cgp_type]` reject
 the attribute. These limits remain, without a message of the macro:
 
-- **A borrowing enum must be `'static`** under `&self`, `&mut self`, or a marked `&P` with an elided
-  or method lifetime. An owned form, or a borrow for a lifetime parameter of the trait, takes any
-  lifetime.
+- **A borrowing enum must be `'static`,** such as `Borrowing<'x>` or `Event<&'x str>`, under
+  `&self`, `&mut self`, or a marked `&P` with an elided or method lifetime. An owned form, or a
+  borrow for a lifetime parameter of the trait, takes any lifetime.
 - **An async method that returns a borrow of its dispatched value** gives a future that is not
   provably `Send`, with rustc's "not general enough" error. Other async methods, the borrowed
   handler traits such as `CanHandleRef` included, give `Send` futures when each variant's is.

@@ -351,9 +351,10 @@ These failures and limits hold since `cgp` v0.9.0:
   implements the trait.
 - **A hidden lifetime:** a return type that hides its lifetime, as `Cow<str>`, fails with `E0106`,
   so write `Cow<'_, str>`. The same type in an argument compiles.
-- **A borrowing enum:** an enum such as `Borrowing<'x>` dispatches through `&self` or `&mut self`
-  with an elided or a method lifetime only as `'static`. A receiver borrowed for a lifetime
-  parameter of the trait, as `&'a self` in `CanPrefix<'a>`, takes the enum's own lifetime.
+- **A borrowing enum:** an enum such as `Borrowing<'x>` or `Event<&'x str>` dispatches through
+  `&self` or `&mut self` with an elided or a method lifetime only as `'static`. A receiver borrowed
+  for a lifetime parameter of the trait, as `&'a self` in `CanPrefix<'a>`, takes the enum's own
+  lifetime.
 
 On v0.8.0, each method generates a per-variant computer named `Compute` plus the method name, from
 a private helper function named `__compute_` plus the method name plus `__`. The enum impl uses
