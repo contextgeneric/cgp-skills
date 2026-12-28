@@ -240,6 +240,10 @@ written for particular shapes fails with an `E0277` that blames the provider; on
 mentions `()`, and `cargo cgp check` reports it as `[CGP-E060]`. Per-type dispatch through `open` is wired but not checked by this macro, so the
 limits below explain when those checks must be written separately.
 
+Do not write an attribute on a key inside a nested table, as in
+`UseDelegate<new Inner { #[cfg(any())] Rectangle: … }>`: this macro drops it without an error, so
+the entry stays. `delegate_components!` rejects it.
+
 Mark an entry `#[skip_check]` when checking it separately, such as with a dedicated
 `#[check_providers(...)]` block. `#[skip_check]` and `#[check_params(...)]` are mutually exclusive
 on the same entry:

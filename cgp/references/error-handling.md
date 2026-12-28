@@ -210,6 +210,11 @@ pub fn load_level(&self, path: &str) -> Result<u32, Error> {
 }
 ```
 
+Never put an attribute directly on a magic method. The rewrite drops it, so a call under a `#[cfg]`
+runs in every configuration, without an error. Put the attribute on a block around the call, as
+`#[cfg(feature = "strict")] { check().raise_error::<CheckError>()?; }`. A `let` and a statement that
+ends in `?` keep theirs.
+
 The attribute imports the error as the bare `Error`, unless the item already imports it, plainly,
 pinned, or under an alias such as `AppError`. Each type in its list adds a raise bound for that
 type, `CanRaiseErrorWithContext<Type>` on a method with a receiver and `CanRaiseError<Type>` on one

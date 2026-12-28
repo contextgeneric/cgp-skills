@@ -227,7 +227,8 @@ Use `in Context` to import an associated type from a named type instead of `Self
 `#[use_type(HasScalarType.Scalar in Types)]` rewrites `Scalar` to `<Types as HasScalarType>::Scalar`
 and adds `Types: HasScalarType` as a `where` bound. The bound appears on the generated impl and, for
 `#[cgp_fn]` and `#[cgp_component]`, on the generated trait. A plain `<Types>` parameter is
-sufficient; do not repeat the bound manually.
+sufficient; do not repeat the bound manually. A generic caller of the generated trait does repeat
+it, as `Types: HasScalarType`, since Rust implies only supertraits.
 
 Imports can refer to other imports in the same attribute. A context can be an imported type:
 `HasTypes.Types, HasScalarType.Scalar in Types` resolves `Scalar` to
@@ -262,7 +263,9 @@ attributes behave identically, but prefer one import list unless there is a reas
 
 Every imported identifier or alias must be unique across the attribute specifications and within
 each braced list. Duplicate names make substitution ambiguous and produce a compile error on every
-host macro.
+host macro. Do not give a generic parameter or a local type the name of an import, either: the
+import replaces it, on a trait's parameter without an error. `#[handle_error]` imports `Error` in
+the same way.
 
 ## Importing a module type
 

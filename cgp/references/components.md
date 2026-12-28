@@ -234,6 +234,12 @@ value and type. The exception is an associated type or const the block declares 
 context an item of the same name (`<Self as HasLimit>::LIMIT` reads the context's). The provider
 struct remains a type-level name without a runtime instance.
 
+So `self.method()` calls the context's method, also for a method of the same component. A provider
+that means its own method writes `<MyProvider as MyProviderTrait<Self>>::method(self)`. A default
+body of a component trait cannot call another method of its own trait: `self.one()` there fails with
+`E0599`. Move `one` into a component of its own and name it with `#[extend(...)]`, or write the
+method in each provider.
+
 `#[cgp_impl]` desugars to `#[cgp_provider]`, or to `#[cgp_new_provider]` when `new` is given. The
 block above is equivalent to writing the context out by hand and lowering it:
 
