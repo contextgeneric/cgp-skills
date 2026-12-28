@@ -117,7 +117,9 @@ newest first.
   module without that import. See [extensible data](extensible-data.md).
 - **`cgp` v0.9.0:** a lending read serves a field that itself holds a borrow, such as `&'a str`: an
   `#[implicit]` `&str`, `Option<&str>`, or slice, a slice getter, and `UseFieldRef`. On v0.8.0, the
-  borrow must be `'static`, and a shorter one fails at the caller with `E0597` or `E0521`. See
+  borrow must be `'static`, and a shorter one fails at the caller with `E0597` or `E0521`. In
+  exchange, a function that is generic over a tag and calls a slice getter through `UseField<Tag>`,
+  or `UseFieldRef<Tag, _>`, declares `Tag: 'static`, or fails with `E0310`. See
   [functions and getters](functions-and-getters.md).
 - **`cgp` v0.9.0:** the bound of a `#[cgp_type]` type may name `Self`, a supertrait's type, and a
   type that `#[use_type]` imports, and the type may be named like the trait in its bound. On v0.8.0,

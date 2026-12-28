@@ -627,8 +627,9 @@ These cases are rejected, unsupported, or worth recognizing in a diagnostic:
 
 - **Impl blocks:** an impl block inside the module is rejected; write a `Display` impl outside it,
   as `impl<C: Display, Q: Display> Display for transfers_types::Amount<C, Q>`.
-- **Relative paths:** a type that captures stands one module deeper, so a field `super::Rate` does
-  not resolve; write `use super::Rate;` in the module, and then `Rate`.
+- **Relative paths:** a type that captures stands one module deeper, so `super::Rate` does not
+  resolve in its fields, its attributes, or the links of its doc comments; write `use super::Rate;`
+  in the module, and then `Rate`, or start the path at `crate::`.
 - **A derive that replaces one of Rust's own,** after `use derive_more::Debug;`, is ambiguous on
   such a type (`E0659`); write `#[derive(derive_more::Debug)]`.
 - **A CGP module `transfers_types` beside `transfers`** clashes with the inner module (`E0659`);
