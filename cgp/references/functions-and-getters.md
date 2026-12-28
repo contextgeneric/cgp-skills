@@ -217,13 +217,17 @@ The `&str` shorthand instead borrows any `AsRef<str>` field through `.as_ref()`,
 pub fn greet(&self, #[implicit] name: &str) {
     println!("Hello, {}!", name);
 }
-// bound: HasField<Symbol!("name"), Value: AsRef<str> + 'static>
+// bound: HasField<Symbol!("name"), Value: AsRef<str>>
 // binding: let name: &str = self.get_field(PhantomData::<Symbol!("name")>).as_ref();
 ```
 
 `Option<&str>` works the same way through the `OptionAsRef` helper trait: the bound is
-`Value: OptionAsRef<str> + 'static` and the binding appends `.option_as_ref()`, so an
+`Value: OptionAsRef<str>` and the binding appends `.option_as_ref()`, so an
 `Option<String>`, an `Option<Cow<str>>`, or an `Option<Box<str>>` field all work.
+
+Since `cgp` v0.9.0, the field may itself hold a borrow, such as the `&'a str` of a `Request<'a>`. On
+v0.8.0, a lending read of a `&str`, an `Option<&str>`, or a slice needs a `'static` field, and a
+shorter borrow fails at the caller with `E0597` or `E0521`.
 
 An implicit argument that reads from the context requires `self` as the function’s first argument.
 Every implicit argument needs a bare identifier as its pattern. Destructuring and `mut` patterns are
