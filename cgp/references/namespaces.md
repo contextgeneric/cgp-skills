@@ -314,6 +314,11 @@ A loop can also import a namespace table. For example,
 and `u64`. An optional `where` clause, as in `for <T, Provider> in Table where T: Clone { … }`, adds
 bounds to every generated impl and narrows which types the loop wires.
 
+Since `cgp` v0.9.0, a loop's value goes into the entry as it is written, so a loop can wrap each
+default, as in `@test.ShowImplComponent.T: ShowInBrackets<Provider>`, or give every key one fixed
+provider. In v0.8.0, write the plain variable: a wrapped value there selects the entries that have
+the wrapper already, and a fixed provider fails with `E0207`.
+
 ## Reusable presets
 
 Design a preset by binding shared choices and leaving configurable destinations unbound. A library
