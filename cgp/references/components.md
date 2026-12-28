@@ -243,10 +243,13 @@ where
 }
 ```
 
-The receiver `&self` became `__context__: &__Context__`, where the receiver identifier is the
-snake-cased context name wrapped in double underscores, and `Self` in the `where` clause became the
+The receiver `&self` became `__context__: &__Context__`, and `Self` in the `where` clause became the
 context type. When you write `for Context` explicitly, that name is used instead of `__Context__`.
 Do so when you need to bound or refer to the context readably.
+
+In a provider for a concrete context, `Self::default()` calls the context's function. In `cgp`
+v0.8.0, it calls the provider's own for a context that is no plain path, such as `(u8, u8)`, so
+write `<(u8, u8)>::default()` there.
 
 ## Importing the component key
 
