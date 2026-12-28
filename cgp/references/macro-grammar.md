@@ -770,6 +770,10 @@ locate the syntax to change:
   other use, and a supertrait's type projected on `Self`, as `Self::Error`, each with a message
   naming the method. It also rejects an associated const, an associated type with parameters or a
   `where` clause, and a trait `where` clause on the trait's own associated type.
+- **``needs at least one method`` from `#[cgp_auto_dispatch]`:** Since `cgp` v0.9.0, the macro
+  rejects a trait without methods, since its bounds on the payloads come from the methods. Implement
+  a marker trait for the enum by hand. On v0.8.0, a marker trait holds for an enum whose payloads
+  do not implement it.
 - **Typed `#[cgp_auto_dispatch]` receiver:** A receiver such as `self: Box<Self>` is rejected; use
   `self`, `&self`, or `&mut self`. The attribute itself takes no arguments.
 - **`impl Trait` in `#[cgp_computer]` or `#[cgp_producer]`:** A provider impl cannot name it, so

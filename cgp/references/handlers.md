@@ -330,7 +330,8 @@ longer exports it. It does not generate computers, and it accepts these shapes:
 
 In a method, `Self` may appear only in the receiver, in the trait's own associated types, and in
 `where Self: Sized`. The macro rejects any other use, as `other: &Self` or `-> Self`, with a
-message. It also rejects a supertrait's type projected on `Self`, as `Self::Error`.
+message. It also rejects a supertrait's type projected on `Self`, as `Self::Error`, and a trait
+without methods.
 
 These failures and limits hold since `cgp` v0.9.0:
 
