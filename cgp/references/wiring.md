@@ -181,7 +181,7 @@ where
     Context: CanGreet,
 {
     fn greet(context: &Context) {
-        Context::greet(context)
+        <Context as CanGreet>::greet(context)
     }
 }
 ```

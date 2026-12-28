@@ -240,7 +240,9 @@ where
     <__Components__ as DelegateComponent<__Path__>>::Delegate: Greeter<__Context__>,
 {
     fn greet(__context__: &__Context__) -> String {
-        <__Components__ as DelegateComponent<__Path__>>::Delegate::greet(__context__)
+        <<__Components__ as DelegateComponent<__Path__>>::Delegate as Greeter<__Context__>>::greet(
+            __context__,
+        )
     }
 }
 ```

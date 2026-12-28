@@ -76,7 +76,7 @@ Generated blanket impls connect consumer calls to the chosen provider. Together 
 you do not write them.
 
 The **consumer blanket impl** says that any context implementing the provider trait *for itself*
-gets the consumer trait. It forwards `context.greet()` to `Context::greet(self)`:
+gets the consumer trait. It forwards `context.greet()` to the context's own `Greeter` impl:
 
 ```rust
 impl<Context> CanGreet for Context
@@ -84,7 +84,7 @@ where
     Context: Greeter<Context>,
 {
     fn greet(&self) {
-        Context::greet(self)
+        <Context as Greeter<Context>>::greet(self)
     }
 }
 ```
@@ -101,10 +101,16 @@ where
     Provider::Delegate: Greeter<Context>,
 {
     fn greet(context: &Context) {
-        Provider::Delegate::greet(context)
+        <Provider::Delegate as Greeter<Context>>::greet(context)
     }
 }
 ```
+
+Since `cgp` v0.9.0, each generated call names its trait, as shown, and passes the method's own type
+and const parameters on. A component's method may therefore be called `into` or `from`, share its
+name with a supertrait's method, or have a parameter that no argument mentions, as
+`fn size<T>(&self) -> usize`. On v0.8.0, the first two fail with `E0034` and the last with `E0282`
+or `E0284`: rename the method, or add a `PhantomData<T>` argument.
 
 The **component marker** is a zero-sized key into those delegation tables:
 

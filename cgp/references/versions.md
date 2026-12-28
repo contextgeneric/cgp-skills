@@ -111,6 +111,10 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** a component's method may share its name with a method of another trait, such as
+  `into` or a supertrait's method, and may have a type or const parameter that no argument mentions.
+  On v0.8.0, the first fails with `E0034` and the second with `E0282` or `E0284`. See
+  [components](components.md#how-the-two-traits-connect).
 - **`cgp` v0.9.0:** `#[implicit(in foo)]` reads a field from the earlier argument `foo` instead of
   from the context, and `#[implicit(CloneField in foo)]` does so through a getter. The argument can
   be implicit itself, so reads form a chain. A function whose implicit arguments all name such a
