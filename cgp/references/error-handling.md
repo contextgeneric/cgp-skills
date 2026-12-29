@@ -283,17 +283,19 @@ Keep these limits in mind when writing a `#[handle_error]` body:
   it, as `Misread<'a>`. In a `#[cgp_impl]` method, write
   `#[uses(for<'a> CanRaiseErrorWithContext<Misread<'a>>)]` and an untyped `.raise_error()`.
 - **Rejections:** a message on `.raise_error()`, a `_` or empty turbofish, a turbofish on
-  `.wrap_error()`, a missing message or one that is no string literal, `concat!(…)` included, a
-  magic method in a macro body that does not parse, and the attribute on a trait macro are rejected
-  with a message on the offending token.
+  `.wrap_error()`, a missing message or one that is no string literal, such as a `concat!(…)` or a
+  `$message:literal` of a `macro_rules!` macro, which passes it on as `$message:tt` instead, a magic
+  method in a macro body that does not parse, and the attribute on a trait macro are rejected with a
+  message on the offending token. A `#[cgp_module]` reports the rejections of one function at a
+  time.
 - **Receivers:** with a receiver, every magic method borrows the context as
-  `Borrow::<Self>::borrow(&self)`. A `self: Pin<&mut Self>` receiver fails with `E0277`, a `self`
-  receiver that the receiver expression moves fails with `E0382`, and a `&mut self` method that
-  returns a borrow of `self` from a magic method, as `self.next_entry().raise_error()` returning
-  `Result<&mut Entry, Error>`, fails with `E0502` on stable Rust. Call the plain trait there, as
-  `.map_err(Self::raise_error)` under `#[uses(CanRaiseError<E>)]`. A message whose argument borrows
-  the context mutably, as `raise_error!("next {}", self.advance_id())`, fails with `E0502` too; bind
-  the value first.
+  `Borrow::<Self>::borrow(&self)`. A `self: Pin<&mut Self>` or `self: &Arc<Self>` receiver fails
+  with `E0277`, a `self` receiver that the receiver expression moves fails with `E0382`, and a
+  `&mut self` method that returns a borrow of `self` from a magic method, as
+  `self.next_entry().raise_error()` returning `Result<&mut Entry, Error>`, fails with `E0502` on
+  stable Rust. Call the plain trait there, as `.map_err(Self::raise_error)` under
+  `#[uses(CanRaiseError<E>)]`. A message whose argument borrows the context mutably, as
+  `raise_error!("next {}", self.advance_id())`, fails with `E0502` too; bind the value first.
 
 `cargo cgp check` names three mistakes in such a body. A `?` on a foreign error, in a `#[cgp_fn]`,
 `#[cgp_impl]`, or `#[cgp_module]` body outside a closure and an `async` block, reads as
