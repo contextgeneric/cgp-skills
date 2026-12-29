@@ -162,8 +162,9 @@ pub struct Field<Tag, Value> {
 }
 ```
 
-The phantom tag adds neither stored data nor size to `Field`. Its size equals that of `Value`, and
-its target type determines the tag when constructing it:
+A `Field` can be compared and printed, and not cloned, so clone the struct and not its shape. The
+phantom tag adds neither stored data nor size to `Field`. Its size equals that of `Value`, and its
+target type determines the tag when constructing it:
 `let f: Field<Symbol!("name"), String> = "Alice".to_string().into();`.
 
 `Field` represents both record fields and enum payloads. Record tags use `Symbol!` or `Index`, and
