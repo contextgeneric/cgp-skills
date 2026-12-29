@@ -139,14 +139,14 @@ or cloneable. Tests using `assert_eq!` on an `extract_field` result can fail for
 per-field `HasField` impls.
 
 Use the `cgp-field-extra` optional-field extension when fields may be absent or have defaults. It
-reuses `UpdateField` to fill unset fields with `Default::default()` during finalization or
-represent them as `Option` through `IsOptional`. Absence can then be a runtime value. The strict
-builder that requires every field remains the default. On an all-optional builder,
-`finalize_with_default` needs `Default` on every field's type, set or not, because a set field is
-still `IsOptional`; `finalize_optional` needs none. Since `cgp` v0.9.0, its error is a
-`MissingField` with the `name` of the first unset field, which prints as `missing field: port`. On
-v0.8.0, it is the name of the last one, a `&'static str`. `finalize_optional` takes no tuple struct
-in either version.
+reuses `UpdateField` to fill unset fields with `Default::default()` during finalization or represent
+them as `Option` through `IsOptional`. Absence can then be a runtime value. The strict builder that
+requires every field remains the default. On an all-optional builder, `finalize_with_default` needs
+`Default` on every field's type, set or not, because a set field is still `IsOptional`;
+`finalize_optional` needs none. Each unset field gets the default of its own type, and the `Default`
+impl of the record is not used. Since `cgp` v0.9.0, its error is a `MissingField` with the `name` of
+the first unset field, which prints as `missing field: port`. On v0.8.0, it is the name of the last
+one, a `&'static str`. `finalize_optional` takes no tuple struct in either version.
 
 ## The extensible builder pattern
 
@@ -513,7 +513,9 @@ extracting the source variant and rebuilding it through `FromVariant`, so the so
 enum when its current variant exists in the target, returning a remainder otherwise; every target
 variant must exist in the source, or the downcast fails to compile. Use `CanDowncastFields`, not a
 second `downcast`, on that remainder to try another target, and close a chain whose candidates cover
-every variant with `finalize_extract_result`.
+every variant with `finalize_extract_result`. To narrow a borrowed enum, call
+`value.extractor_ref().downcast_fields(…)` with a target that holds references, as
+`enum NarrowRef<'a> { Foo(&'a u64) }`; the other casts consume their value.
 
 `CanBuildFrom` performs the corresponding record operation by moving every source field into a
 target builder; a source field the target lacks, or one already set, is a compile error at
