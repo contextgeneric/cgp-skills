@@ -58,12 +58,13 @@ class](macro-grammar.md).
 
 Search the class’s signature to test the suspected cause. These match raw output only. Use `help:`
 for a surfaced dependency, `conflicting implementation` for a duplicate key, `overflow evaluating`
-for a cycle, `DelegateComponent<` … `is not implemented` for absent wiring, `is not constrained` for
-an unconstrained generic, `__Context__` in a headline for a dependency a definition did not declare,
-or `E0107` on a trait name for the wrong half of a component in a `#[cgp_impl]` header. A
-`HasField<Symbol<…>>` line spells out the field name character by character. The
-[debugging guide’s search table](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/guides/debugging.md#grep-for-the-suspected-line)
-lists signatures for the full set of classes.
+for a cycle, `DelegateComponent<` … `is not implemented` for absent wiring, `is not constrained`
+for an unconstrained generic, `__Context__` in a headline for a dependency a definition did not
+declare, or `E0107` on a trait name for the wrong half of a component in a `#[cgp_impl]` header. A
+`HasField<Symbol<…>>` line spells out the field name character by character. The error catalog’s
+[table by
+code](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/errors/README.md#the-classes-by-code)
+lists the searches for the full set of classes.
 
 An `E0425`, ``cannot find type `GreeterComponent` in this scope``, whose caret sits on the trait's
 name in a `#[cgp_impl]`, `#[cgp_provider]`, or `#[cgp_new_provider]` header is a component key the
