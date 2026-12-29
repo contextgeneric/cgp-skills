@@ -79,9 +79,9 @@ The companions are copies of the type, so these derives reject some correct type
 - **`Self` in a field, a payload, or the `where` clause** (`E0308`). Write the type's name.
 - **An enum with explicit discriminants** (`E0732`). Adding a `#[repr]` does not help.
 
-Wide types are slow to compile: `cargo check` takes about 6 seconds for an enum with 60 variants and
-over 20 for one with 100. A struct with 140 fields passes rustc's `recursion_limit`. Group the
-members in types of their own.
+Wide types are slow to compile: `cargo check` takes about 6 seconds for an enum with 60 variants
+and over 20 for one with 100. A type with more than about 120 fields or variants passes rustc's
+`recursion_limit`. Group the members in types of their own.
 
 `#[derive(HasFields)]` accepts all variant shapes because it describes their structure without
 generating variant construction or extraction. A unit variant contributes `Nil`, a newtype variant
@@ -112,8 +112,17 @@ the macro expands to exactly the derived `Fields`. See
 
 The derive generates conversions between the struct and its field representation. `ToFields`
 consumes a value to produce its field product, `FromFields` rebuilds the value, and `ToFieldsRef`
-returns a product of references. Generic algorithms can use `HasFields`, `ToFields`, or `FromFields`
-to process this structure without naming the concrete struct.
+returns a product of references. Generic algorithms can use `HasFields`, `ToFields`, or
+`FromFields` to process this structure without naming the concrete struct.
+
+Keep two limits in mind when you write such code:
+
+- **Bounds on the borrowed shape:** name one lifetime, as in
+  `fn describe<'a, T: ToFieldsRef>(value: &'a T) where T::FieldsRef<'a>: Describe`. A bound for
+  every lifetime, `for<'a> T::FieldsRef<'a>: Describe`, rejects a type that holds a borrow
+  (`E0597` or `E0477`).
+- **`Into` bounds on the type:** `struct User<Name: Into<String>> { name: Name }` fails in the
+  derive (`E0308`). Put the bound on the functions that need it.
 
 Derive `HasField` as well when code needs access to individual fields by tag. `HasField<Tag>`
 supplies the per-field access used by getters, while `HasFields` describes the complete
