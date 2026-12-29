@@ -118,8 +118,9 @@ newest first.
   needs a type alias, as `type Label = &'static str;`. See [functions and
   getters](functions-and-getters.md).
 - **`cgp` v0.9.0:** the error of `finalize_optional` is a `MissingField` for the first unset field.
-  On v0.8.0, it is the name of the last unset field, a `&'static str`. See
-  [extensible data](extensible-data.md).
+  On v0.8.0, it is the name of the last unset field, a `&'static str`. A sentence written around
+  the error, as `format!("missing field: {error}")`, takes `error.name` since v0.9.0, or says the
+  words twice. See [extensible data](extensible-data.md).
 - **`cgp` v0.9.0:** `AppendProduct`, `ConcatProduct`, `MapField`, and `IsOwned` are gone, and
   `FieldsExtractor` is private. For the first two and for `IsOwned`, write the trait or the marker
   in the program. For `MapField`, call `<UseField<Tag>>::map_field(context, PhantomData::<()>, …)`
