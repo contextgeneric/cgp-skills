@@ -387,8 +387,7 @@ Consult the online knowledge base for complete macro expansions and accepted syn
 
 - [`#[cgp_component]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/cgp_component.md)
 - [`#[cgp_impl]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/cgp_impl.md)
-- [`#[cgp_provider]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/cgp_provider.md)
-- [`#[cgp_new_provider]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/cgp_new_provider.md)
+- [`#[cgp_provider]` and `#[cgp_new_provider]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/cgp_provider.md)
 - [`IsProviderFor`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/traits/is_provider_for.md)
 
 These conceptual references explain the consumer/provider split:
