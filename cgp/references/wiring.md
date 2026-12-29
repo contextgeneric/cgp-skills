@@ -359,6 +359,8 @@ notifications by email or by Slack carries the fields of both providers and the 
 use std::sync::Arc;
 
 use cgp::core::component::{AsDyn, UseDyn};
+use cgp::core::error::{ErrorRaiserComponent, ErrorTypeProviderComponent};
+use cgp::extra::error::RaiseFrom;
 
 #[cgp_component(Notifier)]
 #[derive_dyn]

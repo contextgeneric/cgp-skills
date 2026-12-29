@@ -464,9 +464,9 @@ only the provider trait. The component marker defaults to that name plus `Compon
 overrides any of them, as in
 `#[cgp_component { name: GreeterComponent, provider: Greeter, context: Context }]`, where only
 `provider` is required. One limitation to know: a **const generic parameter** on the trait is
-rejected, because a component's extra parameters are recorded as a tuple of *types* in
-`IsProviderFor`, and a const value has nowhere to live there. An associated `const` *item* on the
-trait is fine, and a const-generic provider struct supplies it as usual. See
+rejected, because `IsProviderFor` records a component's extra parameters as *types*, and a const
+value has nowhere to live there. An associated `const` *item* on the trait is fine, and a
+const-generic provider struct supplies it as usual. See
 [macro-grammar](references/macro-grammar.md) for the full argument grammar and
 [components](references/components.md) for the complete expansion.
 
@@ -584,9 +584,10 @@ as `#[use_provider(A: X, B: Y)]`; v0.8.0 needs a separate attribute for each pro
 
 Use `#[use_type]`'s equality form to fix an abstract type to a concrete type. For example,
 `#[use_type(HasErrorType.{Error = AppError})]` replaces
-`where Self: HasErrorType<Error = AppError>`. This form works on `#[cgp_impl]` and `#[cgp_fn]` but
-is rejected on `#[cgp_component]`. The right-hand side is also substituted, so an abstract type can
-be defined in terms of another imported type; see [abstract-types](references/abstract-types.md).
+`where Self: HasErrorType<Error = AppError>`. This form works on `#[cgp_impl]` and `#[cgp_fn]`,
+and since `cgp` v0.9.0 on `#[cgp_module]` and `#[cgp_builder]`, but is rejected on
+`#[cgp_component]`. The right-hand side is also substituted, so an abstract type can be defined in
+terms of another imported type; see [abstract-types](references/abstract-types.md).
 
 Keep explicit bounds where the attributes cannot express the dependency. A bound on anything but
 the context remains in the `where` clause, such as `Scalar: Mul<Output = Scalar>` or

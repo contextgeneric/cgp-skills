@@ -210,8 +210,8 @@ same `where` bounds. The marker impl omits method bodies and associated types. I
 the selected component, the provider trait’s leading context argument, and the trailing parameters
 as `Params`, in the form that `#[cgp_component]` gives them.
 
-A const argument in the provider trait’s argument list is rejected because `Params` is a tuple of
-types. Const generics on the provider struct are preserved.
+A const argument in the provider trait’s argument list is rejected because `Params` holds types
+alone. Const generics on the provider struct are preserved.
 
 ---
 
@@ -387,7 +387,9 @@ The check macros carry their own modifiers, covered with them below: `#[check_tr
 ### `#[use_type]`
 
 `#[use_type]` imports associated types and rewrites their local names to qualified paths. Its
-arguments identify the trait, imported types, and optional source context:
+hosts are `#[cgp_fn]`, `#[cgp_impl]`, `#[cgp_component]`, `#[cgp_type]`, the getter macros, and,
+since `cgp` v0.9.0, `#[cgp_module]` and `#[cgp_builder]`. Its arguments identify the trait,
+imported types, and optional source context:
 
 ```ebnf
 UseTypeArgs  -> UseTypeSpec ( `,` UseTypeSpec )* `,`?
@@ -414,8 +416,8 @@ a `where` bound instead of a supertrait. The reserved keyword `in` separates the
 unambiguously from the preceding type.
 
 Equality constraints are accepted on `#[cgp_fn]` and `#[cgp_impl]`, and since `cgp` v0.9.0 on
-`#[cgp_module]` and `#[cgp_builder]`. `#[cgp_component]` accepts imports but rejects equality
-constraints because they produce impl-side bounds.
+`#[cgp_module]` and `#[cgp_builder]`. `#[cgp_component]`, `#[cgp_type]`, and the getter macros
+accept imports but reject equality constraints because they produce impl-side bounds.
 
 Since `cgp` v0.9.0, a leading `open` imports a `#[cgp_module]` type and pins it to the module's
 alias, as `Transfers.{open Amount}`. `open` is read as a keyword only before another identifier, so
