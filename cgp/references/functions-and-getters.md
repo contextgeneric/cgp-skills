@@ -736,13 +736,15 @@ where
 }
 ```
 
-Auto-getters use the same access rules as implicit arguments, except that a `&str` getter keeps the
-`String` field, because its `HasField` bound is also used by the `WithProvider` adapter. Shared
-getters borrow or copy according to the return type. Mutable getters require a `&mut self` receiver
-and use `get_field_mut`. Since `cgp` v0.9.0, an owned getter return copies through `copy_value`, and
-its declared return type must be `Copy`. A non-`Copy` return therefore fails at the trait's
-definition, which `cargo cgp check` reads as `[CGP-E071]` with a help to return a reference, or to
-declare the `Copy` bound that a generic return lacks. On v0.8.0, owned returns cloned instead.
+Auto-getters use the same access rules as implicit arguments, except that a `&str` or
+`Option<&str>` getter reads only a `String`. A `Box<str>` or a `&'static str` field serves an
+argument `name: &str` and not the getter, so turning an argument into a getter can lose a context.
+Shared getters borrow or copy according to the return type. Mutable getters require a `&mut self`
+receiver and use `get_field_mut`. Since `cgp` v0.9.0, an owned getter return copies through
+`copy_value`, and its declared return type must be `Copy`. A non-`Copy` return therefore fails at
+the trait's definition, which `cargo cgp check` reads as `[CGP-E071]` with a help to return a
+reference, or to declare the `Copy` bound that a generic return lacks. On v0.8.0, owned returns
+cloned instead.
 
 The return type determines the field type and read operation:
 
@@ -824,9 +826,12 @@ A getter may accept one additional `PhantomData` argument, as in
 does not use it for field lookup. Other additional argument types are rejected. `#[cgp_getter]` uses
 the same parser and accepts both method forms.
 
-A context with a matching `HasField` impl gains the auto-getter without wiring. The field name must
-match the method name, and the generated implementation cannot be replaced. Use `#[cgp_getter]` only
-when the context needs to choose a different source field or provider.
+A context with a matching `HasField` impl gains the auto-getter without wiring. The field name
+must match the method name, and the generated implementation cannot be replaced. A default body on
+the method is accepted and never used. The attributes of a component, `#[prefix]`,
+`#[derive_delegate]`, `#[derive_dyn]`, and `#[derive_dispatch]`, are accepted and do nothing;
+`#[cgp_getter]` takes the first two and refuses the others. Use `#[cgp_getter]` only when the
+context needs to choose a different source field or provider.
 
 Use [`#[use_type]`](abstract-types.md) with `in Context` when a getter’s return type belongs to a
 generic parameter rather than `Self`. This supplies the required bound and avoids handwritten
@@ -887,13 +892,14 @@ single-method getter receives the `UseField<Tag>` impl and the `WithProvider` ad
 presuppose one field; a multi-method getter wired to `UseField` fails with an unmet `IsProviderFor`
 bound that never mentions the method count, so wire `UseFields` or split the trait.
 
-Use `UseFieldRef<Tag, Value>` when `AsRef` or `AsMut` converts the stored field to the exposed type,
-for a getter returning `&Value` with `Value` sized. For example, a `fn config(&self) -> &Config`
-getter wired to `WithFieldRef<Symbol!("config"), Config>` reads a field holding a wrapper that
-implements `AsRef<Config>`. It cannot serve a `-> &str` getter, since `str` is unsized and the getter
-macros already read a `String` field for that return type; plain `UseField` covers `&str`, `&[T]`,
-and `Option<&T>` returns. Import this provider from `cgp::core::field::impls`; it is not in the
-prelude, and it is wired only through its `WithFieldRef` alias.
+Use `UseFieldRef<Tag, Value>` when `AsRef` or `AsMut` converts the stored field to the exposed
+type, for a getter returning `&Value` with `Value` sized. For example, a
+`fn config(&self) -> &Config` getter wired to `WithFieldRef<Symbol!("config"), Config>` reads a
+field holding a wrapper that implements `AsRef<Config>`. It cannot serve a `-> &str` getter, since
+`str` is unsized and the getter macros already read a `String` field for that return type; plain
+`UseField` covers `&str`, `&[T]`, and `Option<&T>` returns. Import this provider from
+`cgp::core::field::impls`; it is not in the prelude, and a getter component takes it only through
+its `WithFieldRef` alias.
 
 `WithField` and `WithFieldRef` are the `WithProvider` aliases for `UseField` and `UseFieldRef`; see
 [wiring](wiring.md). An entry such as `NameGetterComponent: WithField<Symbol!("first_name")>`
@@ -925,9 +931,9 @@ delegate_components! {
 
 Each step is a `FieldGetter` provider, usually `UseField`, applied to the value the preceding step
 returned. Wired without `WithProvider`, the chain fails the check with an unsatisfied
-`IsProviderFor<TimeoutGetterComponent, App>`. `ChainGetters` is a zero-sized provider selected
-through wiring, so the chain replaces a custom provider that would traverse the nested fields
-manually.
+`IsProviderFor<TimeoutGetterComponent, App>`. A chain only reads, so a `&mut self` getter over a
+nested field is written by hand. `ChainGetters` is a zero-sized provider selected through wiring,
+so the chain replaces a custom provider that would traverse the nested fields manually.
 
 ## Explicit getter implementations
 
