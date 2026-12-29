@@ -117,6 +117,13 @@ newest first.
   lifetime, such as `&'static str`, is read by value there in these spellings, and since v0.9.0 it
   needs a type alias, as `type Label = &'static str;`. See [functions and
   getters](functions-and-getters.md).
+- **`cgp` v0.9.0:** the error of `finalize_optional` is a `MissingField` for the first unset field.
+  On v0.8.0, it is the name of the last unset field, a `&'static str`. See
+  [extensible data](extensible-data.md).
+- **`cgp` v0.9.0:** `AppendProduct`, `ConcatProduct`, `MapField`, and `IsOwned` are gone, and
+  `FieldsExtractor` is private. For the first two and for `IsOwned`, write the trait or the marker
+  in the program. For `MapField`, call `<UseField<Tag>>::map_field(context, PhantomData::<()>, …)`
+  from `FieldMapper`. Both work on v0.8.0 too.
 - **`cgp` v0.9.0:** a struct with one unnamed field has a list as its `HasFields` shape, and
   `Struct!(T)` is that list. It works in `build_from`, `optional_builder`, and
   `finalize_with_default`. On v0.8.0, the shape and `Struct!(T)` are the bare `T`, and those three

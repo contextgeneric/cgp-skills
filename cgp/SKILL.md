@@ -385,8 +385,8 @@ explicit imports:
 
 | Import from | What lives there |
 |---|---|
-| `cgp::core::field::traits` | the field-access traits `HasField` and `HasFields`; the builder traits `HasBuilder`, `BuildField`, and `FinalizeBuild`; since `cgp` v0.9.0, the builder-step markers `IsFieldBuilderStep`, `IsRecordBuilderStep`, and `IsCompositeBuilderStep`; the extractor traits `HasExtractor`, `HasExtractorRef`, `HasExtractorMut`, `ExtractField`, `FinalizeExtract`, `FinalizeExtractResult`; `FromVariant`; the shape traits `ToFields`, `ToFieldsRef`, `FromFields`, `HasFieldsRef`; `IntoBuilder`, `TakeField`, `UpdateField`, `PartialData`; `HasFieldMut`, `FieldGetter`, `MutFieldGetter`, `ValueGetter` (since `cgp` v0.9.0), `MapField`, `FieldMapper`, `OptionAsRef`; `MapType`, `MapTypeRef`, `StaticString`, `AppendProduct`, `ConcatProduct`, `MapFields`, `TransformMap`, `TransformMapFields` |
-| `cgp::core::field::impls` | the getter provider `UseField`; since `cgp` v0.9.0, the owned getters `CopyField` and `CloneField`; the casts `CanUpcast`, `CanDowncast`, `CanDowncastFields`, `CanBuildFrom`, and the markers `IsPresent`, `IsNothing`, `IsVoid`, `IsOptional`, `IsRef`, `IsMut`, and `IsOwned` |
+| `cgp::core::field::traits` | the field-access traits `HasField` and `HasFields`; the builder traits `HasBuilder`, `BuildField`, and `FinalizeBuild`; since `cgp` v0.9.0, the builder-step markers `IsFieldBuilderStep`, `IsRecordBuilderStep`, and `IsCompositeBuilderStep`; the extractor traits `HasExtractor`, `HasExtractorRef`, `HasExtractorMut`, `ExtractField`, `FinalizeExtract`, `FinalizeExtractResult`; `FromVariant`; the shape traits `ToFields`, `ToFieldsRef`, `FromFields`, `HasFieldsRef`; `IntoBuilder`, `TakeField`, `UpdateField`, `PartialData`; `HasFieldMut`, `FieldGetter`, `MutFieldGetter`, `ValueGetter` (since `cgp` v0.9.0), `FieldMapper`, `OptionAsRef`; `MapType`, `MapTypeRef`, `StaticString`, `MapFields`, `TransformMap`, `TransformMapFields` |
+| `cgp::core::field::impls` | the getter provider `UseField`; since `cgp` v0.9.0, the owned getters `CopyField` and `CloneField`; the casts `CanUpcast`, `CanDowncast`, `CanDowncastFields`, `CanBuildFrom`, and the markers `IsPresent`, `IsNothing`, `IsVoid`, `IsOptional`, `IsRef`, and `IsMut` |
 | `cgp::core::field::functions` | since `cgp` v0.9.0, the copy helper `copy_value` |
 | `cgp::core::field::types` | the list types `Cons`, `Nil`, `Either`, and `Void` behind `Product!` and `Sum!`, `Field`, `Index`, `Life`, `MRef`, and the `Chars` and `Symbol` types behind `Symbol!` |
 | `cgp::core::base::traits` | `StaticFormat`, `ConcatPath` (and `cgp::core::base::types` for `PathCons`); since `cgp` v0.9.0, the kind traits `ErrorImplKind` and `DisplayImplKind` (and `cgp::core::base::types` for `IsImplemented` and `IsUnimplemented`) |
@@ -397,7 +397,7 @@ explicit imports:
 | `cgp::extra::handler` | the whole handler family: the consumer traits (`CanCompute`, `CanTryCompute`, `CanHandle`, `CanProduce`, and their `Ref` and async forms), the provider traits (`Computer`, `TryComputer`, `AsyncComputer`, `Handler`, `Producer`, and their `Ref` forms) with every marker, the promotion bundles `PromoteComputer`, `PromoteTryComputer`, `PromoteAsyncComputer`, `PromoteHandler`, `PromoteProducer`, and, since `cgp` v0.9.0, `PromoteTryProducer`, and the providers `Promote`, `PromoteAsync`, `PromoteRef`, `TryPromote`, `ReturnInput`, `ComposeHandlers`, `PipeHandlers`, and `UseInputDelegate` |
 | `cgp::extra::dispatch` | every dispatch combinator, the value matchers `MatchWithValueHandlers` and `MatchFirstWithValueHandlers` with their `Ref` and `Mut` forms included |
 | `cgp::extra::monad::traits` | `MonadicBind`, `ContainsValue`, `LiftValue`, `MonadicTrans` |
-| `cgp::extra::field::impls` | the whole optional-field layer: `HasOptionalBuilder`, `ToOptional`, `SetOptional`, `FinalizeOptional`, `CanFinalizeWithDefault`, `CanBuildWithDefault` |
+| `cgp::extra::field::impls` | the whole optional-field layer: `HasOptionalBuilder`, `ToOptional`, `SetOptional`, `FinalizeOptional`, `CanFinalizeWithDefault`, `CanBuildWithDefault`; since `cgp` v0.9.0, the error `MissingField` |
 
 Check imports whenever code names the wiring machinery, a field-access, builder, extractor, or shape
 trait, a type-level list type such as `Cons` or `Nil`, the field-state markers, the casts, the
@@ -1415,12 +1415,11 @@ Choose the remaining references by task:
   computation families, function and dispatch macros, combinators, `UseDispatch` on the handler
   traits and the renamed monads since `cgp` v0.9.0, monadic handlers, `HasRuntime`/`HasRuntimeType`,
   and `Send` recovery for async methods.
-- **[Extensible data](references/extensible-data.md):** Load for generic struct and enum operations.
-  Covers data derives, builders, extractors, optional and defaulted fields, product and sum lists,
-  `AppendProduct`/`ConcatProduct`/`MapFields`, structural casts, exhaustiveness, the
-  one-payload-or-none variant rule, and, since `cgp` v0.9.0, builder functions: `#[builder]` steps,
-  `#[cgp_builder]` composites with `#[use_builder]` and `#[finalize]`, and the wiring that partial
-  records forward.
+- **[Extensible data](references/extensible-data.md):** Load for generic struct and enum
+  operations. Covers data derives, builders, extractors, optional and defaulted fields, product and
+  sum lists, `MapFields`, structural casts, exhaustiveness, the one-payload-or-none variant rule,
+  and, since `cgp` v0.9.0, builder functions: `#[builder]` steps, `#[cgp_builder]` composites with
+  `#[use_builder]` and `#[finalize]`, and the wiring that partial records forward.
 - **[Namespaces](references/namespaces.md):** Load for grouped or inherited wiring. Covers
   `cgp_namespace!`, joining and iterating namespaces, `#[prefix]`, `#[default_impl]`,
   `RedirectLookup`, `Path!`, and `DefaultNamespace`.

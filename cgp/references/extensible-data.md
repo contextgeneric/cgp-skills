@@ -139,11 +139,14 @@ or cloneable. Tests using `assert_eq!` on an `extract_field` result can fail for
 per-field `HasField` impls.
 
 Use the `cgp-field-extra` optional-field extension when fields may be absent or have defaults. It
-reuses `UpdateField` to fill unset fields with `Default::default()` during finalization or represent
-them as `Option` through `IsOptional`. Absence can then be a runtime value. The strict builder that
-requires every field remains the default. On an all-optional builder, `finalize_with_default` needs
-`Default` on every field's type, set or not, because a set field is still `IsOptional`;
-`finalize_optional` needs none.
+reuses `UpdateField` to fill unset fields with `Default::default()` during finalization or
+represent them as `Option` through `IsOptional`. Absence can then be a runtime value. The strict
+builder that requires every field remains the default. On an all-optional builder,
+`finalize_with_default` needs `Default` on every field's type, set or not, because a set field is
+still `IsOptional`; `finalize_optional` needs none. Since `cgp` v0.9.0, its error is a
+`MissingField` with the `name` of the first unset field, which prints as `missing field: port`. On
+v0.8.0, it is the name of the last one, a `&'static str`. It takes no tuple struct in either
+version.
 
 ## The extensible builder pattern
 
@@ -486,14 +489,15 @@ An enum’s `Sum![A, B]` expands to `Either<A, Either<B, Void>>`. Each step offe
 final `Void` is uninhabited because an empty enum cannot contain a value. See [type-level
 primitives](type-level-primitives.md) for both representations.
 
-Import list operations from `cgp::core::field::traits`; they are not in the prelude. `AppendProduct`
-adds a field to the end of a product, `ConcatProduct` joins products, and `MapFields` transforms
-each entry. These type transformations are evaluated during type checking without runtime cost. The
-derives generate partial records directly, without these traits; in the library, `MapFields` rewrites
-provider lists, as `PipeMonadic` does with `TryPromoteProviders`.
+`MapFields` transforms each entry of a product or a sum, and names the result `Mapped`. Import it
+from `cgp::core::field::traits`; it is not in the prelude. The transformation is evaluated during
+type checking without runtime cost. The derives generate partial records directly, without this
+trait; in the library, `MapFields` rewrites provider lists, as `PipeMonadic` does with
+`TryPromoteProviders`.
 
-`MapFields` supports both products and sums. Its result is named `Mapped`, while `AppendProduct` and `ConcatProduct` expose `Output`. The
-library does not provide `AppendSum`.
+The library has no operation that appends an entry or joins two lists. On v0.8.0, `AppendProduct`
+and `ConcatProduct` do so for products. Since v0.9.0, write a trait with one impl for `Cons` and
+one for `Nil`.
 
 ## Structural casts between records and variants
 
