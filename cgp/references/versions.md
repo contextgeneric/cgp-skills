@@ -126,6 +126,10 @@ newest first.
   each fails with errors on the generated impls. For the first three, declare the trait with
   `#[cgp_component]` there and write its provider by hand. For the last, write the trait by its
   path. See [abstract types](abstract-types.md).
+- **`cgp` v0.9.0:** `#[prefix]` rejects a path that ends in the component's own marker, such as
+  `@app.GreeterComponent`, since the macro adds the marker. On v0.8.0, the route holds it twice, so
+  entries with a type argument are not found: write `#[prefix(@app in Ns)]`. See
+  [namespaces](namespaces.md#attaching-components-and-joining-namespaces).
 - **`cgp` v0.9.0:** a component's method may share its name with a method of another trait, such as
   `into` or a supertrait's method, and may have a type or const parameter that no argument mentions.
   On v0.8.0, the first fails with `E0034` and the second with `E0282` or `E0284`. See

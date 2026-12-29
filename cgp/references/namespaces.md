@@ -104,8 +104,11 @@ Register a component's route with `#[prefix(@path in Namespace)]` on its
 error-type component. Registration supplies a redirect; a provider must still be bound at its
 destination.
 
-The generated impl appends the component marker to the prefix. For a `BarProviderComponent`
-registered under `@MyBarComponent` in `MyNamespace`, the route is:
+The generated impl appends the component marker to the prefix, so write `@app` and never
+`@app.GreeterComponent`. Since `cgp` v0.9.0, a path that ends in the marker is an error; v0.8.0
+accepts it and doubles the marker, so an entry such as `@app.ShowImplComponent.String` is not
+found. For a `BarProviderComponent` registered under `@MyBarComponent` in `MyNamespace`, the route
+is:
 
 ```rust
 impl<__Components__> MyNamespace<__Components__> for BarProviderComponent {
@@ -254,8 +257,9 @@ destination depend on the generic arguments and enables per-type dispatch.
 ## Default resolution
 
 The default-resolution traits select a `Delegate` from a key and a consulting table.
-`DefaultNamespace<Components>` uses the implementing type as its key. `DefaultImpls1<T, Components>`
-and `DefaultImpls2<T1, T2, Components>` add key parameters. A common use implements
+`DefaultNamespace<Components>` uses the implementing type as its key.
+`DefaultImpls1<Component, Components>` and `DefaultImpls2<Component, T2, Components>` add key
+parameters, and their implementing type is the one that the default is for. A common use implements
 `DefaultImpls1<Component, Components>` for a value type to register that component's per-type
 default:
 
@@ -264,7 +268,7 @@ pub trait DefaultNamespace<Components> {
     type Delegate;
 }
 
-pub trait DefaultImpls1<T, Components> {
+pub trait DefaultImpls1<Component, Components> {
     type Delegate;
 }
 ```

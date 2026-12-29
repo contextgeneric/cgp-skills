@@ -364,8 +364,9 @@ without a `&self` receiver, a method with type or const parameters, `impl Trait`
 return type, a generic associated type, and an associated const. See
 [wiring](wiring.md#choosing-a-provider-at-runtime).
 
-`#[prefix]` registers a component in a namespace and generates a `RedirectLookup` impl. Repeat it
-to register the component in several namespaces.
+`#[prefix]` registers a component in a namespace and generates a `RedirectLookup` impl. Its path
+must not end in the component's marker, which the macro appends. Repeat it to register the
+component in several namespaces.
 
 `#[default_impl]` accepts a type key or an `@`-path key. A type key such as
 `String in DefaultImpls1<Component>` names the component in the lookup trait. A path key such as
