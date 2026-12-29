@@ -69,8 +69,10 @@ fn greet(&self, #[implicit] name: &str) {
 }
 ```
 
-The aggregate provider wires the backend with its default `RECHECK` and covers the whole path, so a
-context that needs `RECHECK` wires the backend by its paths instead:
+Do not wire the backend's own provider at `@cgp.core.log`, as `@cgp.core.log: LogToTracing`: the
+path also holds the common fields, which that provider does not supply. The aggregate provider
+wires the backend with its default `RECHECK` and covers the whole path, so a context that needs
+`RECHECK` wires the backend by its paths instead:
 
 ```rust
 delegate_components! {
@@ -120,9 +122,10 @@ delegate_components! {
 ```
 
 To remove a level, wire that level's filter to `IgnoreLog` and keep one logger entry for every
-level. Only the filter decides whether a call reaches the logger, and a function that logs at the
-level still requires a logger for it. In the namespace, forward the logger's whole path and wire the
-filter per level under `@cgp.core.log.filter.LogFilterComponent`:
+level. The calls at that level then never run, and an optimized build leaves their code out, while
+an unoptimized one keeps it. Only the filter decides whether a call reaches the logger, and a
+function that logs at the level still requires a logger for it. In the namespace, forward the
+logger's whole path and wire the filter per level under `@cgp.core.log.filter.LogFilterComponent`:
 
 ```rust
 delegate_components! {

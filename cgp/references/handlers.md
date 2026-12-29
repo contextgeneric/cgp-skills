@@ -115,8 +115,12 @@ Use a producer for pipeline inputs such as constants or context-derived defaults
 it to input-taking handlers by ignoring their input.
 
 Handler providers use the ordinary provider structure. For example, built-in `UseField<Tag>`
-implements `Computer` by forwarding computation to the value in the context’s tagged field. The
-combinators below compose and adapt these providers.
+implements `Computer` and `AsyncComputer`, and no other member, by forwarding computation to the
+value in the context’s tagged field. The combinators below compose and adapt these providers.
+
+A provider of a borrowed member cannot return a borrow of its input, since one `Output` serves every
+lifetime. Use the owned member over a reference there, as `Computer<Context, Code, &'a String>` with
+`Output = &'a str`.
 
 ## Task runners
 
@@ -133,7 +137,6 @@ pub trait CanRun<Code> {
 }
 
 #[cgp_component(SendRunner)]
-#[async_trait]
 #[derive_delegate(UseDelegate<Code>)]
 #[use_type(HasErrorType.Error)]
 pub trait CanSendRun<Code> {
@@ -142,10 +145,11 @@ pub trait CanSendRun<Code> {
 }
 ```
 
-A context can select task providers by `Code`. With `RunnerComponent` delegated to a tag-keyed
-`UseDelegate` table, `app.run(PhantomData::<ActionA>)` and `app.run(PhantomData::<ActionB>)` select
-different providers. A runner uses `HasRuntime` for runtime access. See [recovering `Send`
-bounds](#recovering-send-bounds) for the `CanSendRun` pattern.
+A context can select task providers by `Code`. With `open RunnerComponent;` and an entry such as
+`@RunnerComponent.ActionA: RunA` for each task, `app.run(PhantomData::<ActionA>)` and
+`app.run(PhantomData::<ActionB>)` select different providers. A runner uses `HasRuntime` for
+runtime access. See [recovering `Send` bounds](#recovering-send-bounds) for the `CanSendRun`
+pattern.
 
 Since `cgp` v0.9.0, both runners have paths under `@cgp.extra.run` in `DefaultNamespace`, and
 `RuntimeTypeProviderComponent` and `RuntimeGetterComponent` under `@cgp.extra.runtime`. A context
@@ -305,17 +309,17 @@ a `Result`-valued `Computer` and `TryComputer` in either direction, and likewise
 `Result`-valued `AsyncComputer` and `Handler`.
 
 Prefer promotion bundles when wiring several related interfaces. `PromoteComputer`,
-`PromoteTryComputer`, `PromoteProducer`, `PromoteAsyncComputer`, and `PromoteHandler` are
-delegation tables that select the appropriate adapters for a base provider. The function macros use
-these bundles automatically, passing `Self`. Since `cgp` v0.9.0, a bundle needs only the member
-that it starts from, so a context lifts a hand-written `Computer` with
-`HandlerComponent: PromoteComputer<MyComputer>`. On v0.8.0, a bundle expects a provider that is
-wired to that same bundle, because some entries start from another member: `HandlerComponent` is
-`PromoteAsync<P>`, which needs `P: TryComputer`. There, chain the single-step adapters, which works
-on both versions: `PromoteAsync<Promote<MyComputer>>` for a `Handler` from a `Computer`, or
-`PromoteAsync<TryPromote<MyCheckedComputer>>` from a `Computer` returning `Result`. The `*Ref`
-entries also need a base that accepts a borrow as its input; a base over an owned `u64` answers
-none of them.
+`PromoteTryComputer`, `PromoteProducer`, `PromoteAsyncComputer`, `PromoteHandler`, and, since
+`cgp` v0.9.0, `PromoteTryProducer` are delegation tables that select the appropriate adapters for
+a base provider. The function macros use these bundles automatically, passing `Self`. Since `cgp`
+v0.9.0, a bundle needs only the member that it starts from, so a context lifts a hand-written
+`Computer` with `HandlerComponent: PromoteComputer<MyComputer>`. On v0.8.0, a bundle expects a
+provider that is wired to that same bundle, because some entries start from another member:
+`HandlerComponent` is `PromoteAsync<P>`, which needs `P: TryComputer`. There, chain the
+single-step adapters, which works on both versions: `PromoteAsync<Promote<MyComputer>>` for a
+`Handler` from a `Computer`, or `PromoteAsync<TryPromote<MyCheckedComputer>>` from a `Computer`
+returning `Result`. The `*Ref` entries also need a base that accepts a borrow as its input; a base
+over an owned `u64` answers none of them.
 
 ## Dispatching over extensible data
 
@@ -346,8 +350,9 @@ type, or for the `Nil` of a fieldless variant, conflicts with the blanket impl (
 enum dispatches through the combinators, or since `cgp` v0.9.0 through `#[derive_dispatch]`.
 
 A payload without the trait is an error where the enum is used. On stable Rust, a method call on
-the enum gives an `E0599`, and a call by path or a bound an `E0277` that names
-`Rectangle: HasFields`. Implement the trait for the payload, and do not derive `HasFields` for it.
+the enum gives an `E0599`, and since `cgp` v0.9.0, a call by path or a bound gives an `E0277` that
+names `Rectangle: HasFields`. Implement the trait for the payload, and do not derive `HasFields`
+for it.
 
 Since `cgp` v0.9.0, the macro generates its dispatch through the walk that `#[derive_dispatch]`
 uses: a hidden trait per method, `__CgpDispatchWalk__{Trait}__{method}`, over the enum's variant
@@ -372,9 +377,6 @@ supertrait that names the trait's own associated type, as `Into<<Self as Tr>::Ou
 
 These failures and limits hold since `cgp` v0.9.0:
 
-- **A payload without the impl:** the call of the enum's method fails with `E0277`, headed
-  ``the trait bound `Rectangle: HasFields` is not satisfied``, whose notes name `Rectangle` and the
-  trait.
 - **An impl on the enum itself:** it conflicts with the blanket impl only when every payload
   implements the trait.
 - **A hidden lifetime:** a return type that hides its lifetime, as `Cow<str>`, fails with `E0106`,
@@ -383,6 +385,9 @@ These failures and limits hold since `cgp` v0.9.0:
   `&self` or `&mut self` with an elided or a method lifetime only as `'static`. A receiver borrowed
   for a lifetime parameter of the trait, as `&'a self` in `CanPrefix<'a>`, takes the enum's own
   lifetime.
+- **Lifetimes and futures:** a lifetime bound in a parameter list, and a returned
+  `impl Future<Output = T> + Send`, fail as they do under
+  [`#[derive_dispatch]`](wiring.md#dispatching-an-enum-on-its-variants).
 
 On v0.8.0, each method generates a per-variant computer named `Compute` plus the method name, from
 a private helper function named `__compute_` plus the method name plus `__`. The enum impl uses
@@ -424,8 +429,9 @@ On v0.8.0, which lacks `UseDispatch`, wire a matcher.
 `MatchWithHandlers<Handlers>` converts an enum input to an extractor and runs the supplied
 per-variant adapters. It also has borrowed, mutable, and `MatchFirstWith…` forms.
 `ExtractFieldAndHandle<Tag, Provider>` tries one variant, `HandleFieldValue` removes the `Field`
-wrapper before invoking a computer, and `DowncastAndHandle` routes a group of variants to another
-matcher.
+wrapper before invoking a computer, and `DowncastAndHandle<Inner, Provider>` hands a group of
+variants to a provider as the smaller enum `Inner`. The last one serves `MatchWithHandlers` alone,
+since a borrowed extractor holds references where `Inner` holds the payloads.
 
 Matching stops at the first successful extraction. Each miss excludes a variant from the remainder,
 and an uninhabited final remainder proves exhaustiveness without a wildcard: a list that misses a
@@ -436,8 +442,7 @@ and `MatchWithFieldHandlers<Provider>` does the same but passes each payload as 
 
 The matchers implement only `Computer` and `AsyncComputer`. To fill a fallible slot, lift the
 matcher: `TryComputerComponent: Promote<M>` and `HandlerComponent: PromoteAsync<Promote<M>>`, or
-`TryPromote<M>` when the per-variant handlers return `Result`. The borrowed value matchers also
-route the fallible components, but those entries do not resolve.
+`TryPromote<M>` when the per-variant handlers return `Result`.
 
 Dispatch by input type with `open` and a two-segment path key. The `open` redirect appends both
 `Code` and `Input` to the lookup path, and a per-key generic `<Code> Code` first segment matches
@@ -621,7 +626,7 @@ the concrete context, allowing a spawning provider to clone the context into a `
 
 ## Further reference
 
-These online references describe the constructs as of CGP v0.8.0:
+These online references describe the constructs:
 
 - [concepts/handlers.md](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/concepts/handlers.md)
 - [concepts/dispatching.md](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/concepts/dispatching.md)

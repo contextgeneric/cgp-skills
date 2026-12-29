@@ -1311,7 +1311,8 @@ uses the context's own wiring. Load
 [extensible data](references/extensible-data.md#builder-functions) before writing a step.
 
 Structural casts convert between data shapes. `CanUpcast` widens a smaller enum into a larger one,
-`CanDowncast` narrows an enum, and `CanBuildFrom` rebuilds a record from a superset of its fields.
+`CanDowncast` narrows an enum, and `CanBuildFrom` moves every field of a record into the builder
+of one that has them all.
 
 ---
 

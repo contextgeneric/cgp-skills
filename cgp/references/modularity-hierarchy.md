@@ -24,9 +24,8 @@ The target is either `Self` or a type parameter. Self-targeted components includ
 the target and `Code` selects the wiring.
 
 Tier 3 covers both value contexts targeting themselves and environmental contexts implementing
-operations about themselves. Tiers 4 and 5 use environmental contexts to choose behavior for a
-separate target
-type.
+operations about themselves. Tier 4 uses environmental contexts to choose behavior for a separate
+target type. Tier 5 adds an inner provider to a component of either kind.
 
 Owning the context permits independent wiring choices even without a target parameter. A foreign
 value type has one wiring program-wide, but a crate can define `App` and `TestApp` and choose a
@@ -277,10 +276,9 @@ Choose a tier by the scope of the implementation choice:
 | A different choice for one nested operation | Tier 5: higher-order provider |
 | A choice known only at runtime (since `cgp` v0.9.0) | [`#[derive_dyn]` and `UseDyn`](wiring.md#choosing-a-provider-at-runtime), on tier 3 or 4 |
 
-Tiers 1 and 2 use plain Rust. Tier 3 preserves the consumer interface and supports both retrofitting
-a value trait and selecting implementations for an application. Tier 4 changes the interface to
-separate the
-context from the target. Tier 5 adds local control over nested calls.
+Tiers 1 and 2 use plain Rust. Tier 3 preserves the consumer interface and supports both
+retrofitting a value trait and selecting implementations for an application. Tier 4 changes the
+interface to separate the context from the target. Tier 5 adds local control over nested calls.
 
 Start by deciding whether `Self` represents the data or the application. If it represents the
 application, use a target parameter when the operation needs the application beside a separate type,

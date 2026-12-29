@@ -234,9 +234,10 @@ pub struct PathCons<Head: ?Sized, Tail: ?Sized>(pub PhantomData<Head>, pub Phant
 ```
 
 `Path!` builds a path from dotted segments following `@`. A single identifier starting with a
-lowercase ASCII letter becomes a `Symbol!` unless it is a primitive type name; a capitalized name, a
-primitive, and any type with a path or generic arguments remain the type they name. Only real
-primitive names count, so `@app.f` makes `f` a symbol. For example:
+lowercase ASCII letter becomes a `Symbol!` unless it is a primitive type name; a capitalized name,
+a primitive, and any type with a path or generic arguments remain the type they name. Only real
+primitive names count, so `@app.f` makes `f` a symbol. A raw name is always a symbol without its
+`r#`, so `@app.r#type` works for a keyword and `@app.r#Foo` for a capitalized name. For example:
 
 ```rust
 use cgp::core::error::ErrorRaiserComponent;
@@ -256,8 +257,8 @@ lookup mechanism.
 
 `Life<'a>` represents a lifetime where CGP's wiring machinery requires a type. `IsProviderFor`
 records a component's generic parameters in a type argument, which cannot contain a bare lifetime.
-The macros encode a lifetime parameter as `Life<'a>`, producing a parameter tuple such as
-`(Life<'a>, T)`:
+The macros encode a lifetime parameter as `Life<'a>`, as in the parameters `(Life<'a>, T)` of a
+component with a lifetime and a type:
 
 ```rust
 pub struct Life<'a>(pub PhantomData<*mut &'a ()>);
@@ -316,9 +317,9 @@ imports:
 | `ConcatPath` | `cgp::core::base::traits` |
 
 None of these types is in the prelude. Import `Cons`, `Nil`, `Either`, `Void`, `Field`, `Index`,
-and `Life` from `cgp::core::field::types` when you name one. The `Symbol!` and `Path!` macros write
-the underlying `Chars`, `PathCons`, and `Symbol` types for you; import those from
-`cgp::core::base::types` when you name one.
+and `Life` from `cgp::core::field::types` when you name one. The `Symbol!` and `Path!` macros
+write the underlying `Chars`, `Symbol`, and `PathCons` types for you. When you name one, import it
+from `cgp::core::base::types`; `cgp::core::field::types` has them too.
 
 `StaticFormat` writes characters into a formatter and supports the `Display` impls on `Symbol` and
 `Chars`. A symbol value can therefore use ordinary string formatting:
@@ -351,9 +352,9 @@ type Joined = <Path!(@a.b) as ConcatPath<Path!(@c.d)>>::Output; // the path @a.b
 
 Consult these knowledge-base references for the complete definitions:
 
-- [Types](https://github.com/contextgeneric/cgp-knowledge-base/tree/main/cgp/reference/types): `Cons`, `Either`, `Chars`, `Index`, `Field`, `Life`, `MRef`, and `PathCons`.
-- [`Symbol!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/symbol.md): String encoding.
-- [`Product!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/product.md) and [`Sum!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/sum.md): Product and sum construction.
+- [Types](https://github.com/contextgeneric/cgp-knowledge-base/tree/main/cgp/reference/types): `Index`, `Field`, `Life`, `MRef`, and `PathCons`.
+- [`Symbol!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/symbol.md): String encoding, with `Symbol`, `Chars`, and the text of a name.
+- [`Product!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/product.md) and [`Sum!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/sum.md): Product and sum construction, with `Cons`, `Nil`, `Either`, and `Void`.
 - [`Struct!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/struct.md) and [`Enum!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/enum.md): Shape construction.
 - [`Path!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/path.md): Path construction.
 - [`PathCons`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/types/path_cons.md): Paths, and `ConcatPath`.

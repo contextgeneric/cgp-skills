@@ -56,15 +56,25 @@ Search error headlines to classify the failure. `rg -n '^error' /tmp/cgp-error.t
 error code and named trait, helping identify the [shape](#the-two-shapes-to-recognize) and [error
 class](macro-grammar.md).
 
-Search the class’s signature to test the suspected cause. These match raw output only. Use `help:`
-for a surfaced dependency, `conflicting implementation` for a duplicate key, `overflow evaluating`
-for a cycle, `DelegateComponent<` … `is not implemented` for absent wiring, `is not constrained`
-for an unconstrained generic, `__Context__` in a headline for a dependency a definition did not
-declare, or `E0107` on a trait name for the wrong half of a component in a `#[cgp_impl]` header. A
-`HasField<Symbol<…>>` line spells out the field name character by character. The error catalog’s
-[table by
+Search the class’s signature to test the suspected cause. These patterns for `grep` match raw
+output of stable `rustc`:
+
+- **A missing field:** `HasField<.*is not implemented`. The line spells out the field name
+  character by character.
+- **A component without an entry:** `DelegateComponent<.*is not implemented`.
+- **Two entries for one key:** `^error\[E0119\]`, whose carets stand on the entries. With
+  `DelegateComponent<_>` in the headline, the table joins two namespaces, or one namespace beside
+  a `for` loop with a bare variable as its key.
+- **A lookup that does not end:** `overflow evaluating`. Raising the recursion limit does not help a
+  cycle, as [macro grammar](macro-grammar.md#wiring-and-dependency-errors) explains.
+- **A parameter that nothing determines:** `is not constrained`.
+- **A dependency that a definition did not declare:** ``^error.*`__Context__``.
+- **The wrong half of a component in a provider's header:** `trait takes` or `generics for trait`,
+  on an `E0107`. An `E0207` on `__Context__` can stand beside it.
+
+The error catalog’s [table by
 code](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/errors/README.md#the-classes-by-code)
-lists the searches for the full set of classes.
+has the searches for the full set of classes.
 
 An `E0425`, ``cannot find type `GreeterComponent` in this scope``, whose caret sits on the trait's
 name in a `#[cgp_impl]`, `#[cgp_provider]`, or `#[cgp_new_provider]` header is a component key the

@@ -51,7 +51,7 @@ The generated names identify these roles:
 | `__Component__` | Component key parameter |
 | `__Components__` | Inner delegation table |
 | `__Delegate__` | Provider selected from a table |
-| `__Params__` | Parameter tuple passed to `IsProviderFor` |
+| `__Params__` | The component's parameters, as passed to `IsProviderFor` |
 | `__Tag__` | Field tag parameter of a getter, or since `cgp` v0.9.0 of `UseDyn` |
 | `__Value__` | Since `cgp` v0.9.0, the type of the field a `UseDyn` impl reads |
 | `__Dyn__` | Since `cgp` v0.9.0, the dyn-compatible type that field dereferences to |
@@ -121,8 +121,8 @@ The macro also generates `UseContext` and `RedirectLookup` impls, a dispatcher i
 `#[derive_delegate]`, prefix impls for `#[prefix]`, and since `cgp` v0.9.0, for `#[derive_dyn]`, a
 dyn-compatible trait with its `AsDyn` and `UseDyn` impls, and for `#[derive_dispatch]`, a hidden
 trait per method and a `UseDispatch` impl. Trait generics follow the context parameter in the
-provider trait and form the `IsProviderFor` `Params` tuple. See [components](components.md) for a
-complete expansion.
+provider trait and make up the `Params` of `IsProviderFor`: `()` without parameters, one parameter
+alone, and a tuple of several. See [components](components.md) for a complete expansion.
 
 ### `#[cgp_type]` and `#[cgp_getter]`
 
@@ -204,11 +204,11 @@ CgpNewProviderArgs -> ComponentType?
 ComponentType      -> Type
 ```
 
-Without an argument, the component is derived from the provider trait's path, as for `#[cgp_impl]`.
-These macros preserve the provider-trait impl and generate `IsProviderFor` with the same `where`
-bounds. The marker impl omits method bodies and associated types. Its arguments are the selected
-component, the provider trait’s leading context argument, and a tuple of trailing parameters, using
-`()` when that tuple is empty.
+Without an argument, the component is derived from the provider trait's path, as for
+`#[cgp_impl]`. These macros preserve the provider-trait impl and generate `IsProviderFor` with the
+same `where` bounds. The marker impl omits method bodies and associated types. Its arguments are
+the selected component, the provider trait’s leading context argument, and the trailing parameters
+as `Params`, in the form that `#[cgp_component]` gives them.
 
 A const argument in the provider trait’s argument list is rejected because `Params` is a tuple of
 types. Const generics on the provider struct are preserved.
@@ -277,10 +277,10 @@ table lists their accepted forms, effects, and hosts:
 | `#[use_provider(Provider: Trait<…> + …)]` | Inserts the context into inner-provider bounds | `cgp_impl`, `cgp_fn`, and since `cgp` v0.9.0 `cgp_module` |
 | `#[generics(Param: Bound = Default, …)]`, since `cgp` v0.9.0 | Adds lifetime, type, and const parameters to the module's traits and impls | `cgp_module` |
 | `#[bounds(Bound, …)]`, since `cgp` v0.9.0 | Declares a public module type's associated-type bounds | a `pub` type inside a `cgp_module` |
-| `#[derive_delegate(Wrapper<Param>)]` | Generates a parameter-keyed dispatcher impl | `cgp_component` |
+| `#[derive_delegate(Wrapper<Param>)]` | Generates a parameter-keyed dispatcher impl | `cgp_component`, `cgp_type`, `cgp_getter` |
 | `#[derive_dyn]` or `#[derive_dyn(Name)]`, since `cgp` v0.9.0 | Generates a dyn-compatible trait, its `AsDyn` impl, and a `UseDyn` provider | `cgp_component`; `cgp_type` and `cgp_getter` reject it |
 | `#[derive_dispatch]`, with `#[dispatch]` on an argument or the receiver of each method, since `cgp` v0.9.0 | Generates a `UseDispatch` provider that sends an enum to its variant's provider | `cgp_component`; `cgp_type` and `cgp_getter` reject it |
-| `#[prefix(@Path in Namespace)]` | Registers a component path through `RedirectLookup` | `cgp_component` |
+| `#[prefix(@Path in Namespace)]` | Registers a component path through `RedirectLookup` | `cgp_component`, `cgp_type`, `cgp_getter` |
 | `#[default_impl(Key in NamespacePath)]` | Registers a provider as a namespace default | `cgp_impl` |
 | `#[handle_error]` or `#[handle_error(Type, …)]`, since `cgp` v0.9.0 | Imports `Error` and rewrites the body's magic methods into error-trait calls | `cgp_fn`, `cgp_impl`, `cgp_module` |
 | `#[handle_log]`, since `cgp` v0.9.0 | Rewrites the body's magic macros, such as `log_info!`, into logging-trait calls | `cgp_fn`, `cgp_impl`, `cgp_module` |
@@ -414,8 +414,8 @@ a `where` bound instead of a supertrait. The reserved keyword `in` separates the
 unambiguously from the preceding type.
 
 Equality constraints are accepted on `#[cgp_fn]` and `#[cgp_impl]`, and since `cgp` v0.9.0 on
-`#[cgp_module]`. `#[cgp_component]` accepts imports but rejects equality constraints because they
-produce impl-side bounds.
+`#[cgp_module]` and `#[cgp_builder]`. `#[cgp_component]` accepts imports but rejects equality
+constraints because they produce impl-side bounds.
 
 Since `cgp` v0.9.0, a leading `open` imports a `#[cgp_module]` type and pins it to the module's
 alias, as `Transfers.{open Amount}`. `open` is read as a keyword only before another identifier, so
@@ -439,7 +439,7 @@ dependencies. Namespaces share wiring across contexts.
 The body is an optional generic list and `new` keyword, a target type, and a brace-delimited table:
 
 ```ebnf
-DelegateComponents -> Generics? `new`? TargetType `{` TableBody `}`
+DelegateComponents -> DocComment* Generics? `new`? TargetType `{` TableBody `}`
 
 TargetType    -> Type
 
@@ -509,8 +509,11 @@ generics on the element. Key generics accept bounds but reject defaults
 (`invalid impl generics syntax`).
 
 `open` enables per-value `@Component.Key: Provider` entries directly on the target. Braces are
-optional for one component and required for several. Attributes are rejected on both the table and
-its entries, with an error at the attribute’s source location. See [wiring](wiring.md).
+optional for one component and required for several. See [wiring](wiring.md).
+
+Since `cgp` v0.9.0, a table with `new` takes a doc comment, which goes to the struct. Every other
+attribute is rejected at its own place: any attribute on v0.8.0, one on a table without `new`, and
+one on an entry, doc comments included.
 
 Each plain `Key: Provider` mapping generates `DelegateComponent<Key>` with `Delegate = Provider` and
 a forwarding `IsProviderFor` impl. The latter carries the selected provider’s dependencies through
@@ -733,11 +736,20 @@ A `CanUseComponent` error reports a failed wiring assertion from `check_componen
 requirements are ordinary traits without component markers; satisfy those through Rust impls or
 bounds rather than wiring entries.
 
-An `overflow evaluating the requirement …` error on a component often indicates a `UseContext`
-cycle. If the context delegates a component to `UseContext` and that delegation is its only
-implementation, provider and consumer resolution call back into each other. Use `UseContext` as an
-inner provider rather than the context’s own delegate for that same component. See
-[wiring](wiring.md).
+An `overflow evaluating the requirement …` error (`E0275`) means that the compiler gave up on a
+lookup. Its place tells the causes apart:
+
+- **At a check of a component:** the wiring leads back to itself, or grows at every step. The usual
+  case is a component that the context delegates to `UseContext` as its only implementation. Use
+  `UseContext` as an inner provider instead. See [wiring](wiring.md).
+- **At a `cgp_namespace!`, or with `__Key__` in the message:** two namespaces inherit from each
+  other.
+- **At a field of the context and at its wiring:** the field names an abstract type of the context,
+  as `<App as HasQuantityType>::Quantity`, and is the last field, or the type trait has `Send` as a
+  supertrait. Put another field last, or implement the type trait by hand in place of the entry.
+
+Ignore the compiler's advice to raise the recursion limit for these. It is right only for a long
+lookup that does end, such as one that takes a long list apart entry by entry.
 
 ### Decoding printed type-level values
 
@@ -748,13 +760,17 @@ redirect path. See [type-level-primitives](type-level-primitives.md) for the ful
 
 ### Errors that underline the whole macro block
 
-An error underlining an entire macro invocation may come from one generated entry. Generated tokens
-normally retain a source location, but synthesized tokens can fall back to the invocation’s
-location. The broad underline does not imply that every entry is wrong.
+An error that underlines a whole macro invocation often comes from one entry. Generated tokens
+usually keep the place of what you wrote, but some fall back to the invocation. So the broad
+underline does not mean that every entry is wrong. Examples are a table that stands where
+`namespace` expects a namespace (`E0404`), and one entry that a `check_components!` lists twice
+(`E0119`).
 
-For `E0119` conflicting impls, look for duplicate wiring entries or overlapping dispatch keys. For
-`E0207`, look for a generic parameter in a provider or `#[cgp_fn]` header that is not constrained by
-an argument or `where` clause.
+For an `E0119` on a wiring table, the two carets usually stand on the conflicting entries, or on
+an entry and the `namespace` statement whose routes it repeats. For an `E0207`, look for a
+parameter that nothing determines, on an entry, a `#[default_impl]` provider, a `#[cgp_computer]`
+function, or `#[impl_generics]`. An unconstrained `__Context__` beside an `E0107` is another
+mistake: the header names a consumer trait where the provider trait belongs.
 
 ### Macro-parser errors
 

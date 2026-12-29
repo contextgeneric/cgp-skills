@@ -163,6 +163,16 @@ newest first.
   such a bound into the `where` clause. See [higher-order providers](higher-order-providers.md).
 - **`cgp` v0.9.0:** a `new` table of `delegate_components!` takes a doc comment for its struct. On
   v0.8.0, the comment is rejected. See [wiring](wiring.md).
+- **`cgp` v0.9.0:** a `for` loop in a wiring table wraps each value as it is written, as
+  `@app.T: Wrapper<Provider>`, and takes a fixed provider. On v0.8.0, the wrapped form copies only
+  the entries that have the wrapper already, and a fixed provider fails with `E0207`. See
+  [namespaces](namespaces.md).
+- **`cgp` v0.9.0:** in a `#[cgp_impl]` for a tuple, an array, or a reference, `Self::f()` calls the
+  context's function. On v0.8.0, it calls the provider's own without an error, so write
+  `<(u8, u8)>::f()`. See [components](components.md).
+- **`cgp` v0.9.0:** a macro that names an item after a raw identifier drops the `r#`, so `#[cgp_fn]`
+  on `fn r#type` gives `Type`. On v0.8.0, it panics unless the attribute names the trait. See
+  [macro grammar](macro-grammar.md#function-getter-and-handler-macros).
 - **`cgp` v0.9.0:** `#[prefix]` rejects a path that ends in the component's own marker, such as
   `@app.GreeterComponent`, since the macro adds the marker. On v0.8.0, the route holds it twice, so
   entries with a type argument are not found: write `#[prefix(@app in Ns)]`. See
@@ -182,15 +192,14 @@ newest first.
   “Expected variant to contain exactly one unnamed field, or no fields”. See
   [macro grammar](macro-grammar.md).
 - **`cgp` v0.9.0:** `#[cgp_auto_dispatch]` generates its dispatch through `#[derive_dispatch]`'s
-  walk, without the `Compute{Method}` computers. It accepts a method's type and const parameters and
-  associated types on which every payload agrees, and lets two dispatch traits in one module share a
-  method name. It rejects, with a message, `Self` outside the receiver and the trait's own
+  walk, without the `Compute{Method}` computers. It accepts a method's type and const parameters
+  and associated types on which every payload agrees, and lets two dispatch traits in one module
+  share a method name. It rejects, with a message, `Self` outside the receiver and the trait's own
   associated types, and a trait without methods. On v0.8.0, a marker trait holds for an enum whose
-  payloads do not implement it. A payload without the impl fails with `E0277` on `HasFields`, and a
-  hidden lifetime fails only in a return type. The macro comes from `cgp_core`'s prelude and
-  `cgp::prelude`, and no longer from `cgp_extra`'s. On v0.8.0, the macro generates a
-  `Compute{Method}` computer per method and rejects method type and const parameters and associated
-  types. See [handlers](handlers.md#dispatching-over-extensible-data).
+  payloads do not implement it. A hidden lifetime fails only in a return type. The macro comes
+  from `cgp_core`'s prelude and `cgp::prelude`, and no longer from `cgp_extra`'s. On v0.8.0, the
+  macro generates a `Compute{Method}` computer per method and rejects method type and const
+  parameters and associated types. See [handlers](handlers.md#dispatching-over-extensible-data).
 - **`cgp` v0.9.0:** `#[async_trait]` allows the lint `async_fn_in_trait` and leaves each `async fn`
   as it is. On v0.8.0, it rewrites the method to return `impl Future`, and a default body then drops
   an argument written as `_` or as a pattern before it runs, so give such an argument a name.

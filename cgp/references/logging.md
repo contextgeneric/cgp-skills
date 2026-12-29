@@ -168,7 +168,8 @@ A context wires the filter and the logger its calls reach for every level it log
 does not need a logging library:
 
 - **`IgnoreLog`:** implements `LogFilter`, `Logger`, and `LoggerWithContext`. A level whose filter
-  is wired to it never runs a call, and an optimized build leaves the calls' code out. A function
+  is wired to it never runs a call, and an optimized build leaves the calls' code out. As a logger
+  alone it does not remove a level: the filter still admits the call, whose fields run. A function
   that logs at the level still requires a logger for it, so wire one logger for every level, or
   `IgnoreLog` as that level's logger too.
 - **`EnableLog`:** implements `LogFilter` alone and answers `true`. Wire it beside a logger that
