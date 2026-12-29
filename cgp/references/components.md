@@ -242,9 +242,10 @@ struct remains a type-level name without a runtime instance.
 
 So `self.method()` calls the context's method, also for a method of the same component. A provider
 that means its own method writes `<MyProvider as MyProviderTrait<Self>>::method(self)`. A default
-body of a component trait cannot call another method of its own trait: `self.one()` there fails with
-`E0599`. Move `one` into a component of its own and name it with `#[extend(...)]`, or write the
-method in each provider.
+body of a component trait cannot call another method of its own trait: `self.one()` there fails
+with `E0599`. Move `one` into a component of its own and name it with `#[extend(...)]`, or write
+the method in each provider. In both kinds of body, a string cannot capture `self`:
+`format!("{self}")` fails with `E0424`, so write `format!("{}", self)`.
 
 `#[cgp_impl]` desugars to `#[cgp_provider]`, or to `#[cgp_new_provider]` when `new` is given. The
 block above is equivalent to writing the context out by hand and lowering it:
@@ -261,9 +262,9 @@ where
 }
 ```
 
-The receiver `&self` became `__context__: &__Context__`, and `Self` in the `where` clause became the
-context type. When you write `for Context` explicitly, that name is used instead of `__Context__`.
-Do so when you need to bound or refer to the context readably.
+The receiver `&self` became `__context__: &__Context__`, and `Self` in the `where` clause became
+the context type. When you write `for Context` explicitly, that name is used instead of
+`__Context__`. Do so for an `unsafe` component trait, or when a name for the context reads better.
 
 In a provider for a concrete context, `Self::default()` calls the context's function. In `cgp`
 v0.8.0, it calls the provider's own for a context that is no plain path, such as `(u8, u8)`, so

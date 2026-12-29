@@ -511,10 +511,11 @@ The attribute names the provider, and `new` also declares `struct GreetHello;`. 
 [`#[uses(HasName)]`](#uses-extend-extend_where) attribute generates the impl-side bound
 `where Self: HasName`.
 
-Prefer `impl Greeter` and let the macro insert the context parameter. Use the explicit
-`impl<Context> Greeter for Context` form only when you must name or bound the context, such as for
-a lifetime or higher-ranked trait bound the shorthand cannot express. Declare that context in the
-impl generics. In either form, `self` and `Self` mean the context.
+Prefer `impl Greeter` and let the macro insert the context parameter. The short form takes every
+bound on the context, also a higher-ranked one, as `where for<'a> &'a Self: IntoIterator`. Use the
+explicit `impl<Context> Greeter for Context` form for an `unsafe` component trait, or when a name
+for the context reads better, and declare that context in the impl generics. In either form,
+`self` and `Self` mean the context.
 
 The header also names the component's key. The macro derives it from the provider trait's path as
 the header writes it, appending `Component` to the last segment: `impl Greeter` names
@@ -585,10 +586,10 @@ be defined in terms of another imported type; see [abstract-types](references/ab
 
 Keep explicit bounds where the attributes cannot express the dependency. Equality bounds on traits
 you would not import types from, such as `Iterator<Item = u8>` or `From<X>`, remain in `where`
-clauses. A lifetime or higher-ranked trait bound (HRTB) may require a named context. A trait's own
-associated type remains qualified as `Self::Output`; only imported abstract types use bare aliases.
-Load [modern-idioms](references/modern-idioms.md) when reading or modernizing existing CGP for the
-complete mapping between explicit and modern forms.
+clauses, and so do lifetime and higher-ranked trait bounds (HRTBs) on `Self`. A trait's own
+associated type remains qualified as `Self::Output`; only imported abstract types use bare
+aliases. Load [modern-idioms](references/modern-idioms.md) when reading or modernizing existing
+CGP for the complete mapping between explicit and modern forms.
 
 The provider's `where` clause is where **impl-side dependencies** live, whether you write it by hand
 or let `#[uses]` generate it. `GreetHello` requires `Self: HasName`, but `CanGreet` does not expose

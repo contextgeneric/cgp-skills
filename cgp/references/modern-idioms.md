@@ -49,15 +49,15 @@ impl AreaCalculator {
 }
 ```
 
-`#[cgp_impl]` expands through the lower-level provider macros, so their explicit form still appears
-in generated code. Write that form directly only when you need a provider-trait impl or bounds the
-shorthand cannot express.
+`#[cgp_impl]` expands through the lower-level provider macros, so their explicit form still
+appears in generated code. Write that form directly only when you need the provider-trait impl
+itself.
 
 ## Context parameter
 
-Omit `for Context` from a `#[cgp_impl]` header unless the context needs an explicit name or bound.
-The macro supplies its reserved context parameter. For example, this implementation names the
-context only to require `HasDimensions`:
+Omit `for Context` from a `#[cgp_impl]` header unless a name for the context reads better. The
+macro supplies its reserved context parameter. For example, this implementation names the context
+only to require `HasDimensions`:
 
 ```rust
 #[cgp_impl(new RectangleArea)]
@@ -400,7 +400,10 @@ share a reusable table or inherit common routes.
 Keep explicit syntax where it expresses a requirement the preferred shorthand does not cover:
 
 - **Other trait bounds:** Keep explicit bounds such as `Iterator<Item = u8>` or `From<X>` when they are not abstract-type imports. Use `#[use_type]` for abstract-type equalities.
-- **Named context:** Write `impl<Context> Trait for Context` when a lifetime or higher-ranked bound requires the name. Use `#[cgp_impl(Self)]` with an explicit concrete context for a direct consumer impl.
+- **Named context:** Write `impl<Context> Trait for Context` for an `unsafe` component trait, or
+  when a name for the context reads better. The short header takes lifetime and higher-ranked
+  bounds on `Self`. Use `#[cgp_impl(Self)]` with an explicit concrete context for a direct
+  consumer impl.
 - **Configurable getter:** Use `#[cgp_getter]` when wiring must choose the source field per context.
 - **Explicit provider impl:** Write the raw provider-trait form when the shorthand cannot express the implementation.
 - **Local associated type:** Keep `Self::Output` qualified when the definition declares `Output` itself.

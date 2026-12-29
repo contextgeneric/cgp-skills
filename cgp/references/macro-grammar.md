@@ -172,9 +172,9 @@ that does not resolve fails with `E0425` there. Use the override when the derive
 component's: a key that `name:` renames or gives parameters, or a trait imported under another name.
 See [components](components.md#importing-the-component-key).
 
-Prefer an impl header that omits `for Context`; the macro inserts `__Context__`. Use
-`impl<Context> Trait for Context` only when the context must be named or bounded explicitly, such as
-for a lifetime or higher-ranked trait bound the shorthand cannot express.
+Prefer an impl header that omits `for Context`; the macro inserts `__Context__`. That form takes
+every bound on `Self`, also a higher-ranked one. Use `impl<Context> Trait for Context` for an
+`unsafe` component trait, or when a name for the context reads better.
 
 `#[cgp_impl(Self)]` emits a direct consumer-trait impl while still applying companion attributes
 such as `#[use_provider]`. This form requires `for Context` and ignores `new` and the component
