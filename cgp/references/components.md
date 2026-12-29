@@ -43,9 +43,10 @@ pub trait CanGreet {
 
 The **provider trait** is the same interface with `Self` moved out into an explicit leading
 `Context` type parameter and every `self`/`Self` rewritten to `context`/`Context`. It is named in
-noun form (`SomethingDoer`, or `…Provider` when a noun does not fit). It carries an `IsProviderFor`
-supertrait that captures the component, the context, and a `Params` tuple of any extra type
-parameters, which is `()` when there are none:
+noun form (`SomethingDoer`, or `…Provider` when a noun does not fit). It carries an
+`IsProviderFor` supertrait that captures the component, the context, and the trait's other
+parameters. These are `()` when there are none, a single parameter stands alone, and several form
+a tuple:
 
 ```rust
 /// Provider trait for [`CanGreet`]. A provider imports this trait's component key, [`GreeterComponent`], beside it.

@@ -122,10 +122,13 @@ impl<__Components__> MyNamespace<__Components__> for BarProviderComponent {
 ```
 
 Join a namespace with `namespace MyNamespace;` inside `delegate_components!`. The context then
-resolves the namespace's registered keys through its lookup trait. An `open` statement for a
-component that the namespace already redirects fails with `E0119`, so write its per-type entries at
-the full path. Assuming `ShowImplComponent` is registered under `@test` and the namespace leaves the
-destination unbound, this context selects the provider for `u64`:
+resolves the namespace's registered keys through its lookup trait. The statement takes a bare
+name, so import a namespace of another module, and join a generic one through a namespace that
+inherits it, as `new Mine: Theirs<u8>`. A context joins one namespace, since two conflict
+(`E0119`) also when they share no key. An `open` statement for a component that the namespace
+already redirects fails with `E0119`, so write its per-type entries at the full path. Assuming
+`ShowImplComponent` is registered under `@test` and the namespace leaves the destination unbound,
+this context selects the provider for `u64`:
 
 ```rust
 delegate_components! {

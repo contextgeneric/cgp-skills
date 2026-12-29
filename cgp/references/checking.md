@@ -168,6 +168,8 @@ These rules hold for the entries:
   a list that checks `u8`.
 - Leave out a component whose consumer trait the context implements itself. The check asks for a
   wiring entry, so it fails although the trait works.
+- Read an `E0425`, ``cannot find type `Ap` ``, on a component as a mistake in the context's name.
+  rustc marks each component of the table in place of the context.
 
 ## Checking providers directly with `#[check_providers(...)]`
 

@@ -121,7 +121,7 @@ Filter the expansion to the relevant item or save it to a file:
 
 ```sh
 cargo cgp expand --lib --item AreaCalculator     # a trait: every impl of it (what a component generated)
-cargo cgp expand --lib --item contexts::MockApp  # a type: its HasField impls and its wiring entries
+cargo cgp expand --lib --item MockApp            # a type: its HasField impls and its wiring entries
 cargo cgp expand --lib > /tmp/expanded.rs        # or redirect the whole thing and grep it
 ```
 

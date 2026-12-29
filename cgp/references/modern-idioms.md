@@ -399,7 +399,9 @@ share a reusable table or inherit common routes.
 
 Keep explicit syntax where it expresses a requirement the preferred shorthand does not cover:
 
-- **Other trait bounds:** Keep explicit bounds such as `Iterator<Item = u8>` or `From<X>` when they are not abstract-type imports. Use `#[use_type]` for abstract-type equalities.
+- **Other bounds:** Keep a bound on anything but the context in the `where` clause, as
+  `Scalar: Mul<Output = Scalar>`, and an equality such as `Iterator<Item = u8>`, which reads better
+  there. Use `#[use_type]` for abstract-type equalities.
 - **Named context:** Write `impl<Context> Trait for Context` for an `unsafe` component trait, or
   when a name for the context reads better. The short header takes lifetime and higher-ranked
   bounds on `Self`. Use `#[cgp_impl(Self)]` with an explicit concrete context for a direct

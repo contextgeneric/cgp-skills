@@ -258,8 +258,9 @@ Groups on several segments expand to every combination, as in
 
 Braced groups select complete path tails and must end the path. Their alternatives may differ in
 length and may nest. For example,
-`@app.{ErrorRaiserComponent.{&'static str, String}, ErrorWrapperComponent}: RaiseFrom` covers three
-routes. Appending `.bool` after the closing brace is invalid and produces `expected ':'`.
+`@app.{ErrorRaiserComponent.{&'static str, String}, ErrorWrapperComponent}: AppErrors` covers
+three routes, for a provider `AppErrors` that implements both components. Appending `.bool` after
+the closing brace is invalid and produces `expected ':'`.
 
 Put per-key generic parameters before the dispatch type.
 `@SomeComponent.<'a, T> &'a T: SomeProvider` selects `SomeProvider` for references of that form
@@ -562,7 +563,14 @@ the attribute. These limits remain, without a message of the macro:
   where the methods name it behind a reference, as `&Name`. Elsewhere, as in `Box<Name>`, declare
   it as the component's own `type Name: ?Sized;`.
 - **A returned `impl Trait`,** other than `impl Future<Output = T>`, gives `E0308`, since each
-  provider returns a type of its own. Return a boxed value.
+  provider returns a type of its own. Return a boxed value. A further bound on the future, as
+  `+ Send`, gives `E0277`. Leave it out: the future of a concrete enum is `Send` when each variant's
+  is.
+- **A lifetime bound in a parameter list,** as `trait CanJoin<'a, 'b: 'a>`, is lost (`E0478`). Write
+  it in the `where` clause, as `where 'b: 'a`.
+- **A lifetime left out of the output** gives `E0106` in a method without a receiver, and where the
+  type hides it, as `Cow<str>`. Write `fn encode<'a>(#[dispatch] value: &'a T) -> &'a str`, and
+  `Cow<'_, str>`.
 - **An associated type with generic parameters or a `where` clause** gives `E0107` or `E0277`. For
   a type that borrows, declare `type Out: ?Sized;` and return `&'a Self::Out`.
 - **An import that names the dispatched parameter,** as `#[use_type(HasOutType.Out in T)]`, gives

@@ -263,9 +263,9 @@ exclusively. An owned argument beside it is refused as well, so take the value i
 and pass it on as a regular argument. The argument’s type determines whether access is mutable; a
 mutable receiver alone does not.
 
-Mutable forms mirror the shared access rules. `&mut T` borrows a field directly, `&mut [T]` uses
-`AsMut<[T]>`, `Option<&mut T>` uses `.as_mut()`, and `Option<&mut str>` borrows an `Option<String>`
-through `.as_deref_mut()`.
+Mutable forms mirror the shared access rules. `&mut T` borrows a field directly, `&mut str` uses
+`AsMut<str>`, `&mut [T]` uses `AsMut<[T]>`, `Option<&mut T>` uses `.as_mut()`, and
+`Option<&mut str>` borrows an `Option<String>` through `.as_deref_mut()`.
 
 [`MRef<'_, T>`](type-level-primitives.md) always performs a shared read. It borrows a `T` field and
 wraps it as `MRef::Ref(..)`, even with a `&mut self` receiver. It does not have a mutable
@@ -542,10 +542,10 @@ delegate_components! {
 ```
 
 The module accepts structs, enums, type aliases, functions, and `use` declarations, `pub use`
-included, and rejects every other item kind, a module without an inline body, and a restricted
-visibility such as `pub(crate)`. The macro emits the module private under its own name and
-re-exports its contents with the module's visibility, as `pub use transfers::*;`, so the parent
-reaches the trait and the types.
+included, and rejects every other item kind, a module without an inline body, and an item with a
+restricted visibility such as `pub(crate)`, which the module itself may have. The macro emits the
+module private under its own name and re-exports its contents with the module's visibility, as
+`pub use transfers::*;`, so the parent reaches the trait and the types.
 
 ### Module-level attributes
 
@@ -800,9 +800,10 @@ A trait can declare several getter methods. Each method selects its own field an
 corresponding bound and body. For example, `fn width(&self) -> &f64; fn height(&self) -> &f64;`
 generates access to both fields.
 
-A single-method getter can infer a local associated type from its field. Declare exactly one method
-returning `&Self::AssocType`. The macro adds an impl parameter for the associated type and binds it
-through the field’s `Value`:
+A single-method getter can infer a local associated type from its field. Declare exactly one
+method returning `&Self::AssocType`, or `&mut Self::AssocType`, `MRef<'_, Self::AssocType>`, or
+the type itself when it is `Copy`. The macro adds an impl parameter for the associated type and
+binds it through the field’s `Value`:
 
 ```rust
 #[cgp_auto_getter]
@@ -864,8 +865,10 @@ the qualified path needs to be repeated.
 ## `#[cgp_getter]` and `UseField`
 
 Reserve `#[cgp_getter]` for contexts that must select a getter’s source field or provider through
-[wiring](wiring.md). It defines a full [component](components.md) and accepts the same method forms
-as `#[cgp_auto_getter]`. Prefer implicit arguments or auto-getters for routine access.
+[wiring](wiring.md). It defines a full [component](components.md) and accepts the same method
+forms as `#[cgp_auto_getter]`. The bound of an associated type cannot name `Self`, a supertrait's
+type, or an import there, as in `type Name: Into<Self::Error>` (`E0220`), which
+`#[cgp_auto_getter]` accepts. Prefer implicit arguments or auto-getters for routine access.
 
 The provider name defaults to the trait name with a leading `Has` removed and `Getter` appended.
 `HasName` therefore produces `NameGetter` and `NameGetterComponent`. Override the provider name with

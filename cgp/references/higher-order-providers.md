@@ -59,9 +59,9 @@ provider-trait bounds joined by `+`:
 ```
 
 To require several traits on one provider, write
-`#[use_provider(Inner: AreaCalculator + PerimeterCalculator)]`. A bound may bind an associated type,
-as `Count: Computer<Code, Input, Output = u32>`, or have a `for<'a>`. `#[use_provider]` also works on
-`#[cgp_fn]`.
+`#[use_provider(Inner: AreaCalculator + PerimeterCalculator)]`. A bound may bind an associated
+type, as `Count: Computer<Code, Input, Output = u32>`, or have a `for<'a>`. `#[use_provider]` also
+works on `#[cgp_fn]`, and since `cgp` v0.9.0 on a `#[cgp_module]`, for every function.
 
 The list and those bounds need `cgp` v0.9.0. On v0.8.0, a comma fails with `expected +`: use a
 separate attribute for each inner provider, and put a bound with a binding into the `where` clause,
@@ -126,9 +126,10 @@ pub trait CanCalculateArea<Shape> {
 }
 ```
 
-The generated provider trait is `AreaCalculator<Context, Shape>`. Component parameters retain
-declaration order after `Context`, and `IsProviderFor` groups them into its `Params` tuple, using
-`()` when the component has none. Lifetime parameters are represented by `Life<'a>`.
+The generated provider trait is `AreaCalculator<Context, Shape>`. Type parameters retain their
+declaration order after `Context`, and lifetimes stand in front of it, as in
+`ReferenceGetter<'a, Context, T>`. `IsProviderFor` takes the parameters as its `Params`: `()` for
+none, the parameter itself for one, and a tuple for several, where a lifetime is `Life<'a>`.
 
 A provider can select a concrete parameter in its impl, as in
 `impl<Context> AreaCalculator<Context, Rectangle> for RectangleArea`.

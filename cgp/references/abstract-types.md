@@ -115,22 +115,24 @@ pub trait HasType<Tag> {
 }
 ```
 
-`#[cgp_type]` adapts the built-in `HasType` component to a named abstract type. It generates an
-internal `WithProvider` impl that adapts `TypeProvider`, allowing `UseType<T>` to supply both
-built-in and user-defined abstract types.
+A `#[cgp_type]` trait is a component of its own, and does not use `HasType`. The two meet at the
+providers. The macro also generates an impl for `WithProvider<P>`, through which any `TypeProvider`,
+such as `UseDelegatedType` below, supplies a named abstract type. `UseType<T>` implements both kinds
+of component itself.
 
-Prefer a descriptive trait such as `HasNameType` for routine use. It exposes `Self::Name` and its
-own provider while using `HasType` underneath. To name the adapter explicitly, use `WithType<T>`, an
-alias in the [WithProvider family](wiring.md).
+Prefer a descriptive trait such as `HasNameType` for routine use. It exposes `Self::Name` and has a
+key of its own. `WithType<T>`, an alias in the [WithProvider family](wiring.md), supplies the same
+type as `UseType<T>` through the adapter.
 
 ## Choosing types with `UseDelegatedType`
 
-Use `UseDelegatedType<Components>` when a group of related types must be selected together. It looks up each concrete type in an inner `DelegateComponent` table. Wired directly as
-`TypeProviderComponent: UseDelegatedType<Table>`, the key is the `Tag` of `HasType<Tag>`; wired to a
-`#[cgp_type]` component through `WithDelegatedType<Table>`, the key is the component's marker, such
-as `ScalarTypeProviderComponent`. One provider can
-then supply several abstract-type components or use choices recorded elsewhere. For a single
-concrete type per component, prefer `UseType<T>`.
+Use `UseDelegatedType<Components>` when a group of related types must be selected together. It
+looks up each concrete type in an inner `DelegateComponent` table. Wired directly as
+`TypeProviderComponent: UseDelegatedType<Table>`, the key is the `Tag` of `HasType<Tag>`; wired to
+a `#[cgp_type]` component through `WithDelegatedType<Table>`, the key is the component's marker,
+such as `ScalarTypeProviderComponent`. One provider can then supply several abstract-type
+components or use choices recorded elsewhere. For a single concrete type per component, prefer
+`UseType<T>`.
 
 `UseDelegatedType` reads the same kind of table as `UseDelegate`, but returns a type. Its
 `WithProvider` alias is `WithDelegatedType`. See [wiring](wiring.md) for the corresponding per-value
@@ -161,9 +163,10 @@ definition use a bare name such as `Scalar` or `Error` while the macro generates
 such as `<Self as HasScalarType>::Scalar`.
 
 Declare imports alongside `#[cgp_fn]`, `#[cgp_impl]`, or `#[cgp_component]` with
-`#[use_type(Trait.AssocType)]`; since `cgp` v0.9.0, `#[cgp_module]` takes it at the module level,
-for every item. The dot separates the trait from its associated type, including when the trait has a
-path or generic arguments, as in `errors::HasErrorType.Error` or `HasFooType<X>.Foo`.
+`#[use_type(Trait.AssocType)]`. `#[cgp_type]` and the getter macros take it as well, and since
+`cgp` v0.9.0 `#[cgp_builder]`, and `#[cgp_module]` at the module level, for every item. The dot
+separates the trait from its associated type, including when the trait has a path or generic
+arguments, as in `errors::HasErrorType.Error` or `HasFooType<X>.Foo`.
 
 The attribute rewrites the imported name and adds the required trait bound. For `#[cgp_component]`,
 it adds a supertrait; for `#[cgp_impl]` and `#[cgp_fn]`, it adds a `where` bound. Here,
@@ -220,8 +223,11 @@ instead. The impl therefore carried two `Self: HasField<...>` bounds and read ea
 `self.get_field(PhantomData::<Symbol!("…")>).clone()`.
 
 The substitution matches single-segment type paths without arguments whose identifier equals the
-imported name. It rewrites matching return types, implicit-argument annotations, and `let` bindings
-alike. The qualified result identifies which trait supplies the type and avoids ambiguity.
+imported name. It rewrites matching return types, implicit-argument annotations, and `let`
+bindings alike, and a qualifier in an expression, as `Scalar::default()`. The qualified result
+identifies which trait supplies the type and avoids ambiguity. Inside a macro call, as
+`vec![Scalar::default()]` or `Product![Scalar]`, the name is not rewritten (`E0433` or `E0425`):
+compute the value outside the call, or write `<Self as HasScalarType>::Scalar` in it.
 
 Additional import forms support named contexts, dependent types, aliases, and equality constraints.
 
@@ -239,7 +245,7 @@ Imports can refer to other imports in the same attribute. A context can be an im
 order does not matter, and several imports may use the same context.
 
 Import dependencies must not form a cycle. For example, `HasA.A in B, HasB.B in A` and
-`HasAType.A in A` are rejected. The compiler reports the cycle directly.
+`HasAType.A in A` are rejected, and the macro's error names the cycle.
 
 Use a braced list to import several types from one trait, rename them with `as`, or constrain them
 with `=`. For example, `#[use_type(HasScalarType.{Scalar = f64})]` imports `Scalar` and adds
@@ -256,8 +262,9 @@ also applies inside a larger type:
 `Self: HasTransactionType<Transaction = Tx<<Self as HasDbType>::Db>>`.
 
 Use equality constraints only on `#[cgp_fn]` and `#[cgp_impl]`, and since `cgp` v0.9.0 on a
-`#[cgp_module]`. `#[cgp_component]` rejects the `= ...` form because it produces an impl-side
-equality constraint.
+`#[cgp_module]` or a `#[cgp_builder]`. `#[cgp_component]`, `#[cgp_type]`, and the getter macros
+reject the `= ...` form because it produces an impl-side equality constraint. Two pins that name
+each other overflow (`E0275`), so pin one of the two types.
 
 Combine imports from several traits in one comma-separated attribute, as in
 `#[use_type(HasUserIdType.UserId, HasCurrencyType.Currency, HasErrorType.Error)]`. Stacked
@@ -327,14 +334,15 @@ lifetime as a lifetime of its function, as `fn read_tag<'a>(&self, currency: &'a
 abstract type for that lifetime, the consumer writes its own outlives bound, as
 `#[uses(HasCurrencyType<Currency: 'a>)]`, since the module's bound does not reach its impl.
 
-An open import is accepted on `#[cgp_fn]`, `#[cgp_impl]`, and `#[cgp_module]`, and rejected on
-`#[cgp_component]`, `#[cgp_getter]`, and `#[cgp_auto_getter]`, which have no impl to carry the pin.
-It is also rejected beside an equality, as `{open Amount = T}`, and with a binding or a bound among
-its own arguments, as `{open Tagged<Item = u8>}`, which no associated type takes. A lifetime passes,
-since an open import can also name a hand-written trait's associated type, and compiles when that
-type and its alias take one. A plain import of a generic associated type, `{Tagged<u8>}`, is
-rejected, since only an open import takes the type's own arguments. The open import fails at compile
-time in these cases, which `#[use_type]` cannot see, since the module is another item:
+An open import is accepted on `#[cgp_fn]`, `#[cgp_impl]`, `#[cgp_module]`, and `#[cgp_builder]`,
+and rejected on `#[cgp_component]`, `#[cgp_type]`, `#[cgp_getter]`, and `#[cgp_auto_getter]`,
+which have no impl to carry the pin. It is also rejected beside an equality, as
+`{open Amount = T}`, and with a binding or a bound among its own arguments, as
+`{open Tagged<Item = u8>}`, which no associated type takes. A lifetime passes, since an open
+import can also name a hand-written trait's associated type, and compiles when that type and its
+alias take one. A plain import of a generic associated type, `{Tagged<u8>}`, is rejected, since
+only an open import takes the type's own arguments. The open import fails at compile time in these
+cases, which `#[use_type]` cannot see, since the module is another item:
 
 - **The alias is out of scope:** a consumer that imports only the trait gets "cannot find type
   `Amount`" on a bound it never wrote. Import the alias beside the trait, as
@@ -400,8 +408,10 @@ delegate_components! {
 }
 ```
 
-An impl by hand on the context, `impl HasQuantityType for App { type Quantity = u64; }`, in place of
-the wiring entry avoids both failures as well, and so does the concrete type in the field.
+An impl by hand on the context, `impl HasQuantityType for App { type Quantity = u64; }`, in place
+of the wiring entry avoids both failures as well, and so does the concrete type in the field. A
+[builder step](extensible-data.md#builder-functions) does not find a type from an impl by hand,
+since partial records forward the wiring alone.
 
 ## Related references
 

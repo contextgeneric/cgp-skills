@@ -98,8 +98,8 @@ explains how to tell a compiler bug from a cargo-cgp one.
 Read the macro expansion when a diagnostic leaves the generated impls unclear. `cargo cgp expand`
 prints the expanded crate with CGP's type-level constructs restored to readable macro notation.
 For example, it displays a field tag as `Symbol!("width")`, a pipeline as
-`Product![StepOne, StepTwo]`, a derived field list as `Struct! { width: f64 }`, and a namespace key
-as `Path!(@app.GreeterComponent)`.
+`Product![StepOne, StepTwo]`, a derived field list as `Struct! { width: f64 }`, and the route of a
+component with a prefix as `Path!(@app.GreeterComponent)`.
 
 Use expansion to investigate these questions:
 
@@ -115,7 +115,7 @@ Run it on one target, narrowed to what you care about:
 
 ```sh
 cargo cgp expand --lib                              # the whole library target
-cargo cgp expand --lib --item contexts::MockApp     # one module, type, or trait
+cargo cgp expand --lib --item MockApp               # one module, type, or trait
 ```
 
 **Target selection is required when a package has several targets.** Pass `--lib` or `--bin NAME`,
@@ -124,7 +124,10 @@ or cargo declines with "extra arguments to `rustc` can only be passed to one tar
 when it is long and read that instead of flooding your context.
 
 **`--item <path>` makes the output manageable.** The path is `::`-separated, may carry a leading
-`crate::`, and names something inside the crate being expanded. What it names decides what you get:
+`crate::`, and names something inside the crate being expanded. Prefer the bare name, which
+matches in every module. A path such as `contexts::MockApp` tells two types of one name apart, but
+it misses impls that another module writes, such as the context's wiring. What the path names
+decides what you get:
 
 - a **module** gives its contents (`--item contexts`);
 - a **type** gives its declaration and every impl written *for* it. For a context struct that means
@@ -136,9 +139,10 @@ when it is long and read that instead of flooding your context.
   the *consumer* trait (`--item CanCalculateArea`) gives just the consumer trait and its routing
   blanket.
 
-Use `cargo cgp check` to verify wiring. `expand` stops after macro expansion, so it can succeed
-on a crate that fails type checking. That makes it useful while debugging, but its success does not
-verify the generated impls.
+Use `cargo cgp check` to verify wiring. `expand` stops after macro expansion, so it can succeed on
+a crate that fails type checking. That makes it useful while debugging, but its success does not
+verify the generated impls. Build with plain cargo as well: the tool checks with the nightly's
+newer trait solver, which accepts some code that stable Rust rejects.
 
 Read the expansion as diagnostic output. It is not intended for compilation: the tool strips the
 `cgp::macro_prelude::` qualifier, and an entry whose key is a path, such as one under an `open`
@@ -584,12 +588,13 @@ Use `#[use_type]`'s equality form to fix an abstract type to a concrete type. Fo
 is rejected on `#[cgp_component]`. The right-hand side is also substituted, so an abstract type can
 be defined in terms of another imported type; see [abstract-types](references/abstract-types.md).
 
-Keep explicit bounds where the attributes cannot express the dependency. Equality bounds on traits
-you would not import types from, such as `Iterator<Item = u8>` or `From<X>`, remain in `where`
-clauses, and so do lifetime and higher-ranked trait bounds (HRTBs) on `Self`. A trait's own
-associated type remains qualified as `Self::Output`; only imported abstract types use bare
-aliases. Load [modern-idioms](references/modern-idioms.md) when reading or modernizing existing
-CGP for the complete mapping between explicit and modern forms.
+Keep explicit bounds where the attributes cannot express the dependency. A bound on anything but
+the context remains in the `where` clause, such as `Scalar: Mul<Output = Scalar>` or
+`for<'a> &'a Self: IntoIterator`. `#[uses]` takes every bound on `Self`, but an equality on a
+trait that is no import of a type, such as `Iterator<Item = u8>`, reads better there too. A
+trait's own associated type remains qualified as `Self::Output`; only imported abstract types use
+bare aliases. Load [modern-idioms](references/modern-idioms.md) when reading or modernizing
+existing CGP for the complete mapping between explicit and modern forms.
 
 The provider's `where` clause is where **impl-side dependencies** live, whether you write it by hand
 or let `#[uses]` generate it. `GreetHello` requires `Self: HasName`, but `CanGreet` does not expose
@@ -974,15 +979,16 @@ pub mod transfers {
 
 The module-level attributes are `#[cgp_fn]`'s companions, and each applies to every item; the body
 imports the traits they name, since their paths resolve inside the module. `Amount` is emitted as
-`transfers_types::Amount<Currency, Quantity>` with the alias `Amount<Context>`, so its derives need
-only the abstract types to implement them, and a context stores one as `Amount<App>`. A type that
-mentions a `#[generics]` parameter or `Self`, and every type of a generic module, takes the context
-and every module generic, lifetimes and consts included, holding the unused ones in `PhantomData`.
-Outside the module, a plain import, `#[use_type(Transfers.Amount)]`, keeps the type opaque, usable
-only through the module's functions and its `#[bounds]`. An open import, `Transfers.{open Amount}`,
-lets the item build and read the struct. Load
-[functions and getters](references/functions-and-getters.md#cgp_module) before writing a module, and
-[abstract types](references/abstract-types.md#importing-a-module-type) before importing its types.
+`transfers_types::Amount<Currency, Quantity>` with the alias `Amount<Context>`, so its derives
+need only the abstract types to implement them, and a context stores one as `Amount<App>`. A type
+that mentions `Self` takes the context too. In a module with `#[generics]`, the alias of every
+type takes the context and every parameter, lifetimes and consts included, and the type holds what
+it does not use in `PhantomData`, the context included. Outside the module, a plain import,
+`#[use_type(Transfers.Amount)]`, keeps the type opaque, usable only through the module's functions
+and its `#[bounds]`. An open import, `Transfers.{open Amount}`, lets the item build and read the
+struct. Load [functions and getters](references/functions-and-getters.md#cgp_module) before
+writing a module, and [abstract types](references/abstract-types.md#importing-a-module-type)
+before importing its types.
 
 ### Getters
 
@@ -1098,20 +1104,22 @@ The attribute does not rewrite the call site. A context then chooses the inner p
 for example `AreaCalculatorComponent: ScaledAreaCalculator<RectangleAreaCalculator>`.
 
 A higher-order provider often defaults its inner parameter to `UseContext`
-(`pub struct IterSumArea<Inner = UseContext>(PhantomData<Inner>);`), so that when an inner provider
-is not named, the inner step falls back to the context's own wiring for a different trait
-instance, such as an element type; asking for the instance being computed is a cycle. Not every provider with a generic
-parameter is higher-order. A provider like `GetName<Tag>` that uses `Tag` only as a `HasField` key,
-without a provider-trait bound, is not.
+(`pub struct IterSumArea<Inner = UseContext>(PhantomData<Inner>);`), so that when an inner
+provider is not named, the inner step falls back to the context's own wiring for a different trait
+instance, such as an element type; asking for the instance being computed is a cycle. Not every
+provider with a generic parameter is higher-order. A provider like `GetName<Tag>` that uses `Tag`
+only as a `HasField` key, without a provider-trait bound, is not.
 
-When a component itself is generic (`#[cgp_component(AreaCalculator)] trait CanCalculateArea<Shape>`),
-the provider trait appends the parameters after the context (`AreaCalculator<Context, Shape>`),
-`IsProviderFor` groups them into its `Params` tuple, and lifetimes are lifted into the `Life<'a>`
-type. Such a component is most useful for **cross-context dependencies**. When the main target is a
-generic parameter (`CanCalculateArea<Shape>: HasScalarType`), individual shape types need not
-implement the shared traits. The common context supplies the shared abstract type, value-level
-injection (a global scale factor via a getter), and lazy per-context provider binding, so two apps
-can wire the same shape to different providers.
+When a component itself is generic
+(`#[cgp_component(AreaCalculator)] trait CanCalculateArea<Shape>`), the provider trait appends the
+parameters after the context (`AreaCalculator<Context, Shape>`), with lifetimes in front of it, as
+Rust requires. `IsProviderFor` takes the parameters as its `Params`: one stands alone, several
+form a tuple, and a lifetime becomes the type `Life<'a>`. Such a component is most useful for
+**cross-context dependencies**. When the main target is a generic parameter
+(`CanCalculateArea<Shape>: HasScalarType`), individual shape types need not implement the shared
+traits. The common context supplies the shared abstract type, value-level injection (a global
+scale factor via a getter), and lazy per-context provider binding, so two apps can wire the same
+shape to different providers.
 
 ---
 
@@ -1310,10 +1318,11 @@ Structural casts convert between data shapes. `CanUpcast` widens a smaller enum 
 ## Namespaces
 
 Namespaces provide reusable wiring tables that can inherit from a parent. Define one with
-`cgp_namespace! { new MyNs: ParentNs { … } }`, omitting the parent when inheritance is unnecessary.
-A context joins it with `namespace MyNs;` inside `delegate_components!`. The context's direct entries
-supply the paths the namespace leaves unbound; an entry for a key the namespace already binds
-conflicts with it (`E0119`), so a namespace binds only what every joining context shares.
+`cgp_namespace! { new MyNs: ParentNs { … } }`, omitting the parent when inheritance is
+unnecessary. A context joins one with `namespace MyNs;` inside `delegate_components!`, and only
+one. The context's direct entries supply the paths the namespace leaves unbound; an entry for a
+key the namespace already binds conflicts with it (`E0119`), so a namespace binds only what every
+joining context shares.
 
 Register a component in a namespace with `#[prefix(@path in MyNs)]` on its `#[cgp_component]`
 trait. A `#[cgp_impl]` provider registers a per-type default through
