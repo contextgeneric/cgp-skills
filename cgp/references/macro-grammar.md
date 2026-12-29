@@ -762,6 +762,11 @@ locate the syntax to change:
   entries. Remove the attribute or use the macro that supports it.
 - **Rejected const generic:** Component-trait parameters and provider-trait arguments must fit the
   type-based dispatch representation. An associated `const` item on a trait is allowed.
+- **Errors in the generated code of a component trait:** Some shapes that Rust accepts in a plain
+  trait fail under `#[cgp_component]`. Leave out a default such as `T = u32`. Put a `?Sized` type
+  parameter last. Bound an associated type at its declaration instead of in the trait's `where`
+  clause, and name it as `Self::Out`. Replace a typed receiver such as `self: Rc<Self>` with an
+  argument `this: Rc<Self>`. Put a method that needs `#[cfg]` into a component of its own.
 - **``the variant `Rect` holds named fields, but a variant holds one unnamed field or none``,** or
   on v0.8.0 **“Expected variant to contain exactly one unnamed field, or no fields”:** Wrap the
   variant's fields in a separate struct and make it the variant's one unnamed field, as the
