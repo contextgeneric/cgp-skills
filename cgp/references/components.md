@@ -348,11 +348,15 @@ getters, so accessing a differently named field requires a separate component.
 Grouping independent choices increases the dependencies and forwarding code each provider must
 support. Every provider must satisfy the union of its methods' dependencies, imposing those
 requirements on each context that uses it. A [higher-order provider](higher-order-providers.md) must
-implement every item, including forwarding methods it leaves unchanged.
+implement every item, including forwarding methods it leaves unchanged. The compiler does not ask
+for a method with a default body: a wrapper that leaves it out compiles, and answers with the
+default instead of calling the inner provider.
 
 Contexts using only part of a component must still supply the complete interface. This often leads
-to placeholder associated types or `unimplemented!()` bodies, especially in test mocks. The cost
-depends on how unrelated the choices are, rather than simply on the number of items.
+to placeholder associated types or `unimplemented!()` bodies, especially in test mocks. Since `cgp`
+v0.9.0, one method that `#[derive_dyn]` or `#[derive_dispatch]` refuses also keeps the whole
+component from that attribute. The cost depends on how unrelated the choices are, rather than simply
+on the number of items.
 
 Check whether another context could reuse a provider's complete implementation. A consumer trait
 named after an entity rather than an action may group independent choices. If its providers would
