@@ -108,6 +108,10 @@ Symbol!("abc")
 Symbol<3, Chars<'a', Chars<'b', Chars<'c', Nil>>>>
 ```
 
+A symbol is a type. Pass it as `PhantomData::<Symbol!("name")>`, since `Symbol!("name")` fails
+where a value is expected. A name of more than about 120 characters passes rustc's
+`recursion_limit`.
+
 The length counts UTF-8 bytes, while the list has one node per Unicode scalar value.
 `Symbol!("世界你好")` therefore has length `12` and four character nodes. The empty string is
 `Symbol<0, Nil>`.
@@ -351,4 +355,4 @@ Consult these knowledge-base references for the complete definitions:
 - [`Product!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/product.md) and [`Sum!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/sum.md): Product and sum construction.
 - [`Struct!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/struct.md) and [`Enum!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/enum.md): Shape construction.
 - [`Path!`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/path.md): Path construction.
-- [`StaticFormat`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/traits/static_format.md): Formatting type-level strings.
+- [`PathCons`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/types/path_cons.md): Paths, and `ConcatPath`.
