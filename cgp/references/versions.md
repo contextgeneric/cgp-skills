@@ -111,6 +111,10 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** an `#[implicit]` argument or a getter's return type reads the same field when it
+  stands in parentheses, comes from a `$t:ty` fragment of a `macro_rules!` macro, or names `Option`
+  or `MRef` by a path. On v0.8.0, write a borrow in the plain form. See
+  [functions and getters](functions-and-getters.md).
 - **`cgp` v0.9.0:** `#[derive(CgpData)]` and `#[derive(ExtractField)]` work on an enum in a module
   with its own `Result`, such as `use std::io::Result;`. On v0.8.0, the derive fails there with
   "type alias takes 1 generic argument but 2 generic arguments were supplied": move the enum to a
