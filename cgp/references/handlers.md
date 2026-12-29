@@ -395,7 +395,9 @@ what it leaves out:
 - **Arguments beside the enum:** `MatchFirstWithValueHandlers`, for a handler whose input is a pair
   such as `(Shape, f64)`.
 - **A borrow as the input of `CanCompute`:** `MatchWithValueHandlersRef` for `&Shape`, and
-  `MatchWithValueHandlersMut` for `&mut Shape`. `CanComputeRef` takes `UseDispatch`.
+  `MatchWithValueHandlersMut` for `&mut Shape`. `CanComputeRef` takes `UseDispatch`. An enum that
+  borrows, such as `Token<'a>`, needs this form, since `CanComputeRef` serves it only as
+  `'static`.
 - **The variant's name:** `MatchWithFieldHandlers`, such as to tell variants without fields apart.
 - **A handler per variant:** `MatchWithHandlers` with a list, when two variants hold the same
   payload type, since `UseDispatch` chooses by that type.
