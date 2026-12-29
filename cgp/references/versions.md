@@ -262,6 +262,11 @@ newest first.
   raiser and wrapper that CGP and its backends provide forward them to the plain components. On
   v0.8.0, only `CanRaiseError` and `CanWrapError` exist. See [error
   handling](error-handling.md#canraiseerror-and-canwraperror).
+- **`cgp` v0.9.0:** in `DefaultNamespace`, the components that raise errors stand at
+  `@cgp.core.error.raiser` and those that wrap at `@cgp.core.error.wrapper`. On v0.8.0, they stand
+  at `@cgp.core.error`, as `@cgp.core.error.ErrorRaiserComponent.String`. An old path compiles on
+  v0.9.0 and is never read, so the raise fails instead. See
+  [error backends](error-backends.md#wiring-a-backend).
 - **`cgp` v0.9.0:** `#[handle_error]` and its magic methods raise and wrap errors in `#[cgp_fn]` and
   `#[cgp_impl]`, through the components with a context in a function with a receiver, and a
   formatted message is a `FormattedArguments`, in the prelude. The backends' standard-error

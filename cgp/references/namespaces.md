@@ -60,7 +60,8 @@ cgp_namespace! {
 
 `ExtendedNamespace` inherits `DefaultNamespace` and redirects the `@cgp.core.error` prefix to
 `@app`. The redirect applies to the subtree under that prefix, allowing the context to place its
-error providers under `@app`.
+error providers under `@app`, as `@app.raiser: RaiseFrom` since `cgp` v0.9.0 and
+`@app.ErrorRaiserComponent: RaiseFrom` on v0.8.0.
 
 Omit the braces when the namespace does not add entries:
 `cgp_namespace! { new AppNamespace: DefaultNamespace }` has the same expansion as an empty braced

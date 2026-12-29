@@ -122,32 +122,33 @@ lacks:
 @ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseAnyhowError,
 ```
 
-A context that joins `DefaultNamespace` and routes per type wires the same providers by path,
-because the error components register under `@cgp.core.error`, and leaves out the whole-path
-`@cgp.core.error: UseAnyhowError` entry, which overlaps every path beneath it with `E0119`:
+In `DefaultNamespace`, the error type stands at `@cgp.core.error`. Since `cgp` v0.9.0, the two
+components that raise stand at `@cgp.core.error.raiser` and the two that wrap at
+`@cgp.core.error.wrapper`, so one entry such as `@cgp.core.error.raiser: RaiseAnyhowError` wires
+the calls with a receiver and those without one. A context that routes per type names the component
+and the source type below the path. It leaves out an entry for the path itself and for
+`@cgp.core.error`, which would overlap every path beneath it (`E0119`):
 
 ```rust
 delegate_components! {
     App {
         namespace DefaultNamespace;
 
-        @cgp.core.error.[
-            ErrorTypeProviderComponent,
-            ErrorRaiserWithContextComponent,
-            ErrorWrapperWithContextComponent,
-        ]: UseAnyhowError,
-        @cgp.core.error.ErrorRaiserComponent.std::io::Error: RaiseAnyhowError,
-        @cgp.core.error.ErrorRaiserComponent.String: DisplayAnyhowError,
-        @cgp.core.error.ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseAnyhowError,
-        @cgp.core.error.ErrorWrapperComponent: RaiseAnyhowError,
+        @cgp.core.error.ErrorTypeProviderComponent: UseAnyhowErrorType,
+        @cgp.core.error.raiser.ErrorRaiserComponent.std::io::Error: RaiseAnyhowError,
+        @cgp.core.error.raiser.ErrorRaiserComponent.String: DisplayAnyhowError,
+        @cgp.core.error.raiser.ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseAnyhowError,
+        @cgp.core.error.raiser.ErrorRaiserWithContextComponent: RaiseAnyhowError,
+        @cgp.core.error.wrapper: RaiseAnyhowError,
     }
 }
 ```
 
-The aggregate's entry sets the error type and forwards the calls with a receiver to the context's
-own raiser and wrapper. On `cgp` v0.8.0, which lacks the components with a context and the message,
-wire `@cgp.core.error.ErrorTypeProviderComponent: UseAnyhowError` in its place and leave out the
-message's entry.
+The entry for `ErrorRaiserWithContextComponent` forwards the calls with a receiver to the entries
+above it. On `cgp` v0.8.0, the paths lack `.raiser` and `.wrapper`, as
+`@cgp.core.error.ErrorRaiserComponent.String` and `@cgp.core.error.ErrorWrapperComponent`, and the
+type provider is `UseAnyhowError`. Leave out the entries for the message and for the component with
+a context, which v0.8.0 lacks.
 
 ## Routing each source type
 
