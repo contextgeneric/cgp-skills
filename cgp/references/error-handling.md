@@ -219,13 +219,15 @@ runs in every configuration, without an error. Put the attribute on a block arou
 ends in `?` keep theirs.
 
 The attribute imports the error as the bare `Error`, unless the item already imports it, plainly,
-pinned, or under an alias such as `AppError`. Each type in its list adds a raise bound for that
-type, `CanRaiseErrorWithContext<Type>` on a method with a receiver and `CanRaiseError<Type>` on one
-without, which is where an untyped `.raise_error()` gets its bound. A turbofish adds the bound
-itself. A message is written as `format!` takes it, and its arguments run only when the result is an
-error, inside the function's own body, so `.await` and `?` work among them. Every raise and wrap
-records the magic method's line as its `#[track_caller]` location, and a missing bound is reported
-on the magic method's name. On a `#[cgp_impl]` block the attribute covers every method.
+pinned, or under an alias such as `AppError`. The import hides another type of that name, so under
+`use std::io::Error;` write `io::Error` in the function, or import the type under an alias. Each
+type in its list adds a raise bound for that type, `CanRaiseErrorWithContext<Type>` on a method with
+a receiver and `CanRaiseError<Type>` on one without, which is where an untyped `.raise_error()` gets
+its bound. A turbofish adds the bound itself. A message is written as `format!` takes it, and its
+arguments run only when the result is an error, inside the function's own body, so `.await` and `?`
+work among them. Every raise and wrap records the magic method's line as its `#[track_caller]`
+location, and a missing bound is reported on the magic method's name. On a `#[cgp_impl]` block the
+attribute covers every method.
 
 A formatted message is a `FormattedArguments<'a>`, which holds the `fmt::Arguments`. It is in the
 prelude and travels through the error components like any other source, so the context's wiring
@@ -272,20 +274,26 @@ Keep these limits in mind when writing a `#[handle_error]` body:
   a path, such as `Wrapper::wrap_error(&w, "detail")`, stays as written.
 - **Names:** every method call named like a magic method is rewritten, whatever its receiver; call a
   type's own `wrap_error` through its path.
-- **Body-local types:** a turbofish type declared or imported inside the body is out of scope in the
-  impl's bounds and fails with `E0425`; declare it at the module's level.
-- **Borrowing sources:** a `'_` in the attribute's list or in a turbofish fails with `E0637`. In a
-  `#[cgp_fn]`, declare the lifetime and name it, as `Misread<'a>`. In a `#[cgp_impl]` method, write
+- **Types in scope:** a turbofish type becomes a bound on the impl. One that the body declares or
+  imports fails with `E0425`; declare it at the module's level. A type parameter of a method in a
+  `#[cgp_impl]` block or a `#[cgp_module]` fails in the same way; write
+  `where Self: CanRaiseErrorWithContext<E>` on the method, and an untyped `.raise_error()`.
+- **Borrowing sources:** a `'_` or a bare `&str` in the attribute's list or in a turbofish fails
+  with `E0637`; write `&'static str` for a literal. In a `#[cgp_fn]`, declare the lifetime and name
+  it, as `Misread<'a>`. In a `#[cgp_impl]` method, write
   `#[uses(for<'a> CanRaiseErrorWithContext<Misread<'a>>)]` and an untyped `.raise_error()`.
 - **Rejections:** a message on `.raise_error()`, a `_` or empty turbofish, a turbofish on
-  `.wrap_error()`, a missing or non-literal message, a magic method in a macro body that does not
-  parse, and the attribute on a trait macro are rejected with a message on the offending token.
+  `.wrap_error()`, a missing message or one that is no string literal, `concat!(…)` included, a
+  magic method in a macro body that does not parse, and the attribute on a trait macro are rejected
+  with a message on the offending token.
 - **Receivers:** with a receiver, every magic method borrows the context as
   `Borrow::<Self>::borrow(&self)`. A `self: Pin<&mut Self>` receiver fails with `E0277`, a `self`
   receiver that the receiver expression moves fails with `E0382`, and a `&mut self` method that
   returns a borrow of `self` from a magic method, as `self.next_entry().raise_error()` returning
   `Result<&mut Entry, Error>`, fails with `E0502` on stable Rust. Call the plain trait there, as
-  `.map_err(Self::raise_error)` under `#[uses(CanRaiseError<E>)]`.
+  `.map_err(Self::raise_error)` under `#[uses(CanRaiseError<E>)]`. A message whose argument borrows
+  the context mutably, as `raise_error!("next {}", self.advance_id())`, fails with `E0502` too; bind
+  the value first.
 
 `cargo cgp check` names three mistakes in such a body. A `?` on a foreign error, in a `#[cgp_fn]`,
 `#[cgp_impl]`, or `#[cgp_module]` body outside a closure and an `async` block, reads as
@@ -338,8 +346,9 @@ Wire a string handler alongside `DebugError` or `DisplayError`. These providers 
 error or detail as a `String`, then forward it through the context’s `CanRaiseError<String>` or
 `CanWrapError<String>` implementation. They do not choose the concrete error type. Never wire the
 `String` key itself to either of them: the provider would forward the formatted string to itself,
-and the check fails with `E0275` (overflow evaluating `DebugError: ErrorRaiser<App, String>`). Give
-`String` a provider that finishes the job, such as `RaiseFrom`.
+and the check fails with `E0275` (overflow evaluating
+`App: IsProviderFor<ErrorRaiserComponent, App, String>`). Give `String` a provider that finishes the
+job, such as `RaiseFrom`.
 
 Use `open` to select a provider per source type. This example sends strings directly to `RaiseFrom`
 and parse errors through `DebugError` first:
