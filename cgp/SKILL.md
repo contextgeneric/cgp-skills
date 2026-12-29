@@ -141,8 +141,8 @@ on a crate that fails type checking. That makes it useful while debugging, but i
 verify the generated impls.
 
 Read the expansion as diagnostic output. It is not intended for compilation: the tool strips the
-`cgp::macro_prelude::` qualifier, and an `open` statement's per-key entry retains its raw
-`PathCons<…>` key.
+`cgp::macro_prelude::` qualifier, and an entry whose key is a path, such as one under an `open`
+statement, retains its raw `PathCons<…>` key.
 
 **Scope:** cargo-cgp is optional and adds only `check` and `expand`. It does not provide
 `cargo cgp build`, `run`, or `test`, so build, run, and test the project with plain cargo. CGP itself
