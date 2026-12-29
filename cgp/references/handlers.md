@@ -333,6 +333,10 @@ each supertrait, for instance by dispatching it too. An impl of the trait for a 
 type, or for the `Nil` of a fieldless variant, conflicts with the blanket impl (`E0119`). Such an
 enum dispatches through the combinators, or since `cgp` v0.9.0 through `#[derive_dispatch]`.
 
+A payload without the trait is an error where the enum is used. On stable Rust, a method call on
+the enum gives an `E0599`, and a call by path or a bound an `E0277` that names
+`Rectangle: HasFields`. Implement the trait for the payload, and do not derive `HasFields` for it.
+
 Since `cgp` v0.9.0, the macro generates its dispatch through the walk that `#[derive_dispatch]`
 uses: a hidden trait per method, `__CgpDispatchWalk__{Trait}__{method}`, over the enum's variant
 list, and a blanket impl that bounds the enum by `HasFields` and the extractor trait of each
