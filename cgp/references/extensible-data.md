@@ -71,6 +71,18 @@ each field or variant they keep only documentation. A helper attribute of anothe
 `#[serde(rename = "x")]` beside `Serialize`, stays on the input type, so the two derives combine
 freely.
 
+The companions are copies of the type, so these derives reject some correct types:
+
+- **A type that implements `Drop`** and holds a field that is not `Copy` (`E0509`), also under
+  `#[derive(HasFields)]`. Move the resource with its `Drop` impl into a type of its own.
+- **A default on a generic parameter**, as `struct Page<T = u32>`. Leave the default out.
+- **`Self` in a field, a payload, or the `where` clause** (`E0308`). Write the type's name.
+- **An enum with explicit discriminants** (`E0732`). Adding a `#[repr]` does not help.
+
+Wide types are slow to compile: `cargo check` takes about 6 seconds for an enum with 60 variants and
+over 20 for one with 100. A struct with 140 fields passes rustc's `recursion_limit`. Group the
+members in types of their own.
+
 `#[derive(HasFields)]` accepts all variant shapes because it describes their structure without
 generating variant construction or extraction. A unit variant contributes `Nil`, a newtype variant
 contributes its payload, a multi-field tuple variant contributes an `Index<N>`-keyed product, and a
