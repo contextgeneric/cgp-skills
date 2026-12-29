@@ -80,6 +80,17 @@ inner fields. The field access that `#[cgp_fn]`, `#[implicit]`, and the getter m
 ultimately reads through these `HasField` bounds, unless a getter provider supplies a `FieldGetter`
 impl that does not use them.
 
+The derive fails in these cases:
+
+- **The struct has a `Deref` impl of its own** to a type of another crate, such as `String` or
+  `Arc<T>`, or to a struct that derives a field of the same name (`E0119`). An unsized target works,
+  so write `type Target = str` for a context around a `String`.
+- **A public struct has a field of a private type** (`E0446`). Make the type `pub` inside its
+  private module.
+
+A mutable read through a pointer, such as `Box<Request<'a>>`, needs a target without borrows
+(`E0597`). Pass the target instead, as `f(&mut *request)`.
+
 ## `#[cgp_fn]`
 
 Use `#[cgp_fn]` for an operation with one implementation. It generates a trait and a blanket impl
@@ -980,7 +991,6 @@ These online references describe these constructs:
 - [`#[cgp_fn]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/cgp_fn.md)
 - [`HasField`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/traits/has_field.md)
 - [`ValueGetter`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/traits/value_getter.md)
-- [`#[derive(HasField)]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/derives/derive_has_field.md)
 - [`#[implicit]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/implicit.md)
 - [`#[uses]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/uses.md)
 - [`#[extend]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/extend.md)
