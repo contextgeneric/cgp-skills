@@ -290,4 +290,4 @@ nested call must differ from that context's normal choice.
 Read these references for the rules and the complete example:
 
 - [Coherence](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/concepts/coherence.md): Ownership and overlap restrictions.
-- [Modular serialization](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/examples/modular-serialization.md): The full serialization example.
+- [Modular serialization](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/examples/modular-serialization.md): What the programs of `cgp-serde` demonstrate, with their sources.
