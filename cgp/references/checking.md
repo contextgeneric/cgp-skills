@@ -156,7 +156,16 @@ failing parameter, since the bracketed value lists more parameters than the key 
 Always supply the parameters of a generic component. Leaving them off checks the component at `()`:
 a provider generic over every shape passes that vacuously, and a provider for particular shapes
 fails with `Provider: IsProviderFor<Component, MyApp>` unsatisfied, where only a help line mentions
-`()`.
+`()`. A component with two parameters or a lifetime fails then with every provider, since `()` is
+neither a pair nor a `Life`.
+
+These rules hold for the entries:
+
+- Name an opened or prefixed component by its marker, as `ShowerComponent: u8`, never by its path.
+- Write a slice or an array inside a list of its own, as `[[u8]]` or `[[u8; 4]]`. A plain `[u8]` is
+  a list that checks `u8`.
+- Leave out a component whose consumer trait the context implements itself. The check asks for a
+  wiring entry, so it fails although the trait works.
 
 ## Checking providers directly with `#[check_providers(...)]`
 
@@ -234,10 +243,9 @@ delegate_and_check_components! {
 }
 ```
 
-Without the attribute the entry is still checked, but at unit parameters, as though the component's
-parameter were `()`. A provider generic over every shape passes that vacuously, and a provider
-written for particular shapes fails with an `E0277` that blames the provider; only a help line
-mentions `()`, and `cargo cgp check` reports it as `[CGP-E060]`. Per-type dispatch through `open` is wired but not checked by this macro, so the
+Without the attribute the entry is still checked, but at `()`, with the results that
+`check_components!` gives for an entry without parameters. `cargo cgp check` reports a failing one
+as `[CGP-E060]`. Per-type dispatch through `open` is wired but not checked by this macro, so the
 limits below explain when those checks must be written separately.
 
 Do not write an attribute on a key inside a nested table, as in
