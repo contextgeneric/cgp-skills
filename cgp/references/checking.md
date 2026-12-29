@@ -86,7 +86,9 @@ directly.
 
 The failed bound distinguishes absent wiring from unsatisfied dependencies. If `DelegateComponent`
 fails, add the missing delegation. If `IsProviderFor` fails, supply the dependency required by the
-selected provider.
+selected provider. A context that implements the consumer trait itself has no delegation, so its
+check fails although the trait works. Leave that component out of the check: an added entry would
+conflict with the impl (`E0119`).
 
 ## Generating checks with `check_components!`
 

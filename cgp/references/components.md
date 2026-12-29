@@ -112,6 +112,11 @@ name with a supertrait's method, or have a parameter that no argument mentions, 
 `fn size<T>(&self) -> usize`. On v0.8.0, the first two fail with `E0034` and the last with `E0282`
 or `E0284`: rename the method, or add a `PhantomData<T>` argument.
 
+A context that wires a component therefore implements both traits. In a module that imports both, a
+call by path such as `App::make()` is ambiguous (`E0034`), so name one, as
+`<App as CanMake>::make()`. The same holds for a call on a provider, as
+`<MakeOne as Maker<App>>::make()`. A method call such as `app.act()` is not affected.
+
 The **component marker** is a zero-sized key into those delegation tables:
 
 ```rust
