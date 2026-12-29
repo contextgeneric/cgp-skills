@@ -295,7 +295,8 @@ Wrap a value of another type to record it:
 
 `cargo cgp check` reports a field whose type is not a `LogValue` as `[CGP-E083]`. Its help names the
 `?` or `%` form that the type's `Debug` or `Display` allows, or for an abstract or generic type a
-`LogValue` or `core::fmt::Debug` bound.
+`LogValue` or `core::fmt::Debug` bound. For an error, the cast above keeps the sources, which both
+forms lose.
 
 `LogPrimitive` is `#[non_exhaustive]`, so a provider in another crate that matches it needs a `_`
 arm, which records the value through its `Display`.
