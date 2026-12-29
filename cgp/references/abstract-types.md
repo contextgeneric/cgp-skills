@@ -420,5 +420,4 @@ Consult the online knowledge base for complete syntax and expansions:
 - [`HasType`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/components/has_type.md)
 - [`UseType` provider](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/use_type.md)
 - [`#[use_type]` attribute](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/use_type.md),
-  with its [open imports](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/use_type.md#open-imports)
-  since `cgp` v0.9.0
+  with its [open imports](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/use_type_open.md) since `cgp` v0.9.0
