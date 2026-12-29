@@ -493,9 +493,10 @@ wraps each in `BuildAndMerge`, the form the extensible builder pattern uses. The
 ## Composing through a monad
 
 Use monadic handlers when a step’s result determines whether a pipeline continues. The monad selects
-which branch passes a value to the next step and which returns immediately.
-`PipeMonadic<M, Providers>` combines a monad marker with a `Product!` list to form a computation
-provider:
+which branch passes a value to the next step and which returns immediately. For `TryComputer` and
+`Handler`, plain `PipeHandlers` already stops at the context's first error, so a pipeline that only
+has to do that needs no monad. `PipeMonadic<M, Providers>` combines a monad marker with a `Product!`
+list to form a computation provider:
 
 ```rust
 use cgp::extra::monad::monadic::and_then::AndThenMonadic;
@@ -514,7 +515,7 @@ the `Result` markers are named after the `Result` combinator their pipeline matc
 | Marker since `cgp` v0.9.0 | On v0.8.0 | Continues on | Stops on |
 | --- | --- | --- | --- |
 | `IdentMonadic` | `IdentMonadic` | every value | never |
-| `AndThenMonadic` | `ErrMonadic` | `Ok(value)` | `Err`, like `?` |
+| `AndThenMonadic` | `ErrMonadic` | `Ok(value)` | the first `Err`, without converting it |
 | `OrElseMonadic` | `OkMonadic` | `Err(value)` | `Ok`, for retry-until-success and variant matching |
 
 `PipeMonadic<AndThenMonadic, Product![A, B, C]>` computes `a.and_then(b).and_then(c)`, and
@@ -524,8 +525,9 @@ the `Result` markers are named after the `Result` combinator their pipeline matc
 names have no alias, so code on v0.9.0 uses the new ones.
 
 `OrElseMonadicTrans<M>` and `AndThenMonadicTrans<M>` combine result branching with a base monad. On
-v0.8.0, they are `OkMonadicTrans<M>` and `ErrMonadicTrans<M>`. For example, a pipeline over
-`Result<Result<T, E>, F>` can stop on the outer error while passing the inner result onward.
+v0.8.0, they are `OkMonadicTrans<M>` and `ErrMonadicTrans<M>`. The base `M` handles the outer
+`Result`. So `OrElseMonadicTrans<AndThenMonadic>` over `Result<Result<T, E>, F>` goes on with the
+`E` of an `Ok(Err(_))`, and stops at every other value.
 
 `AndThen<M, Cont>` and `OrElse<M, Cont>` supply the individual steps that `PipeMonadic` composes.
 On v0.8.0, they are `BindErr` and `BindOk`. They can also appear directly in a `PipeHandlers` list.
@@ -536,17 +538,26 @@ PipeHandlers::<Product![Increment, AndThen<IdentMonadic, Increment>]>::compute(&
 // Ok(3)
 ```
 
-Monadic pipelines also support fallible and async-fallible components. They convert each provider
-through `TryPromote`, apply `M` as a transformer over `AndThenMonadic`
-(`M: MonadicTrans<AndThenMonadic>`, so the outer error layer is `AndThenMonadic`'s), and wrap the
-result again. Calls through `try_compute` or `handle` therefore stop on the context’s error type as
-well.
+The same marker means another pipeline for the fallible members, since the context's error always
+stops them and the marker branches on a `Result` inside the success. Choose the pipeline by the
+goal, where `L` is the list of steps and the names are those since `cgp` v0.9.0:
+
+| Goal | `Computer`, `AsyncComputer` | `TryComputer`, `Handler` |
+| --- | --- | --- |
+| stop at the first error | `PipeMonadic<AndThenMonadic, L>` | `PipeHandlers<L>` |
+| go on after an error, until a step succeeds | `PipeMonadic<OrElseMonadic, L>` | `TryPromote<PipeMonadic<OrElseMonadic, L>>`, and `PromoteAsync` around it for `Handler` |
+| branch on a `Result` inside the success | `AndThenMonadicTrans<AndThenMonadic>` or `OrElseMonadicTrans<AndThenMonadic>` as the marker | `AndThenMonadic` or `OrElseMonadic` as the marker |
+
+Moving `PipeMonadic<AndThenMonadic, L>` from `ComputerComponent` to `HandlerComponent` therefore
+fails with `E0277` on a `ComposeHandlers<TryPromote<…>, …>` when the steps return
+`Result<T, Error>`.
 
 A monad of your own is a marker with an impl of `MonadicBind<Cont>`, whose associated type `Bound`
-is a step that you write as a `Computer`. Since `cgp` v0.9.0, implement `MonadLayer<Output>`, with
-the value that goes on and `lift`, to stack a `Result` monad inside it, and `MonadicTrans<M>`, with
-`Stacked`, for the fallible members. On v0.8.0, `ContainsValue` and `LiftValue` stand in place of
-`MonadLayer`, and the two associated types are `Provider` and `M`.
+is a step that you write as a `Computer`. That serves a pipeline for `Computer`. Since `cgp` v0.9.0,
+implement `MonadLayer<Output>`, with the value that goes on and `lift`, to stack a `Result` monad
+inside it. The fallible members need `MonadicTrans<M>`, with `Stacked`, and a step that takes the
+layer around it as a parameter, as `AndThen<M, Cont>` does. On v0.8.0, `ContainsValue` and
+`LiftValue` stand in place of `MonadLayer`, and the two associated types are `Provider` and `M`.
 
 ## Recovering `Send` bounds
 
