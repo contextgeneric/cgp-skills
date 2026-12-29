@@ -279,14 +279,18 @@ pub trait DefaultImpls1<Component, Components> {
 `impl<Components> DefaultImpls1<Component, Components> for T { type Delegate = Provider; }`. Import
 `DefaultImpls1` and `DefaultImpls2` from `cgp::core::component`; they are outside the prelude.
 
-Registration omits the provider's impl-side bounds. Requirements introduced by `#[uses]` or
+Registration omits the provider's `where` clause. Requirements introduced by `#[uses]` or
 `#[use_type]` are checked when the provider is used, so abstract-type dependencies do not prevent
-registration.
+registration. It copies the impl's generic parameters with the bounds beside them, so the key must
+name each one, as in `Vec<T>` or `&'a str`; otherwise the registration fails with `E0207`. Wire
+such a provider in the namespace's body, and write a bound in the `where` clause.
 
 A `#[default_impl]` key may also be a path. For example,
 `#[default_impl(@app.GreeterComponent in AppNamespace)]` binds that destination directly in
-`AppNamespace`, allowing a joining context to resolve it without a `for` loop. Use a separate
-attribute for each registration.
+`AppNamespace`, allowing a joining context to resolve it without a `for` loop. Write the path in
+full, with a segment for each type parameter of the component, as `@app.ShowerComponent.u8` or
+`@app.ShowerComponent.T`: unlike a table entry, a shorter registered path matches nothing longer.
+Use a separate attribute for each registration.
 
 The registering crate must own the namespace trait or satisfy Rust's ownership rules for the key. An
 owned component marker can be registered into a foreign namespace, but a prefixed `PathCons` key is

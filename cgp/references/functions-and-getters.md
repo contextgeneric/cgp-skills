@@ -749,7 +749,9 @@ The `Option<&T>` form needs a sized `T`, in a getter and an implicit argument al
 rejects `Option<&[T]>` and `Option<&dyn Trait>` with a message naming the sized container to read,
 such as `Option<&Vec<T>>` from an `Option<Vec<T>>` field. An unsized type named by a path, such as
 `Option<&Path>`, reaches the compiler as an `E0277` on the attribute; return `Option<&PathBuf>`
-instead.
+instead. A plain `&Path` or `&dyn Trait` compiles, and no context can have its field, so use
+`&PathBuf` or `&Box<dyn Trait>`. A field that holds a `'static` borrow is read by value through a
+type alias, as `type Label = &'static str;`.
 
 A trait can declare several getter methods. Each method selects its own field and generates a
 corresponding bound and body. For example, `fn width(&self) -> &f64; fn height(&self) -> &f64;`
