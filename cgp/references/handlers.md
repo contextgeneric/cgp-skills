@@ -179,9 +179,11 @@ fn add(a: u64, b: u64) -> u64 {
 ```
 
 The provider name defaults to the function’s PascalCase name, with a raw identifier's `r#` dropped
-(`r#type` names `Type`). Override it with an argument such as `#[cgp_computer(MyAdder)]`. Parameters
-become one input tuple, and the return type becomes `Output`. `impl Trait` cannot appear in either,
-since a provider impl cannot name it; declare a generic parameter instead.
+(`r#type` names `Type`). Override it with an argument such as `#[cgp_computer(MyAdder)]`.
+Parameters become one input tuple, and the return type becomes `Output`. `impl Trait` cannot appear
+in either, since a provider impl cannot name it; declare a generic parameter instead. The provider
+is always `pub`, so each type in the output, the error of a `Result` included, has to be `pub` too
+(`E0446`).
 
 The macro preserves the function and generates a base provider impl that destructures the input
 tuple. It also generates a delegation table that selects promotion providers for the remaining
