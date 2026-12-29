@@ -60,8 +60,9 @@ take one segment per parameter; see [wiring](wiring.md#dispatching-on-a-later-pa
 for existing code.
 
 `AsyncComputer`/`CanComputeAsync` declares `async fn compute_async` under `#[async_trait]`.
-`ComputerRef` and `AsyncComputerRef` borrow `&Input`. These infallible components do not require
-`HasErrorType`.
+`ComputerRef` and `AsyncComputerRef` borrow `&Input`. Since `cgp` v0.9.0, the input of every
+borrowed member may be unsized, such as `str` or a slice; on v0.8.0, use the owned member with
+`&str` as its input. These infallible components do not require `HasErrorType`.
 
 `CanTryCompute` supports synchronous computation that may fail. It requires `HasErrorType`, allowing
 providers to return the context’s abstract error without selecting an error backend:
@@ -276,9 +277,10 @@ to handler. It supplies the missing behavior by ignoring input or wrapping succe
 `Ok`.
 
 `PromoteAsync<Provider>` adapts synchronous execution to an async interface. `PromoteRef<Provider>`
-adapts value and reference interfaces through dereferencing or reborrowing. `TryPromote<Provider>`
-converts between a `Result`-valued `Computer` and `TryComputer` in either direction, and likewise
-between a `Result`-valued `AsyncComputer` and `Handler`.
+adapts value and reference interfaces through dereferencing or reborrowing. Since `cgp` v0.9.0, it
+also lets a provider that borrows a `str` take a `String`. `TryPromote<Provider>` converts between
+a `Result`-valued `Computer` and `TryComputer` in either direction, and likewise between a
+`Result`-valued `AsyncComputer` and `Handler`.
 
 Prefer promotion bundles when wiring several related interfaces. `PromoteComputer`,
 `PromoteTryComputer`, `PromoteProducer`, `PromoteAsyncComputer`, and `PromoteHandler` are

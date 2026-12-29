@@ -165,7 +165,7 @@ An `IsProviderFor` error therefore identifies a dependency preventing the provid
 applying. The macros generate and use the marker; you encounter it in diagnostics:
 
 ```rust
-pub trait IsProviderFor<Component, Context, Params: ?Sized = ()> {}
+pub trait IsProviderFor<Component: ?Sized, Context, Params: ?Sized = ()> {}
 ```
 
 ## Writing providers

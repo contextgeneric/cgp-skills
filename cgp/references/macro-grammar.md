@@ -478,8 +478,9 @@ forwards the same key to another table and adds a `Value: DelegateComponent<Key>
 redirects along an `@`-path, supporting namespaces and the `open` shorthand. The parser accepts any
 operator with any key form, though not every combination is useful.
 
-A key can be a type, a bracketed list of types, or an `@`-path. A list produces a separate entry for
-each key. Within paths, brackets and braces have different meanings.
+A key can be a type, a bracketed list of types, or an `@`-path. A list produces a separate entry
+for each key, so a slice type is written `[[u8]]`: `[u8]` is the list with the one key `u8`. Within
+paths, brackets and braces have different meanings.
 
 Brackets provide alternatives for one path segment and allow further segments, as in
 `@app.[FooComponent, BarComponent].[u64, String]`. Braces provide alternative complete tails and end

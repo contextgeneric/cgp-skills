@@ -111,6 +111,11 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** the input of `CanComputeRef`, `CanTryComputeRef`, `CanComputeAsyncRef`, and
+  `CanHandleRef` may be `str` or a slice, `PromoteRef` hands a `String` to a provider that borrows
+  a `str`, and a nested `UseDelegate` table takes `str` as a key. On v0.8.0, each fails to compile:
+  use the owned member with `&str` as its input, and `open` in place of the nested table. See
+  [handlers](handlers.md).
 - **`cgp` v0.9.0:** an `#[implicit]` argument or a getter's return type reads the same field when
   it stands in parentheses, comes from a `$t:ty` fragment of a `macro_rules!` macro, or names
   `Option` or `MRef` by a path. On v0.8.0, write a borrow in the plain form. One with a written
