@@ -475,8 +475,9 @@ code wires the same table as `ComputerComponent: UseInputDelegate<new EvalCompon
 [wiring](wiring.md#dispatching-on-a-later-parameter).
 
 `MathExpr` selects a context-specific provider that calls the matcher combinator. This wrapper
-breaks the trait-resolution cycle between the matcher and the variant providers it calls. See
-[handlers](handlers.md) for `MatchWithValueHandlers`, its borrowed form, and the handler families.
+breaks the trait-resolution cycle between the matcher and the variant providers it calls. Since
+`cgp` v0.9.0, call `UseDispatch` in the wrapper instead. See [handlers](handlers.md) for
+`MatchWithValueHandlers`, its borrowed form, and the handler families.
 
 ## The type-level lists underneath
 
@@ -535,9 +536,11 @@ record.
 ## Dispatching over extensible data
 
 Dispatch combinators use the exposed data structure to select providers generically.
-`BuildAndMergeOutputs` assembles record fields from provider outputs, while `MatchWithValueHandlers`
-selects the handler for a value’s variant. These combinators derive and sequence operations from the
-type’s `Fields`.
+`BuildAndMergeOutputs` assembles record fields from provider outputs, while
+`MatchWithValueHandlers` selects the handler for a value’s variant. Since `cgp` v0.9.0, start with
+[`UseDispatch`](wiring.md#dispatching-an-enum-on-its-variants) for an enum and with [builder
+functions](#builder-functions) for a record whose steps read each other's results. The
+combinators derive and sequence operations from the type’s `Fields`.
 
 See [handlers](handlers.md) for the combinators and their handler families. The examples above
 select providers through ordinary `delegate_components!` entries for each

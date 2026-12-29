@@ -1258,11 +1258,12 @@ types. On v0.8.0, it generates a computer per method and rejects both. The combi
 `MatchWithHandlers`, `MatchWithValueHandlers`, and `ExtractFieldAndHandle` match an enum's variants
 to sub-handlers, proving exhaustiveness without a wildcard. Since `cgp` v0.9.0, every handler trait
 with an input carries `#[derive_dispatch]`, so a context wires an enum input to `UseDispatch`, as
-`@ComputerComponent.<Code> Code.Shape: UseDispatch`. Monadic handlers compose handlers through a
-monad: `PipeMonadic` with the markers `IdentMonadic`, `AndThenMonadic`, and `OrElseMonadic`, and
-the steps `AndThen` and `OrElse`. Since `cgp` v0.9.0, these names follow `Result::and_then` and
-`Result::or_else`. On v0.8.0, they were `ErrMonadic`, `OkMonadic`, `BindErr`, and `BindOk`.
-The handler family is broad, so read [handlers](references/handlers.md)
+`@ComputerComponent.<Code> Code.Shape: UseDispatch`, and needs a combinator only for what that
+leaves out, such as extra arguments or the variant's name. Monadic handlers compose handlers
+through a monad: `PipeMonadic` with the markers `IdentMonadic`, `AndThenMonadic`, and
+`OrElseMonadic`, and the steps `AndThen` and `OrElse`. Since `cgp` v0.9.0, these names follow
+`Result::and_then` and `Result::or_else`. On v0.8.0, they were `ErrMonadic`, `OkMonadic`,
+`BindErr`, and `BindOk`. The handler family is broad, so read [handlers](references/handlers.md)
 for the full set, including `Send`-bound recovery for async trait methods.
 
 ---

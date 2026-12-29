@@ -389,6 +389,20 @@ Since `cgp` v0.9.0, `#[derive_dispatch]` with `#[dispatch]` on the receiver serv
 dispatch for a `#[cgp_component]` trait, as [wiring](wiring.md#dispatching-an-enum-on-its-variants)
 describes. It also serves foreign and `Nil` payloads and dispatch that a context wires.
 
+Since `cgp` v0.9.0, wire an enum to `UseDispatch`, as shown below, and take a matcher only for
+what it leaves out:
+
+- **Arguments beside the enum:** `MatchFirstWithValueHandlers`, for a handler whose input is a pair
+  such as `(Shape, f64)`.
+- **A borrow as the input of `CanCompute`:** `MatchWithValueHandlersRef` for `&Shape`, and
+  `MatchWithValueHandlersMut` for `&mut Shape`. `CanComputeRef` takes `UseDispatch`.
+- **The variant's name:** `MatchWithFieldHandlers`, such as to tell variants without fields apart.
+- **A handler per variant:** `MatchWithHandlers` with a list, when two variants hold the same
+  payload type, since `UseDispatch` chooses by that type.
+- **A group of variants:** `DowncastAndHandle` in such a list.
+
+On v0.8.0, which lacks `UseDispatch`, wire a matcher.
+
 `MatchWithHandlers<Handlers>` converts an enum input to an extractor and runs the supplied
 per-variant adapters. It also has borrowed, mutable, and `MatchFirstWith…` forms.
 `ExtractFieldAndHandle<Tag, Provider>` tries one variant, `HandleFieldValue` removes the `Field`
