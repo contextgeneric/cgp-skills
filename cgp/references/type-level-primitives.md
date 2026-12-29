@@ -202,9 +202,9 @@ Follow these rules when reading or writing a shape:
 - **Delimiter:** the `Struct!` invocation delimiter does not matter. The macro reads the form from
   the entries, so `Struct!(a: u8)` is the named form. Write braces for named fields and parentheses
   for a tuple body by convention.
-- **Newtype rule:** a body with one positional field is that field's type, so `Struct!(u64)` is
-  `u64`. A one-element positional list has no `Struct!` spelling; write
-  `Product![Field<Index<0>, T>]`.
+- **One positional field:** since `cgp` v0.9.0, `Struct!(u64)` is the list
+  `Product![Field<Index<0>, u64>]`, the shape of `struct Wrap(u64)`. On v0.8.0, both are the bare
+  `u64`. A variant `V(u64)` of `Enum!` carries the bare `u64` in every version.
 - **Empty bodies:** `Struct! {}` is `Nil` and `Enum! {}` is `Void`. A unit variant carries `Nil`.
 - **Types only:** each macro builds a type. Build a value with `product!` and `.into()`, or with
   `ToFields`.

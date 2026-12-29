@@ -669,11 +669,12 @@ Rust version cannot compute from `Chars` in const position.
 value. Empty products use `Nil`. `Sum![A, B]` expands to `Either<A, Either<B, Void>>`, ending in the
 uninhabited `Void`.
 
-`Struct!` and `Enum!` expand to the `Fields` that `#[derive(HasFields)]` gives the same body:
-named fields become `Field<Symbol!("name"), T>` entries, positional fields `Field<Index<N>, T>`
-entries, and variants `Field<Symbol!("Variant"), Payload>` entries of a `Sum!`. A `Struct!` body is
-named when its entries start with `name:`, whatever the delimiter. A single positional field is its
-bare type, as in the derive. Attributes, visibility, `_`, duplicates, and discriminants are rejected,
+`Struct!` and `Enum!` expand to the `Fields` that `#[derive(HasFields)]` gives the same body: named
+fields become `Field<Symbol!("name"), T>` entries, positional fields `Field<Index<N>, T>` entries,
+and variants `Field<Symbol!("Variant"), Payload>` entries of a `Sum!`. A `Struct!` body is named
+when its entries start with `name:`, whatever the delimiter. A variant with a single positional
+field carries its bare type. A struct with one has a list with one entry since `cgp` v0.9.0, and
+its bare type on v0.8.0. Attributes, visibility, `_`, duplicates, and discriminants are rejected,
 and a keyword field name must be written raw, as in `Struct! { r#type: u8 }`.
 
 `Path!(@app.error.FooComponent)` expands to a `PathCons` chain. Lowercase non-primitive segments

@@ -117,6 +117,11 @@ newest first.
   lifetime, such as `&'static str`, is read by value there in these spellings, and since v0.9.0 it
   needs a type alias, as `type Label = &'static str;`. See [functions and
   getters](functions-and-getters.md).
+- **`cgp` v0.9.0:** a struct with one unnamed field has a list as its `HasFields` shape, and
+  `Struct!(T)` is that list. It works in `build_from`, `optional_builder`, and
+  `finalize_with_default`. On v0.8.0, the shape and `Struct!(T)` are the bare `T`, and those three
+  reject the struct: give it a named field. A bound `HasFields<Fields = Struct!(T)>` holds in both.
+  See [type-level primitives](type-level-primitives.md#struct-and-enum).
 - **`cgp` v0.9.0:** `#[derive(CgpData)]` and `#[derive(ExtractField)]` work on an enum in a module
   with its own `Result`, such as `use std::io::Result;`. On v0.8.0, the derive fails there with
   "type alias takes 1 generic argument but 2 generic arguments were supplied": move the enum to a
