@@ -225,6 +225,8 @@ the context's usual choice. Its inner provider can default to `UseContext`, whic
 the context, while an explicit argument selects a provider for that operation alone:
 
 ```rust
+use cgp::core::component::UseContext;
+
 pub struct SerializeIteratorWith<Provider = UseContext>(pub PhantomData<Provider>);
 
 #[cgp_impl(SerializeIteratorWith<Provider>)]
