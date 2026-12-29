@@ -12,9 +12,10 @@ examples describe CGP v0.8.0 and assume `use cgp::prelude::*;`, with `Nil` from
 
 ## What a namespace is
 
-A namespace is a trait with a `Delegate` associated type, implemented for each key it resolves.
-Joining it generates forwarding impls on the context; the namespace itself is never instantiated. A
-binding supplied by the namespace applies to every joining context.
+A namespace is a wiring table that several crates can fill in. It is a trait with a `Delegate`
+associated type, implemented for each key it resolves. So a crate can add its own component to a
+namespace of another crate. Joining it generates forwarding impls on the context; the namespace
+itself is never instantiated. A binding supplied by the namespace applies to every joining context.
 
 Path-based redirects let contexts customize shared wiring without redefining existing bindings. A
 path is a type-level list of symbols and types. The namespace can route a component marker to a path
@@ -121,9 +122,10 @@ impl<__Components__> MyNamespace<__Components__> for BarProviderComponent {
 ```
 
 Join a namespace with `namespace MyNamespace;` inside `delegate_components!`. The context then
-resolves the namespace's registered keys through its lookup trait. Assuming `ShowImplComponent` is
-registered under `@test` and the namespace leaves the destination unbound, this context selects the
-provider for `u64`:
+resolves the namespace's registered keys through its lookup trait. An `open` statement for a
+component that the namespace already redirects fails with `E0119`, so write its per-type entries at
+the full path. Assuming `ShowImplComponent` is registered under `@test` and the namespace leaves the
+destination unbound, this context selects the provider for `u64`:
 
 ```rust
 delegate_components! {
@@ -295,7 +297,9 @@ Use a separate attribute for each registration.
 
 The registering crate must own the namespace trait or satisfy Rust's ownership rules for the key. An
 owned component marker can be registered into a foreign namespace, but a prefixed `PathCons` key is
-foreign, so its registration belongs in the namespace's crate.
+foreign, so its registration belongs in the namespace's crate. This holds for a namespace's body
+too. Another crate adds path entries by defining a namespace that inherits the foreign one, with
+`new Mine: Theirs { … }`, at paths that the parent leaves unbound.
 
 Use a `for` loop to import per-type defaults into the context's path table. In this example, assume
 the registry supplies defaults for other types but leaves `u64` unregistered; the direct entry
