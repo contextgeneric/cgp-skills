@@ -445,8 +445,10 @@ Since `cgp` v0.9.0, use `#[cgp_module]` when several functions with one implemen
 concrete types they build and read, and those types hold the context's abstract types. The
 attribute turns an inline module into one blanket trait: the public functions become its methods,
 and the public structs, enums, and type aliases become its associated types. Every context that
-meets the module's dependencies gains the trait, without wiring. On v0.8.0, write a `#[cgp_fn]` per
-function instead.
+meets the module's dependencies gains the trait, without wiring. A module is no component, so
+`check_components!` cannot name it, and what a context lacks shows at the first call. Require the
+trait in a function, as `fn check<C: Transfers>() {}`, to find it earlier. On v0.8.0, write a
+`#[cgp_fn]` per function instead.
 
 The trait takes the module's name in PascalCase, so `transfers` gives `Transfers`, unless the
 attribute names it, as `#[cgp_module(CanTransfer)]`. The trait and each `pub` type also become names
@@ -641,13 +643,25 @@ These cases are rejected, unsupported, or worth recognizing in a diagnostic:
   `let tagged: Tagged<u8> = Tagged { .. };`.
 - **An alias that captures, in another module type's body,** needs every argument written, as
   `Pair<u8, u8>` for `type Pair<X, Y = X>`. A surplus argument there is dropped without an error.
-- **Nested items and macro bodies:** the rewrite sees only bare names, so a module type inside a
-  macro invocation such as `vec![…]`, or written as `self::Amount`, is not rewritten, and a nested
-  `fn` in a body cannot name a module type (`E0401`).
+- **Names in a macro's call or a `use`:** the rewrite sees only bare names. Inside `matches!`,
+  `vec!`, or `raise_error!`, write `Outcome::<Self>::Held(_)` or the inner path,
+  `transfers_types::Outcome::Held(_)`, which also builds a tuple struct there. Import variants as
+  `use transfers_types::Outcome::*;`, and give an alias in an expression its context, as
+  `Items::<Self>::new()`. A path such as `self::Amount` fails with `E0107`.
+- **Nested items:** a nested `fn` or `struct` in a body cannot name a module type that captures
+  (`E0107`, or `E0423` for a constructor). Use a private function of the module.
+- **A module type in another attribute of the module:** `#[handle_error(TransferError)]`, a pin as
+  `{Error = TransferError}`, `#[use_provider]`, `#[generics]`, `#[impl_generics]`, and `#[bounds]`
+  need the context, as `TransferError<Self>`, and fail with `E0107` without it. `#[uses]`,
+  `#[extend]`, and `#[extend_where]` take the bare name.
+- **Unsized types:** a module type cannot hold `Box<Text>` for an abstract `type Text: ?Sized`
+  (`E0277`). Give the struct a parameter `B: ?Sized`, and write `Page<Text>` in the functions.
 - **A clashing supertrait:** a supertrait from `#[extend]` that declares the same associated type
   name makes `Self::Amount` ambiguous (`E0221`); rename the module type.
-- **`#[cfg]` on an item that adds a predicate,** a function with implicit arguments or magic calls,
-  or a type with `#[bounds]`, is unsupported: the predicate stays on the shared `where` clause.
+- **`#[cfg]` on an item that adds a predicate** is unsupported, since the shared `where` clause
+  keeps it: a context still needs the fields of a function that is switched off, and a type with
+  `#[bounds]` that is switched off fails with `E0425`. Write two modules of one name, each under
+  its `#[cfg]`.
 - **A private type that names `Self`,** directly or through another module type, needs
   `where Self: Sized` on each function whose signature names it (`E0277`, "the size for values of
   type `Self` cannot be known at compilation time"); a body that only builds or reads it needs none.
@@ -666,10 +680,10 @@ attribute that a function inside the module takes. The module's one blanket impl
   every function in the module. A step therefore runs only on a partial record holding every field
   that the module's functions read. Put steps that read each other's fields in separate modules or
   in `#[cgp_fn]`s.
-- **Module types:** a step may insert a module type over the context's abstract types, which is the
-  same type over the partial record and the target, as `pub report: Report<Ledger>`. A type that
-  takes the context itself, such as every type of a generic module, differs between the two. The
-  step's `BuildField` bound fails for such a type.
+- **Module types:** a step may insert a module type over the context's abstract types and
+  `#[generics]` parameters, which is the same type over the partial record and the target, as
+  `pub report: Report<Ledger>`. A type that mentions `Self`, also as `PhantomData<Self>`, differs
+  between the two, so a step on `&self` fails with `E0599` for it. An initializer can insert it.
 
 `#[builder]` on the module itself or on a private function is rejected. See [extensible
 data](extensible-data.md#builder-functions) for the steps and the composites that chain them.
