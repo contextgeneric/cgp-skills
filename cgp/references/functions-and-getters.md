@@ -233,10 +233,11 @@ Since `cgp` v0.9.0, the field may itself hold a borrow, such as the `&'a str` of
 v0.8.0, a lending read of a `&str`, an `Option<&str>`, or a slice needs a `'static` field, and a
 shorter borrow fails at the caller with `E0597` or `E0521`.
 
-An implicit argument that reads from the context requires `self` as the function’s first argument.
-Every implicit argument needs a bare identifier as its pattern. Destructuring and `mut` patterns are
-rejected; create a mutable local inside the body when needed. Multiple immutable implicit arguments
-can share the context borrow.
+An implicit argument that reads from the context requires `&self` or `&mut self`. A `self` by
+value fails with an `E0308` on the macro, so read the field in a function that takes `&self`, and
+call that one. Every implicit argument needs a bare identifier as its pattern. Destructuring and
+`mut` patterns are rejected; create a mutable local inside the body when needed. Multiple
+immutable implicit arguments can share the context borrow.
 
 A mutable implicit argument must be the only one that reads from the context, and requires a
 `&mut self` receiver. It reads through `get_field_mut`, which borrows the entire context
@@ -251,8 +252,12 @@ through `.as_deref_mut()`.
 wraps it as `MRef::Ref(..)`, even with a `&mut self` receiver. It does not have a mutable
 counterpart and lets the body accept an owned-or-borrowed value.
 
-Use `#[implicit]` in `#[cgp_fn]` or methods of a `#[cgp_impl]` provider. Both generate the same
-access operations; in a provider, the field bounds join the impl’s `where` clause.
+Use `#[implicit]` in a `#[cgp_fn]`, in the methods of a `#[cgp_impl]` provider, or, since `cgp`
+v0.9.0, in the functions of a `#[cgp_module]`. Each generates the same access operations; in a
+provider and a module, the field bounds of all methods join one `where` clause, so two bare
+arguments cannot read one field as two types. In a `#[cgp_impl]`, an argument cannot have an
+associated type that the block sets: `count: Self::Output` fails with an `E0275`, so write the
+type itself.
 
 ### Reading from another argument
 
