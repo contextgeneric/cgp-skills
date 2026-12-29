@@ -308,6 +308,10 @@ The partial record's markers order the steps, as they order `build_field` calls:
   that field both present and absent. Every call of such a step therefore fails.
 - **Owned values:** the step moves the partial record into the insertion after the source returns.
   The source therefore returns an owned value rather than one borrowed from `self`.
+- **`Result` fields:** a source that returns `Result<T, E>` builds a field of type `T`. For a
+  field whose own type is a `Result`, return an alias of another name.
+- **`#[extend_where]`:** a predicate that is not on `Self` fails beside `#[builder]`. Write the
+  bound in the function's `where` clause.
 
 A step called before the field it reads fails with an `E0599`. The error names the source trait but
 not the field:
@@ -361,19 +365,22 @@ next partial record. A composite follows these rules:
   composite's. Steps with a concrete error, such as `ParseIntError`, chain without the import.
 - **`#[finalize]`:** the composite calls `finalize_build` itself and returns the finished context:
   `Self` in a composite without a receiver, `Self::Target` in one that takes `self`, or a concrete
-  type such as `App`. Its last step needs no name. Its body runs in a `move` closure, or an
-  `async move` block, so `?` and `return` leave with the last step's output. A finalizing composite
-  ends a chain, so another composite cannot call it as a step.
+  type such as `App`. With `self`, a return type `Self` compiles and fails at every call. Its last
+  step needs no name. Its body runs in a `move` closure, or an `async move` block, so `?` and
+  `return` leave with the last step's output. A finalizing composite ends a chain, so another
+  composite cannot call it as a step.
 - **Branches:** several `#[use_builder]` attributes declare several chains, which the body chooses
-  among with `if` or `match`. Every chain ends at the one output, so the chains must build the same
-  set of fields, in any order. The impl carries every chain's bounds. A context therefore needs the
-  fields and wiring of every chain, even a chain that a run skips. Chains that end in different
-  partial records compile at the definition and fail at every call with an `E0599`, which omits the
-  cause.
+  among with `if` or `match`. Every chain ends at the one output, so the chains must build the
+  same set of fields, in any order. The impl carries every chain's bounds. A context therefore
+  needs the fields and wiring of every chain, even a chain that a run skips. Chains that end in
+  different partial records compile at the definition and fail at every call with an `E0599`,
+  which omits the cause. Call the composite through its trait to get an `E0271` that names the two
+  records.
 - **Names:** either every chain names its last step with one shared name, or none does. Unnamed
   last steps need `#[finalize]`. An unnamed step before the last gets a hidden parameter, such as
   `__Chain0Step1__`. A name hides any type of the same name in the body, so name the partial
-  record, as `WithDatabase`, rather than a record such as `Storage`.
+  record, as `WithDatabase`, rather than a record such as `Storage`. Give two steps of one chain
+  two names, since one name for both makes every call fail.
 - **Shared steps:** two chains' steps with the same input and the same trait take one output: the
   name one of them gives, or the first chain's hidden name when neither names it. The steps after
   them share by the same rule. Two different names on such steps keep two outputs, so the definition
