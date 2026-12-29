@@ -248,8 +248,9 @@ immutable implicit arguments can share the context borrow.
 
 A mutable implicit argument must be the only one that reads from the context, and requires a
 `&mut self` receiver. It reads through `get_field_mut`, which borrows the entire context
-exclusively. The argument’s type determines whether access is mutable; a mutable receiver alone does
-not.
+exclusively. An owned argument beside it is refused as well, so take the value in another function
+and pass it on as a regular argument. The argument’s type determines whether access is mutable; a
+mutable receiver alone does not.
 
 Mutable forms mirror the shared access rules. `&mut T` borrows a field directly, `&mut [T]` uses
 `AsMut<[T]>`, `Option<&mut T>` uses `.as_mut()`, and `Option<&mut str>` borrows an `Option<String>`
@@ -332,11 +333,12 @@ pub fn database_url(
 }
 ```
 
-A function that returns a borrow of a regular source names its lifetime, because the elided lifetime
-of the result belongs to `&self`. A function that does not use `self` can leave it out instead.
-Through a chain, the type of each link that the signature does not name also needs a bound, or the
-function fails with `E0309`. Here, `HasServerTypes` declares the three abstract types, and the bound
-is `Server: 'a`:
+A function that returns a borrow of a regular source names its lifetime, because the elided
+lifetime of the result belongs to `&self`. A function that does not use `self` can leave it out
+instead. The named lifetime is a parameter of the generated trait, so a bound on it is written
+`for<'a> ServerName<'a>`, also in `#[uses]`. Through a chain, the type of each link that the
+signature does not name also needs a bound, or the function fails with `E0309`. Here,
+`HasServerTypes` declares the three abstract types, and the bound is `Server: 'a`:
 
 ```rust
 #[cgp_fn]
@@ -360,9 +362,8 @@ a link whose type is a generic parameter, as `Config: 'a` with `&'a self`.
 ## `#[uses]`
 
 Use `#[uses(...)]` to declare the traits a function or provider implementation requires of its
-context. It
-adds a `Self` bound for each listed trait, allowing the body to call its methods. For example,
-`#[uses(RectangleArea)]` generates `Self: RectangleArea`.
+context. It adds a `Self` bound for each listed trait, allowing the body to call its methods. For
+example, `#[uses(RectangleArea)]` generates `Self: RectangleArea`.
 
 The imported trait can be an ordinary Rust trait. `#[uses(Display)]` and `#[uses(AsRef<[u8]>)]` are
 accepted and preferred over equivalent handwritten bounds. The following function imports
