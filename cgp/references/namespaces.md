@@ -222,10 +222,12 @@ type ErrorRoute = Path!(@app.error.ErrorRaiserComponent);
 //         PathCons<ErrorRaiserComponent, Nil>>>
 ```
 
-A single lowercase identifier becomes a `Symbol!` string unless it names a primitive type.
-Capitalized names such as `ErrorRaiserComponent` remain types. The macro nests these segments in
-`PathCons` cells ending in `Nil`. Paths are usually written directly in namespace entries or
-`#[prefix]` attributes, which perform this conversion without an explicit `Path!` call.
+A single lowercase identifier becomes a `Symbol!` string unless it names a primitive type. A raw
+name is a string too, so `r#type` and `r#Foo` give the strings `type` and `Foo`, and a lowercase
+type is written by a path, as `self::my_type`. Capitalized names such as `ErrorRaiserComponent`
+remain types. The macro nests these segments in `PathCons` cells ending in `Nil`. Paths are usually
+written directly in namespace entries or `#[prefix]` attributes, which perform this conversion
+without an explicit `Path!` call.
 
 ## The `RedirectLookup` provider
 
@@ -285,8 +287,10 @@ pub trait DefaultImpls1<Component, Components> {
 Registration omits the provider's `where` clause. Requirements introduced by `#[uses]` or
 `#[use_type]` are checked when the provider is used, so abstract-type dependencies do not prevent
 registration. It copies the impl's generic parameters with the bounds beside them, so the key must
-name each one, as in `Vec<T>` or `&'a str`; otherwise the registration fails with `E0207`. Wire
-such a provider in the namespace's body, and write a bound in the `where` clause.
+name each one, as in `Vec<T>` or `&'a str`; otherwise the registration fails with `E0207`. Wire such
+a provider in the namespace's body, and write a bound in the `where` clause. In `DefaultImpls1`, the
+keys `T`, `&T`, and `Box<T>` fail with `E0210`, so register a provider for every type at a path of
+your own namespace, as `@app.ShowerComponent.T`.
 
 A `#[default_impl]` key may also be a path. For example,
 `#[default_impl(@app.GreeterComponent in AppNamespace)]` binds that destination directly in
