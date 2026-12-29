@@ -586,9 +586,10 @@ These online references describe extensible data as of CGP v0.8.0:
   Generic record construction and access.
 - [Extensible variants](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/concepts/extensible-variants.md):
   Generic enum construction and extraction.
-- [Derive references](https://github.com/contextgeneric/cgp-knowledge-base/tree/main/cgp/reference/derives):
-  `derive_cgp_data.md`, `derive_cgp_record.md`, `derive_cgp_variant.md`, `derive_has_fields.md`,
-  `derive_build_field.md`, `derive_extract_field.md`, and `derive_from_variant.md`.
+- [Derive
+  references](https://github.com/contextgeneric/cgp-knowledge-base/tree/main/cgp/reference/derives):
+  `derive_cgp_data.md`, `derive_cgp_record.md`, `derive_cgp_variant.md`, `derive_build_field.md`,
+  `derive_extract_field.md`, and `derive_from_variant.md`.
 
 - [`#[builder]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/builder.md),
   [`#[cgp_builder]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/cgp_builder.md),
