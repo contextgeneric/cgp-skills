@@ -154,6 +154,16 @@ asked the filter, as the magic macros do. Wire `LogToTracing<true>`, `LogToLog<t
 code calls `CanLog::log` or `CanLogWithContext::log_with_context` directly. The logger then repeats
 its library's own checks before recording.
 
+## Testing the log under `tracing`
+
+Put a test that captures what `LogToTracing` records into a file of its own under `tests/`, as the
+only test there. `tracing` keeps its decision on each call for the whole process. With a single
+subscriber in the process, it takes that decision from the thread that logs the call first, so a
+test beside it that logs without a subscriber can turn the call off, and the capturing test then
+fails now and then. `tracing::info!` has the same limit. Where the library does not matter, wire a
+logger that writes into a field of the context instead, as `RecordLog` in
+[logging](logging.md#wiring-a-context) does.
+
 ## How values are recorded
 
 Numbers, booleans, strings, and errors reach each library's typed path, a `Debug` value its `Debug`
