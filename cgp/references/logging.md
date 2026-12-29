@@ -150,7 +150,9 @@ Keep these limits in mind when writing a `#[handle_log]` body:
   another field moved, which fails with `E0382`. A `self: Pin<&mut Self>` or `self: &Arc<Self>`
   receiver fails with `E0277`; move the log call into a function with `&self` that this one calls.
   The message's arguments run after the context is borrowed, so in a `&mut self` method a message
-  argument that needs `&mut self` fails with `E0502`; pass the value as a field instead.
+  argument that needs `&mut self` fails with `E0502`; pass the value as a field instead. A log
+  call in a `$body:expr` of a `macro_rules!` macro fails with `E0424` on `self`, for the reason
+  that [magic methods](error-handling.md) do.
 - **Rejections:** a bare `key` without `=`, a field that repeats an earlier field's key, an empty
   field list before its `;`, a missing or non-literal message, a non-literal target, a
   `log_any_level!` without a level or a message, a magic macro inside a macro call whose body does

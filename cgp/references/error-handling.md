@@ -295,7 +295,10 @@ Keep these limits in mind when writing a `#[handle_error]` body:
   `self.next_entry().raise_error()` returning `Result<&mut Entry, Error>`, fails with `E0502` on
   stable Rust. Call the plain trait there, as `.map_err(Self::raise_error)` under
   `#[uses(CanRaiseError<E>)]`. A message whose argument borrows the context mutably, as
-  `raise_error!("next {}", self.advance_id())`, fails with `E0502` too; bind the value first.
+  `raise_error!("next {}", self.advance_id())`, fails with `E0502` too; bind the value first. In a
+  `macro_rules!` macro that writes a function with a receiver and takes its body as `$body:expr`,
+  a magic method in the body fails with `E0424` on `self`, except in a `#[cgp_impl]` provider; let
+  the macro write the magic method.
 
 `cargo cgp check` names three mistakes in such a body. A `?` on a foreign error, in a `#[cgp_fn]`,
 `#[cgp_impl]`, or `#[cgp_module]` body outside a closure and an `async` block, reads as
