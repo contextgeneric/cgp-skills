@@ -156,8 +156,9 @@ resolution concrete.
 ## Why `IsProviderFor` exists
 
 `IsProviderFor` exposes missing provider dependencies in compiler errors. It is an empty marker used
-as a supertrait on every provider trait. Checking a provider trait directly can yield only “trait
-not implemented” because the competing provider blanket impl suppresses Rust's detailed explanation.
+as a supertrait on every provider trait. Without it, stable Rust can report only “trait not
+implemented” for a provider trait, because the competing provider blanket impl suppresses the
+detailed explanation.
 
 The macros implement `IsProviderFor` with the same `where` bounds as the provider-trait impl.
 Without a competing blanket candidate for this check, Rust reports the specific unsatisfied bound.

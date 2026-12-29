@@ -54,10 +54,9 @@ The block compiles because the consumer trait is not yet used. A later `person.g
 
 ## Why the resulting errors are poor
 
-A use-site error can identify the failing provider without exposing its missing dependency. When
-Rust checks `Person: CanGreet`, it may report only that `GreetHello` does not implement the provider
-trait for `Person`. The competing provider blanket impl suppresses the detailed explanation, so the
-missing `name` getter remains hidden. Field names in expanded forms such as `Symbol<…, Chars<…>>`
+A method call can fail without naming the missing dependency. On stable Rust, `person.greet()`
+reports that `Person` does not satisfy `CanGreet` and `Greeter<Person>`, and stops there, so the
+missing `name` field does not appear. Field names in expanded forms such as `Symbol<…, Chars<…>>`
 also make the output harder to read.
 
 Add a check at the wiring site to make the compiler evaluate and report the provider's bounds there.
@@ -75,8 +74,9 @@ impl CanUsePerson for Person {}
 ```
 
 This empty impl compiles only when `Person: CanGreet` holds. Placing it beside the wiring catches
-the failure early, but checking the consumer trait still produces the same vague provider error. Use
-`CanUseComponent` to expose the underlying dependency.
+the failure early, and the error names the missing dependency, because the compiler proves a bound
+here instead of looking up a method. The macros below assert `CanUseComponent` in place of the
+consumer trait, which names the component's key and serves every component with one check trait.
 
 `CanUseComponent<Component, Params>` requires both a delegation entry and a provider that satisfies
 `IsProviderFor` for the context. The `IsProviderFor` impl carries the same `where` bounds as the
