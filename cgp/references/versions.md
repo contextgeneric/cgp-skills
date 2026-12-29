@@ -258,9 +258,10 @@ newest first.
   `UseBoxedStdErrorType`. On v0.8.0, the names are the type providers. See
   [error backends](error-backends.md#wiring-a-backend).
 - **`cgp` v0.9.0:** `CanRaiseErrorWithContext` and `CanWrapErrorWithContext` raise and wrap for a
-  call made with a receiver, and `RaiseErrorWithoutContext` and `WrapErrorWithoutContext` forward
-  them to the plain components. On v0.8.0, only `CanRaiseError` and `CanWrapError` exist. See
-  [error handling](error-handling.md#canraiseerror-and-canwraperror).
+  call made with a receiver, and `RaiseErrorWithoutContext`, `WrapErrorWithoutContext`, and each
+  raiser and wrapper that CGP and its backends provide forward them to the plain components. On
+  v0.8.0, only `CanRaiseError` and `CanWrapError` exist. See [error
+  handling](error-handling.md#canraiseerror-and-canwraperror).
 - **`cgp` v0.9.0:** `#[handle_error]` and its magic methods raise and wrap errors in `#[cgp_fn]` and
   `#[cgp_impl]`, through the components with a context in a function with a receiver, and a
   formatted message is a `FormattedArguments`, in the prelude. The backends' standard-error

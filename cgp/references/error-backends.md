@@ -36,10 +36,11 @@ and a v0.8.0 wiring such as `ErrorTypeProviderComponent: UseAnyhowError` still r
 aggregate's table.
 
 The last three implement both `ErrorRaiser` and `ErrorWrapper`, so each can be wired to either
-component. Each of the three pins the context's error to its crate's type through
+component. Since `cgp` v0.9.0, each also serves the two components with a context. Each of the
+three pins the context's error to its crate's type through
 `#[use_type(HasErrorType.{Error = ...})]`, so it works only on a context whose error is that type,
-usually set by the same crate's type provider. Each crate re-exports its error type as `Error`, for example
-`cgp_error_anyhow::Error`.
+usually set by the same crate's type provider. Each crate re-exports its error type as `Error`, for
+example `cgp_error_anyhow::Error`.
 
 The raise providers keep the source error: `downcast_ref` still finds it, and it is the first link
 of the error chain. The `Debug` and `Display` providers format the value into a new error and keep
@@ -109,12 +110,13 @@ one entry without `open`, `[ErrorRaiserComponent, ErrorWrapperComponent]: RaiseA
 since `cgp` v0.9.0 also serves the formatted message of `#[handle_error]`. The same code works for
 eyre or std by swapping the names.
 
-Since `cgp` v0.9.0, a context that wires the components one by one and uses `#[handle_error]` with a
-receiver also wires the components with a context. It wires them to `RaiseErrorWithoutContext` and
-`WrapErrorWithoutContext`, or names the aggregate under those two keys and the type's key, which
-forwards them the same way. An opened raiser looks up every source type in the table, so such a
-context gives the message an entry of its own. Without it, a call of a function that raises a
-message fails with `E0599`, naming the bounds its context lacks:
+Since `cgp` v0.9.0, a context that wires the components one by one and uses `#[handle_error]` with
+a receiver also wires the components with a context. Each raiser and wrapper of a backend serves
+them, by forwarding to the context's entry for the plain component, so a context names it under
+both keys, or names the aggregate under those two keys and the type's key. An opened raiser looks
+up every source type in the table, so such a context gives the message an entry of its own. Without
+it, a call of a function that raises a message fails with `E0599`, naming the bounds its context
+lacks:
 
 ```rust
 @ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseAnyhowError,

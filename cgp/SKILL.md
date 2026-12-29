@@ -1148,9 +1148,10 @@ shortens a provider such as `LoadOrFail`: it imports `Error`, and its *magic met
 `raise_error!("fmt", …)`, `.raise_error()`, `.wrap_error("fmt", …)`, and
 `.raise_and_wrap_error::<E>("fmt", …)` become calls with the bounds they need. In a function with a
 receiver they call `CanRaiseErrorWithContext` and `CanWrapErrorWithContext`, which pass the context
-to the provider. In one without, they call `CanRaiseError` and `CanWrapError`. A context whose
-raisers ignore the context wires the two components with a context to `RaiseErrorWithoutContext` and
-`WrapErrorWithoutContext`. A formatted message is a `FormattedArguments`, in the prelude. Load
+to the provider. In one without, they call `CanRaiseError` and `CanWrapError`. A context names a
+ready-made raiser, such as `RaiseFrom`, under both keys, and wires `RaiseErrorWithoutContext` and
+`WrapErrorWithoutContext` beside raisers of its own that ignore the context. A formatted message is
+a `FormattedArguments`, in the prelude. Load
 [error handling](references/error-handling.md) before writing a `#[handle_error]` function or
 provider.
 

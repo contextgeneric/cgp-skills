@@ -134,15 +134,18 @@ Both are in the prelude, and their keys `ErrorRaiserWithContextComponent` and
 `ErrorWrapperWithContextComponent` come from `cgp::core::error`. A context whose raisers and
 wrappers do not read the context wires them to `RaiseErrorWithoutContext` and
 `WrapErrorWithoutContext`, also from `cgp::core::error`. These forward each call to the context's
-own `CanRaiseError` and `CanWrapError`. Each error backend's aggregate provider wires both, as
-[error backends](error-backends.md#wiring-a-backend) shows.
+own `CanRaiseError` and `CanWrapError`. The raisers and wrappers of `cgp::extra::error` and of the
+error backends forward in the same way, so one of them can stand under both keys, as
+`[ErrorRaiserComponent, ErrorRaiserWithContextComponent]: RaiseFrom`. The provider under the plain
+key builds the error, so that key always needs an entry.
 
 `cargo cgp check` reports a call on a context without these keys as
-``[CGP-E003] missing wiring for `ErrorRaiserWithContextComponent` on `App` ``, over the `[CGP-E113]`
-root cause. Its help to wire the key names no provider, so wire that key to one of the two adapters
-or to a backend's aggregate. Per-type raiser entries without `open ErrorRaiserComponent;` read as an
-unwired `ErrorRaiserComponent`, and the tool's help then says to add the `open` statement before
-the entries.
+``[CGP-E003] missing wiring for `ErrorRaiserWithContextComponent` on `App` ``, over the
+`[CGP-E113]` root cause. Its help to wire the key names no provider, so wire that key to the raiser
+that the context uses under the plain key, or to one of the two adapters beside a raiser of your
+own. Per-type raiser entries without `open ErrorRaiserComponent;` read as an unwired
+`ErrorRaiserComponent`, and the tool's help then says to add the `open` statement before the
+entries.
 
 The component attributes name the provider traits `ErrorRaiser` and `ErrorWrapper`. The library
 definitions shown above use `#[derive_delegate(UseDelegate<...>)]` to support dispatch by
