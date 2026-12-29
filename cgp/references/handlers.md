@@ -232,7 +232,8 @@ Generic parameters and `where` bounds are preserved on the provider impl. The me
 provider answers follow from its function. `Add` serves `compute`, `try_compute`, `compute_async`,
 and `handle`, and an `async` function only the async ones. The `*Ref` components need a function
 with one parameter that it takes by reference, as `&Value`, `&str`, or `&[T]`, and an output that
-does not borrow from it.
+does not borrow from it. A parameter `value: T` works too when `&T` meets the bounds of `T`, as
+for `Display`, and the output does not name `T`.
 
 Write the lifetime of a returned borrow, as `fn first<'a>(text: &'a str) -> &'a str`, since the
 macro does not fill in one that the signature leaves out. Name the provider in the attribute when
