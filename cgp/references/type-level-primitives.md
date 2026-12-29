@@ -42,11 +42,14 @@ let row: Row = product![1, "hi".to_string(), true];
 // row == Cons(1, Cons("hi".to_string(), Cons(true, Nil)))
 ```
 
+Take a list apart with `Cons` and `Nil` in the pattern, as `let Cons(id, Cons(name, _)) = row;`.
+CGP does not promise that `product!` works as a pattern.
+
 Product lists let generic providers process struct fields without naming the concrete struct.
-`HasFields` exposes a struct's fields as a product, usually containing
-[`Field`](#field) entries that pair names with values. A recursive provider handles
-`Nil` as its base case and `Cons<Head, Tail>` as its step. See [extensible data](extensible-data.md)
-for reading and rebuilding records this way.
+`HasFields` exposes a struct's fields as a product, usually containing [`Field`](#field) entries
+that pair names with values. A recursive provider handles `Nil` as its base case and
+`Cons<Head, Tail>` as its step. See [extensible data](extensible-data.md) for reading and
+rebuilding records this way.
 
 ## Type-level sums
 
