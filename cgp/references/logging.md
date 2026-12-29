@@ -104,9 +104,12 @@ Each call takes these parts, in this order:
   `AnyLogLevel`.
 - **Fields:** `key = value`, `key = %value` through `Display`, or `key = ?value` through `Debug`, or
   `%key` and `?key` for the variable named `key`, separated by commas and ended by a `;`. A call
-  without fields omits the `;`. A raw identifier such as `r#type` is recorded as `type`. Each value is
-  recorded by reference, so `name = self.name` borrows the field.
-- **Message:** a format string and its arguments, as `format!` takes them.
+  without fields omits the `;`. A raw identifier such as `r#type` is recorded as `type`. Each value
+  is recorded by reference, so `name = self.name` borrows the field. An error goes through a cast,
+  as [Field values](#field-values) shows.
+- **Message:** a format string and its arguments, as `format!` takes them. The format string is a
+  string literal. A `macro_rules!` macro passes it, or a target, on as `$message:tt`, since a
+  `$message:literal` is refused.
 
 The fields and the message run only after the filter answers `true`, so a level whose filter is
 wired to `IgnoreLog` runs none of its calls' field expressions or format arguments. They run inside
@@ -144,16 +147,17 @@ Keep these limits in mind when writing a `#[handle_log]` body:
   user's own `macro_rules! log_info` is not called there. A macro named by a path, such as
   `log::info!` or `tracing::info!`, keeps its meaning.
 - **Receivers:** the context is borrowed after the fields run, so a field cannot use a `self` that
-  another field moved, which fails with `E0382`. A `self: Pin<&mut Self>` receiver fails with
-  `E0277`, because `Pin<&mut Self>` does not implement `Borrow<Self>`. The message's arguments run
-  after the context is borrowed, so in a `&mut self` method a message argument that needs
-  `&mut self` fails with `E0502`; pass the value as a field instead.
+  another field moved, which fails with `E0382`. A `self: Pin<&mut Self>` or `self: &Arc<Self>`
+  receiver fails with `E0277`; move the log call into a function with `&self` that this one calls.
+  The message's arguments run after the context is borrowed, so in a `&mut self` method a message
+  argument that needs `&mut self` fails with `E0502`; pass the value as a field instead.
 - **Rejections:** a bare `key` without `=`, a field that repeats an earlier field's key, an empty
   field list before its `;`, a missing or non-literal message, a non-literal target, a
   `log_any_level!` without a level or a message, a magic macro inside a macro call whose body does
   not parse as expressions, arguments on the attribute, a second `#[handle_log]`, and the attribute
   on a trait macro are rejected with a message on the offending token. Every such call in the
-  function or block is reported at once.
+  function or `#[cgp_impl]` block is reported at once, and a `#[cgp_module]` reports those of one
+  function at a time.
 
 ## Wiring a context
 
@@ -162,7 +166,9 @@ A context wires the filter and the logger its calls reach for every level it log
 does not need a logging library:
 
 - **`IgnoreLog`:** implements `LogFilter`, `Logger`, and `LoggerWithContext`. A level whose filter
-  is wired to it skips its calls entirely, which removes the level at compile time for that context.
+  is wired to it never runs a call, and an optimized build leaves the calls' code out. A function
+  that logs at the level still requires a logger for it, so wire one logger for every level, or
+  `IgnoreLog` as that level's logger too.
 - **`EnableLog`:** implements `LogFilter` alone and answers `true`. Wire it beside a logger that
   decides for itself, such as a provider of your own or a backend's `RECHECK` form, because a
   backend's default logger trusts its filter and skips its library's own checks.
@@ -239,7 +245,9 @@ impl<'a, Level: Debug> LoggerWithContext<Level, LogEvent<'a>> {
 ```
 
 A provider that implements only `Logger`, such as a `PrintLog` of your own, serves the calls with a
-receiver through `LogWithoutContext`. In the namespace, wire `LogWithoutContext` at
+receiver through `LogWithoutContext`. Several contexts can share that entry in a namespace of your
+own that inherits `DefaultNamespace`, and a context that joins it cannot wire another logger with a
+context or a backend's aggregate provider (`E0119`). In the namespace, wire `LogWithoutContext` at
 `@cgp.core.log.logger.LoggerWithContextComponent`, beside the logger at
 `@cgp.core.log.logger.LoggerComponent`. Beside a logger wired at the whole `@cgp.core.log.logger`
 path, the wiring fails with `E0119`:
@@ -270,6 +278,12 @@ that wires one can log such values directly. Without a backend, a field whose va
 fails with ``the trait `LogValue` is not implemented for `String` `` until the project turns the
 feature on, as `cgp = { version = "0.9", features = ["alloc"] }`, or the field borrows the value as
 a `&str`.
+
+An error is recorded with its sources when the field holds a `dyn Error + 'static`. A concrete error
+type such as `io::Error` has no impl, so cast a reference to it, as
+`log_warn!(error = &error as &(dyn std::error::Error + 'static); "cannot read the file")`. The form
+`%error` records its text alone. `char`, `Cow<str>`, and `Arc<str>` have no impl either, and go
+through `%`.
 
 Wrap a value of another type to record it:
 

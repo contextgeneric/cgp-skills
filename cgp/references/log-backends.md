@@ -119,10 +119,10 @@ delegate_components! {
 }
 ```
 
-To remove a level at compile time, wire that level's filter to `IgnoreLog` and keep one logger entry
-for every level, since only the filter decides whether a call reaches the logger. In the namespace,
-forward the logger's whole path and wire the filter per level under
-`@cgp.core.log.filter.LogFilterComponent`:
+To remove a level, wire that level's filter to `IgnoreLog` and keep one logger entry for every
+level. Only the filter decides whether a call reaches the logger, and a function that logs at the
+level still requires a logger for it. In the namespace, forward the logger's whole path and wire the
+filter per level under `@cgp.core.log.filter.LogFilterComponent`:
 
 ```rust
 delegate_components! {

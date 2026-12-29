@@ -1203,14 +1203,14 @@ pub fn serve(&self, #[implicit] name: &str, port: u16) {
 ```
 
 A call's fields and message run only when the context's filter for its level answers `true`, so
-wiring a level's filter to `IgnoreLog` removes that level's calls at compile time. A context wires
-the filter and the logger its calls reach for every level it logs at, and `HasCommonLogFields` when
-its logger reads the fields the context adds to every call. In `DefaultNamespace` the loggers sit at
-`@cgp.core.log.logger`, the filter at `.filter`, and the common fields at `.fields`. The `tracing`,
-`log`, and `slog` backends are separate crates in the `cgp-crates` repository, each with an
-aggregate provider that a context wires as `@cgp.core.log: LogToTracingComponents`. Load
-[logging](references/logging.md) before writing a function that logs, and [logging
-backends](references/log-backends.md) before wiring a backend.
+wiring a level's filter to `IgnoreLog` keeps that level's calls from running, and an optimized build
+leaves their code out. A context wires the filter and the logger its calls reach for every level it
+logs at, and `HasCommonLogFields` when its logger reads the fields the context adds to every call.
+In `DefaultNamespace` the loggers sit at `@cgp.core.log.logger`, the filter at `.filter`, and the
+common fields at `.fields`. The `tracing`, `log`, and `slog` backends are separate crates in the
+`cgp-crates` repository, each with an aggregate provider that a context wires as
+`@cgp.core.log: LogToTracingComponents`. Load [logging](references/logging.md) before writing a
+function that logs, and [logging backends](references/log-backends.md) before wiring a backend.
 
 ---
 
