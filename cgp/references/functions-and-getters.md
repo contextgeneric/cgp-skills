@@ -740,6 +740,11 @@ A getter takes its access mode from the receiver, not the return type, which dif
 implicit argument. So a `&mut self` getter returning a shared `Option<&T>` or `Option<&str>` fails
 with `E0308`, because the body converts with `.as_mut()`; return `Option<&mut T>` or take `&self`.
 
+Both families recognize a form by its shape. Since `cgp` v0.9.0, a type in parentheses or from a
+`$t:ty` fragment of a `macro_rules!` macro reads as the type inside, and a path that ends in
+`Option` or `MRef` counts as the bare name. On v0.8.0, write the plain form, since a borrow spelled
+in one of these ways fails with `E0637` or asks for an unsized field.
+
 The `Option<&T>` form needs a sized `T`, in a getter and an implicit argument alike. The macro
 rejects `Option<&[T]>` and `Option<&dyn Trait>` with a message naming the sized container to read,
 such as `Option<&Vec<T>>` from an `Option<Vec<T>>` field. An unsized type named by a path, such as

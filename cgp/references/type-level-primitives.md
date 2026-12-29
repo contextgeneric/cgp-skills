@@ -290,10 +290,10 @@ let owned: String = borrowed.get_or_clone();              // clones the borrowed
 ```
 
 Field macros recognize `MRef` alongside return modes such as `&T`, `Option<&T>`, and `&str`, by
-shape: write it bare, since a qualified `cgp::core::field::types::MRef<'_, T>` falls through to the owned form
-and fails with `E0637`. See
-[functions and getters](functions-and-getters.md). Its lifetime constrains an ordinary borrow and
-does not use the `Life<'a>` encoding.
+shape. Since `cgp` v0.9.0, a path that ends in `MRef` counts too; on v0.8.0, write it bare, since a
+qualified `cgp::core::field::types::MRef<'_, T>` falls through to the owned form and fails with
+`E0637`. See [functions and getters](functions-and-getters.md). Its lifetime constrains an ordinary
+borrow and does not use the `Life<'a>` encoding.
 
 ## `StaticFormat`
 
