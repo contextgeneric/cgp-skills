@@ -268,7 +268,7 @@ table lists their accepted forms, effects, and hosts:
 | --- | --- | --- |
 | `#[implicit]` | Replaces an argument with a field read through `CopyField`, a named getter, or a reference conversion, from the context or, since `cgp` v0.9.0, from an earlier argument | `cgp_fn`, `cgp_impl`, and since `cgp` v0.9.0 a `cgp_module`'s functions |
 | `#[uses(Trait, Trait<P>, …)]` | Adds `Self` bounds to the impl | `cgp_fn`, `cgp_impl`, and since `cgp` v0.9.0 `cgp_module` |
-| `#[extend(Trait, Trait<P>, …)]` | Adds supertraits; also adds impl bounds in `cgp_fn` and `cgp_module` | `cgp_fn`, `cgp_component`, and since `cgp` v0.9.0 `cgp_module` |
+| `#[extend(Trait, Trait<P>, …)]` | Adds supertraits; also adds impl bounds in `cgp_fn` and `cgp_module` | `cgp_fn`, `cgp_component`, `cgp_type`, `cgp_getter`, `cgp_auto_getter`, and since `cgp` v0.9.0 `cgp_module` |
 | `#[extend_where(Pred, …)]` | Adds predicates to the generated trait's `where` clause | `cgp_fn`, and since `cgp` v0.9.0 `cgp_module` |
 | `#[impl_generics(Param: Bound, …)]` | Adds bounded parameters only to the impl | `cgp_fn`, and since `cgp` v0.9.0 `cgp_module` |
 | `#[use_provider(Provider: Trait<…> + …)]` | Inserts the context into inner-provider bounds | `cgp_impl`, `cgp_fn`, and since `cgp` v0.9.0 `cgp_module` |

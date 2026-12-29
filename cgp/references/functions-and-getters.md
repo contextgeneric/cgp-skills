@@ -172,8 +172,15 @@ where
 remain on the impl, before the implicit field and getter predicates. Only the bounds `#[use_type]`
 and `#[use_provider]` add come after those.
 
-`#[cgp_fn]` does not generate method-level generic parameters. If a method needs its own generics,
-write an explicit blanket impl or a full component.
+A parameter of a `#[cgp_fn]` belongs to the trait, not to the method, and its inline bounds stand
+on the trait too. A caller with the bound `C: Show<u8>` calls `show` with a `u8` alone. For a type
+that each call chooses, write the argument as `value: impl Display`, or, since `cgp` v0.9.0, put
+the function into a [`#[cgp_module]`](#cgp_module), which keeps the parameters on the method.
+
+Plain attributes of a function do not reach the method. `#[inline]` and `#[track_caller]` on a
+`#[cgp_fn]` fail with "attribute cannot be used on traits", and `#[must_use]` and `#[cold]` have
+no effect. Put `#[inline]`, `#[cold]`, or `#[track_caller]` on a plain function that the body
+calls. `#[allow(...)]` works.
 
 Since `cgp` v0.9.0, an explicit argument may be any pattern, such as `mut steps: u32` or
 `(base, extra): (u32, u32)`. Rust denies patterns in a trait method without a body. The trait's
