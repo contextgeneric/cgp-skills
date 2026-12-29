@@ -30,8 +30,9 @@ type.
 
 Owning the context permits independent wiring choices even without a target parameter. A foreign
 value type has one wiring program-wide, but a crate can define `App` and `TestApp` and choose a
-different `CanFetchStorageObject` provider for each. Tier 4 adds the ability to make those
-per-context choices about separate types, including types the crate does not own.
+different `CanFetchStorageObject` provider for each. Tier 4 lets each context choose for each target
+type, including types the crate does not own. It also lets an operation on the program's own types
+use the context's fields, abstract types, and other components.
 
 Ordinary Rust supports these arrangements, but reusable implementations can encounter coherence
 restrictions. Environmental contexts with overlapping blanket impls still conflict, and a
@@ -77,8 +78,10 @@ impl<Value: AsRef<[u8]>> CanSerializeBytes for Value {
 }
 ```
 
-This form reuses the implementation without wiring. It does not let a context choose another
-implementation for types already covered by the blanket impl.
+`#[cgp_fn]` writes such a trait and its impl from one function, and since `cgp` v0.9.0
+`#[cgp_module]` does so for a family of functions; see [functions and
+getters](functions-and-getters.md). This form reuses the implementation without wiring. It does not
+let a context choose another implementation for types already covered by the blanket impl.
 
 ## Tier 2: one implementation per type
 
@@ -147,8 +150,9 @@ in tier 2.
 
 Wiring on a value type remains globally unique. A `Vec<u8>` entry conflicts with an overlapping
 `Vec<T>` entry, and another application cannot override it for the same value type. Wiring a foreign
-value type also requires ownership of the relevant component key, supplied by the crate defining the
-component.
+value type also requires the crate of the entry to define the component, and the entry to name the
+component's key itself. A path key fails there, so neither `open` nor a joined namespace works on a
+foreign value type.
 
 An owned environmental context allows per-application choices at this same tier. Define separate
 context types and wire the self-targeted component independently on each:
@@ -164,9 +168,12 @@ an operation about itself. Tier 4 extends that choice to a separate target type.
 
 ## Tier 4: one provider per target type
 
-Use a parameter-targeted component when each context must choose behavior for a separate value type.
-The serialized value moves from `Self` to a `Value` parameter, and `Self` becomes the environmental
-context. This defines a different component, `CanSerializeValue<Value>`, from tier 3's `Serialize`.
+Use a parameter-targeted component when each context must choose behavior for a separate value type,
+or when an operation needs the context beside the data. The second reason holds for the program's
+own types too: a provider can compute the area of a `Rectangle` with a scale factor that the
+application holds. The serialized value moves from `Self` to a `Value` parameter, and `Self` becomes
+the environmental context. This defines a different component, `CanSerializeValue<Value>`, from tier
+3's `Serialize`.
 
 Each context uses `open` to select a provider per value type. Here, the applications agree on
 `Vec<u64>` but choose different representations for `Vec<u8>`:
@@ -239,7 +246,8 @@ delegate_components! {
         @ValueSerializerComponent.Vec<u8>: SerializeBytes,
         @ValueSerializerComponent.Vec<Vec<u8>>: SerializeIteratorWith<SerializeHex>,
         @ValueSerializerComponent.Vec<u64>: SerializeIteratorWith,
-        @ValueSerializerComponent.[u8, u64]: UseSerde,
+        @ValueSerializerComponent.<'a, T> &'a T: SerializeDeref,
+        @ValueSerializerComponent.[u64, String]: UseSerde,
     }
 }
 ```
@@ -248,9 +256,11 @@ delegate_components! {
 bytes. The explicit `SerializeHex` argument changes only that nested operation.
 
 The default inner provider preserves the context's choices elsewhere. For `Vec<u64>`,
-`SerializeIteratorWith` uses `UseContext`, so each `u64` resolves to `UseSerde` through the table.
-This local control requires an extra provider parameter and a bound describing the inner operation.
-The higher-ranked bound remains explicit in this example.
+`SerializeIteratorWith` uses `UseContext`, so each item resolves through the table. The items are
+references, `&u64`, so `SerializeDeref` serializes the value behind each one, which then resolves to
+`UseSerde`. This local control requires an extra provider parameter and a bound describing the inner
+operation. A higher-order provider works for a self-targeted component too. The higher-ranked bound
+remains explicit in this example.
 
 ## Choosing a tier
 
@@ -258,11 +268,12 @@ Choose a tier by the scope of the implementation choice:
 
 | Need | Form |
 | --- | --- |
-| One shared implementation | Tier 1: generic function or blanket trait |
+| One shared implementation | Tier 1: `#[cgp_fn]`, a blanket trait, or a generic function |
 | One implementation per type | Tier 2: ordinary trait impls |
 | Reusable providers for a self-targeted component | Tier 3: component wiring |
-| A provider choice per context and target type | Tier 4: parameter-targeted component |
+| A provider choice per context and target type, or an operation that needs the context beside the data | Tier 4: parameter-targeted component |
 | A different choice for one nested operation | Tier 5: higher-order provider |
+| A choice known only at runtime (since `cgp` v0.9.0) | [`#[derive_dyn]` and `UseDyn`](wiring.md#choosing-a-provider-at-runtime), on tier 3 or 4 |
 
 Tiers 1 and 2 use plain Rust. Tier 3 preserves the consumer interface and supports both retrofitting
 a value trait and selecting implementations for an application. Tier 4 changes the interface to
@@ -270,9 +281,9 @@ separate the
 context from the target. Tier 5 adds local control over nested calls.
 
 Start by deciding whether `Self` represents the data or the application. If it represents the
-application, use a target parameter when the operation concerns a separate type whose behavior must
-vary by application. Add an explicit inner provider only when a nested call must differ from that
-context's normal choice.
+application, use a target parameter when the operation needs the application beside a separate type,
+or when that type's behavior must vary by application. Add an explicit inner provider only when a
+nested call must differ from that context's normal choice.
 
 Read these references for the rules and the complete example:
 
