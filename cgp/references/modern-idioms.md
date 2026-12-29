@@ -405,7 +405,8 @@ Keep explicit syntax where it expresses a requirement the preferred shorthand do
   bounds on `Self`. Use `#[cgp_impl(Self)]` with an explicit concrete context for a direct
   consumer impl.
 - **Configurable getter:** Use `#[cgp_getter]` when wiring must choose the source field per context.
-- **Explicit provider impl:** Write the raw provider-trait form when the shorthand cannot express the implementation.
+- **Explicit provider impl:** Write the raw provider-trait form only when you want that form
+  itself.
 - **Local associated type:** Keep `Self::Output` qualified when the definition declares `Output` itself.
 
 For routine providers, dependencies, and field reads, use the modern forms above.
