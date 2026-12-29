@@ -111,6 +111,14 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** the runners and the runtime have paths in `DefaultNamespace`, under
+  `@cgp.extra.run` and `@cgp.extra.runtime`. In a context that joins it, a bare key of theirs and an
+  impl of `CanSendRun` on the context fail with `E0119`. On v0.8.0, they have no path. See
+  [handlers](handlers.md#task-runners).
+- **`cgp` v0.9.0:** `MonadLayer` replaces `ContainsValue` and `LiftValue`, and the associated types
+  of `MonadicBind` and `MonadicTrans` are `Bound` and `Stacked`. On v0.8.0, they are `Provider` and
+  `M`. Only a program with a monad of its own names them. See
+  [handlers](handlers.md#composing-through-a-monad).
 - **`cgp` v0.9.0:** the input of `CanComputeRef`, `CanTryComputeRef`, `CanComputeAsyncRef`, and
   `CanHandleRef` may be `str` or a slice, `PromoteRef` hands a `String` to a provider that borrows
   a `str`, and a nested `UseDelegate` table takes `str` as a key. On v0.8.0, each fails to compile:

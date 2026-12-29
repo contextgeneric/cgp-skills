@@ -147,6 +147,14 @@ A context can select task providers by `Code`. With `RunnerComponent` delegated 
 different providers. A runner uses `HasRuntime` for runtime access. See [recovering `Send`
 bounds](#recovering-send-bounds) for the `CanSendRun` pattern.
 
+Since `cgp` v0.9.0, both runners have paths under `@cgp.extra.run` in `DefaultNamespace`, and
+`RuntimeTypeProviderComponent` and `RuntimeGetterComponent` under `@cgp.extra.runtime`. A context
+that joins the namespace wires them there, as `@cgp.extra.run.RunnerComponent.ActionA: RunA`, and
+fails with `E0119` on a bare key and on an impl of `CanSendRun` for the context itself. Write that
+proxy as a provider for the concrete context, with the header `impl SendRunner<ActionA> for App`
+under `#[cgp_impl(new SendA)]`, and wire it at `@cgp.extra.run.SendRunnerComponent.ActionA`. On
+v0.8.0, the four have no path, and such a context uses the bare keys.
+
 ## The runtime
 
 CGP keeps runtime access abstract so code can use a production executor, a test mock, or another
@@ -517,6 +525,12 @@ through `TryPromote`, apply `M` as a transformer over `AndThenMonadic`
 (`M: MonadicTrans<AndThenMonadic>`, so the outer error layer is `AndThenMonadic`'s), and wrap the
 result again. Calls through `try_compute` or `handle` therefore stop on the context’s error type as
 well.
+
+A monad of your own is a marker with an impl of `MonadicBind<Cont>`, whose associated type `Bound`
+is a step that you write as a `Computer`. Since `cgp` v0.9.0, implement `MonadLayer<Output>`, with
+the value that goes on and `lift`, to stack a `Result` monad inside it, and `MonadicTrans<M>`, with
+`Stacked`, for the fallible members. On v0.8.0, `ContainsValue` and `LiftValue` stand in place of
+`MonadLayer`, and the two associated types are `Provider` and `M`.
 
 ## Recovering `Send` bounds
 
