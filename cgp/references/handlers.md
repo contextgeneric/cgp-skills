@@ -228,10 +228,16 @@ the full type in a fallible computer's signature, as `Result<(), std::io::Error>
 bundles pass the `Err` through unconverted, so `E` must be the context's `HasErrorType::Error`, or
 the fallible members fail with `E0271`.
 
-Generic parameters and `where` bounds are preserved on the provider impl. A `&Value` parameter
-becomes a borrowed entry in the input tuple, and `PromoteRef` entries support the `*Ref` components.
-The generated `Add` provider can therefore serve `compute`, `try_compute`, `compute_async`, and
-`handle`.
+Generic parameters and `where` bounds are preserved on the provider impl. The members that a
+provider answers follow from its function. `Add` serves `compute`, `try_compute`, `compute_async`,
+and `handle`, and an `async` function only the async ones. The `*Ref` components need a function
+with one parameter that it takes by reference, as `&Value`, `&str`, or `&[T]`, and an output that
+does not borrow from it.
+
+Write the lifetime of a returned borrow, as `fn first<'a>(text: &'a str) -> &'a str`, since the
+macro does not fill in one that the signature leaves out. Name the provider in the attribute when
+the function's name gives that of a type, as `#[cgp_computer(MakeCircle)]` on
+`fn circle(…) -> Circle` (`E0428`).
 
 `#[cgp_producer]` generates a `Producer` from a function without arguments and uses
 `PromoteProducer` to support the other handler forms:
@@ -277,6 +283,11 @@ delegate_components! {
 }
 // input 5 over foo=2, bar=3, baz=4 -> ((5 * 2) + 3) * 4
 ```
+
+A pipeline of two or more stages serves no `*Ref` component. Wire
+`ComputerRefComponent: PromoteRef<PipeHandlers<…>>`, with a first stage that takes a borrow. A
+`#[cgp_producer]` provider can be the first stage, and one written by hand goes in as
+`Promote<P>`.
 
 `ReturnInput` returns its input unchanged, ignoring the context and tag. Fallible forms wrap the
 input in `Ok`. Use it as a placeholder stage that preserves the result of surrounding computations.
