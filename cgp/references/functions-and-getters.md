@@ -963,7 +963,7 @@ These online references describe these constructs:
 - [`#[cgp_getter]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/macros/cgp_getter.md)
 - [`UseField`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/use_field.md)
 - [`UseFieldRef`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/use_field_ref.md)
-- [`CopyField`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/copy_field.md) and
-  [`CloneField`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/clone_field.md),
+- [`CopyField`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/traits/value_getter.md) and
+  [`CloneField`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/traits/value_getter.md),
   since `cgp` v0.9.0
 - [implicit-arguments concept](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/concepts/implicit-arguments.md)
