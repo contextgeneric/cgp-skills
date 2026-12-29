@@ -60,9 +60,12 @@ The generated names identify these roles:
 | `__Last__` | Since `cgp` v0.9.0, a composite builder's unnamed last output |
 | `__Chain{c}Step{s}__` | Since `cgp` v0.9.0, an unnamed intermediate output in a composite builder's chain `c`, which a matching step of a later chain shares |
 
-Generated references to CGP constructs use `::cgp::macro_prelude::<Name>`. This allows expansions to
-compile when the crate has `cgp` in scope without separate imports for every generated name. Do not
-write these internal paths yourself.
+Generated references to CGP constructs use `::cgp::macro_prelude::<Name>`. This allows expansions
+to compile when the crate has `cgp` in scope without separate imports for every generated name. Do
+not write these internal paths yourself, and do not import from `cgp::macro_prelude`, also when a
+nightly compiler proposes it. The path is fixed, so a project that renames the dependency gets an
+`E0433`, "cannot find `cgp` in the crate root", from the macros. Write
+`extern crate my_cgp as cgp;` in the crate root then.
 
 ---
 
