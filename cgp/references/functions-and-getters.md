@@ -595,7 +595,9 @@ context and every module generic, as `Amount<Context>` or `Tag<Context, T>`:
   types, so `#[derive(Clone, Debug)]` works for a context that is neither `Clone` nor `Debug` as
   long as its currency and quantity are.
 - **Context fields:** a context stores a module type through the alias, as `Amount<App>`. A field
-  typed `<App as Transfers>::Amount` overflows with `E0275`.
+  typed `<App as Transfers>::Amount` overflows with `E0275`, and so does `Amount<App>` when a type
+  trait behind it has `Send` as a supertrait; see [abstract
+  types](abstract-types.md#fields-of-a-contexts-own-abstract-types).
 - **Inside the module:** write the bare name everywhere. In a signature or a body's type position, a
   public type becomes `Self::Amount` and a private one its alias over `Self`; in a struct literal or
   a pattern, `transfers_types::Amount`, whose parameters the compiler infers.

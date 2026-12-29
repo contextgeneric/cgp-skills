@@ -53,7 +53,9 @@ pub trait HasNameType {
 
 The associated type determines the default provider name. `type Name;` produces `NameTypeProvider`
 and `NameTypeProviderComponent`. Override the provider name with an argument such as
-`#[cgp_type(ProvideName)]`.
+`#[cgp_type(ProvideName)]`. The associated type must be sized, and cannot have parameters or a
+`where` clause. For an unsized or generic associated type, use `#[cgp_component]` with a provider
+written by hand.
 
 Bounds on the associated type apply throughout the expansion. For example, `type Name: Clone;`
 requires the concrete type selected by the context to implement `Clone`. Since `cgp` v0.9.0, a bound
@@ -360,6 +362,46 @@ shapes need not define scalar types themselves. Changing the context's wiring fr
 The same pattern shares an error type across an application. `HasErrorType` is defined with
 `#[cgp_type]`, and fallible providers use the context's common `Self::Error`; see [error
 handling](error-handling.md).
+
+## Fields of a context's own abstract types
+
+A context's field can hold a type that the context itself chooses. Name it through the context, as
+`<App as HasQuantityType>::Quantity`, or as `Amount<App>` for a `#[cgp_module]` type since `cgp`
+v0.9.0. Two cases fail with `E0275`, "overflow evaluating the requirement", at the field and at the
+wiring:
+
+- **The bare abstract type is the last field.** Put another field last.
+- **The type trait has `Send` as a supertrait,** as `trait HasQuantityType: Send`. The field fails
+  in any position, and `Amount<App>` fails too. When the trait is yours, put the bound on the type,
+  as `type Quantity: Send`.
+
+Otherwise, take the types from a table. A unit struct wires them, the fields name them through it,
+and the context delegates its type components to it:
+
+```rust
+pub struct AppTypes;
+
+delegate_components! {
+    AppTypes {
+        QuantityTypeProviderComponent: UseType<u64>,
+    }
+}
+
+#[derive(HasField)]
+pub struct App {
+    pub name: String,
+    pub limit: <AppTypes as HasQuantityType>::Quantity,
+}
+
+delegate_components! {
+    App {
+        QuantityTypeProviderComponent: AppTypes,
+    }
+}
+```
+
+An impl by hand on the context, `impl HasQuantityType for App { type Quantity = u64; }`, in place of
+the wiring entry avoids both failures as well, and so does the concrete type in the field.
 
 ## Related references
 
