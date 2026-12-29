@@ -75,9 +75,9 @@ delegate_components! {
 The geometry entries both select `RectangleGeometry`, while `GreeterComponent` selects `GreetHello`.
 The bracketed form has the same effect as listing each geometry entry separately.
 
-Add `new` before the target to declare its struct along with its wiring. This is the usual way to
-define an **aggregate provider**, a zero-sized provider that delegates a group of components to
-other providers:
+Add `new` before the target to declare its struct along with its wiring. Since `cgp` v0.9.0, a doc
+comment above `new` goes to that struct. This is the usual way to define an **aggregate provider**,
+a zero-sized provider that delegates a group of components to other providers:
 
 ```rust
 delegate_components! {

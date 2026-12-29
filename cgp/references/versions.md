@@ -126,6 +126,11 @@ newest first.
   each fails with errors on the generated impls. For the first three, declare the trait with
   `#[cgp_component]` there and write its provider by hand. For the last, write the trait by its
   path. See [abstract types](abstract-types.md).
+- **`cgp` v0.9.0:** `#[use_provider]` takes a comma-separated list, and a bound that binds an
+  associated type or has a `for<'a>`. On v0.8.0, write one attribute for each provider, and put
+  such a bound into the `where` clause. See [higher-order providers](higher-order-providers.md).
+- **`cgp` v0.9.0:** a `new` table of `delegate_components!` takes a doc comment for its struct. On
+  v0.8.0, the comment is rejected. See [wiring](wiring.md).
 - **`cgp` v0.9.0:** `#[prefix]` rejects a path that ends in the component's own marker, such as
   `@app.GreeterComponent`, since the macro adds the marker. On v0.8.0, the route holds it twice, so
   entries with a type argument are not found: write `#[prefix(@app in Ns)]`. See

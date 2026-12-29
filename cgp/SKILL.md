@@ -352,7 +352,7 @@ generated code and legacy implementations, and some advanced cases still require
 | require an inner provider | `#[use_provider(P: Trait)]` | `where P: Trait<Self>` |
 | name an abstract type (e.g. `Error`) | `#[use_type(Trait.Type)]` + the bare alias | `: Trait` supertrait + `Self::Type` |
 | pass several args to `#[uses]` / `#[use_type]` | one attribute, comma-separated | repeating the same attribute |
-| bind several inner providers with `#[use_provider]` | one attribute per provider | a comma-separated list of pairs (it does not parse) |
+| bind several inner providers with `#[use_provider]` (since `cgp` v0.9.0) | one attribute, comma-separated | one attribute per provider, which v0.8.0 needs |
 | add a supertrait that contributes methods | `#[extend(Trait)]` | native `pub trait …: Supertrait` |
 | group functions with the concrete types they share, which hold abstract types (since `cgp` v0.9.0) | `#[cgp_module]` on an inline module | a `#[cgp_fn]` per function, with each struct generic over the abstract types by hand |
 | build or read a module's struct outside the module (since `cgp` v0.9.0) | `#[use_type(Transfers.{open Amount})]` | a plain `Transfers.Amount` import, which keeps the type opaque |
@@ -574,8 +574,8 @@ the required bounds:
 - **Per-type dispatch:** Use `open` or a namespace when defining new components.
 
 Combine multiple `#[uses]` or `#[use_type]` arguments in one comma-separated attribute, as in
-`#[uses(A, B)]` or `#[use_type(T.X, U.Y)]`. Each `#[use_provider]` binds one provider, so use a
-separate attribute for each binding.
+`#[uses(A, B)]` or `#[use_type(T.X, U.Y)]`. Since `cgp` v0.9.0, `#[use_provider]` takes a list too,
+as `#[use_provider(A: X, B: Y)]`; v0.8.0 needs a separate attribute for each provider.
 
 Use `#[use_type]`'s equality form to fix an abstract type to a concrete type. For example,
 `#[use_type(HasErrorType.{Error = AppError})]` replaces

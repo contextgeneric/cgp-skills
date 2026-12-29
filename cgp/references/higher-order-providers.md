@@ -51,19 +51,21 @@ The attribute turns `InnerCalculator: AreaCalculator` into `InnerCalculator: Are
 making the examples equivalent. Additional trait arguments retain their order after the inserted
 context.
 
-Each attribute accepts one provider type followed by a colon and provider-trait bounds joined by
-`+`. Use a separate attribute for each inner provider:
+The attribute accepts a comma-separated list. Each item is a provider type, a colon, and
+provider-trait bounds joined by `+`:
 
 ```rust
-#[use_provider(A: AreaCalculator)]
-#[use_provider(P: PerimeterCalculator)]
+#[use_provider(A: AreaCalculator, P: PerimeterCalculator)]
 ```
 
-Do not combine provider bindings with commas. `#[use_provider(A: TraitA, B: TraitB)]` fails with
-`expected +` because the parser expects more bounds for `A`. To require several traits on one
-provider, write `#[use_provider(Inner: AreaCalculator + PerimeterCalculator)]`. This differs from
-the comma-separated lists supported by `#[uses]` and `#[use_type]`. `#[use_provider]` also works on
+To require several traits on one provider, write
+`#[use_provider(Inner: AreaCalculator + PerimeterCalculator)]`. A bound may bind an associated type,
+as `Count: Computer<Code, Input, Output = u32>`, or have a `for<'a>`. `#[use_provider]` also works on
 `#[cgp_fn]`.
+
+The list and those bounds need `cgp` v0.9.0. On v0.8.0, a comma fails with `expected +`: use a
+separate attribute for each inner provider, and put a bound with a binding into the `where` clause,
+as `Count: Computer<Self, Code, Input, Output = u32>`.
 
 `#[use_provider]` changes bounds only; it does not rewrite calls. Invoke the inner provider
 explicitly with `InnerCalculator::area(self)`. A bare `#[use_provider(InnerCalculator)]` on an

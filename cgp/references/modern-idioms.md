@@ -117,9 +117,9 @@ bounds, though the simple `Trait<Params>` form is preferred. For an abstract-typ
 [`#[use_type]` equality form](#abstract-types). Keep explicit
 bounds for traits whose associated types you would not import, such as `Iterator<Item = u8>`.
 
-Give each inner provider its own `#[use_provider]` attribute. A comma-separated list of
-provider-and-trait pairs does not parse. To require several traits on one provider, join its bounds
-with `+`.
+List several inner providers in one `#[use_provider]`, as `#[use_provider(A: TraitA, B: TraitB)]`,
+since `cgp` v0.9.0. On v0.8.0, the list does not parse, so give each provider its own attribute. To
+require several traits on one provider, join its bounds with `+`.
 
 ## Reading fields
 

@@ -313,11 +313,13 @@ accepted, but use `#[use_type]` to constrain an abstract type and rewrite its us
 `where` predicates, including associated-type equality. `#[impl_generics]` adds parameters only to
 the generated impl, leaving the trait's parameters unchanged.
 
-`#[use_provider]` accepts one provider per attribute. Join several bounds on that provider with `+`,
-and use separate attributes for different providers. A comma-separated list of provider-and-trait
-pairs fails with `expected +`. The attribute turns a bound such as `AreaCalculator` into
-`AreaCalculator<Self>` and adds it to the impl's `where` clause. It does not rewrite the body:
-call `Provider::method(self)` explicitly.
+`#[use_provider]` accepts a comma-separated list of providers, each with bounds joined by `+`. A
+bound may bind an associated type, as `Count: Computer<Code, Input, Output = u32>`, or have a
+`for<'a>`. Both the list and such a bound need `cgp` v0.9.0: on v0.8.0, a comma fails with
+`expected +`, so write one attribute per provider, and a bound with a binding goes into the `where`
+clause with `<Self>`. The attribute turns a bound such as `AreaCalculator` into
+`AreaCalculator<Self>` and adds it to the impl's `where` clause. It does not rewrite the body: call
+`Provider::method(self)` explicitly.
 
 Since `cgp` v0.9.0, `#[handle_error]` takes an optional comma-separated list of source error types,
 each adding a `CanRaiseErrorWithContext<Type>` bound to a method with a receiver and a
