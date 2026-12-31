@@ -303,9 +303,10 @@ key a first-parameter value either on its own or per later parameter, never both
 that dispatches on the input alone cannot key any code on its own.
 
 A key that leaves out a parameter's segment, such as `@ComputerComponent.Shape` for an input
-`Shape`, keys the first parameter instead. `cargo cgp check` then names the missing segment and the
-generic key to write, `@ComputerComponent.<Code> Code.Shape`, unless the table keys `Shape` under a
-concrete code, which that key would overlap.
+`Shape`, keys the first parameter instead. `cargo cgp check` then names the whole path that the
+lookup reads, such as `@ComputerComponent.Area.Shape`, and the short key as a similar one. Write
+the missing segment, as `@ComputerComponent.<Code> Code.Shape`, unless the table keys a code on
+its own or `Shape` under a concrete code, which the generic key would overlap.
 
 Use full namespace paths when the context joins a namespace that registers the component with
 `#[prefix(...)]`. Opening that same component at its bare name conflicts with its namespace route.
