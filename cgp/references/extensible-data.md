@@ -334,9 +334,9 @@ The partial record's markers order the steps, as they order `build_field` calls:
   The source therefore returns an owned value rather than one borrowed from `self`.
 - **`Result` fields:** a source that returns `Result<T, E>` builds a field of type `T`. For a
   field whose own type is a `Result`, return an alias of another name.
-- **`#[extend_where]`:** a predicate that is not on `Self` fails beside `#[builder]`. Write the
-  bound in the function's `where` clause, or in `#[generics(T: Clone)]` for a parameter of a
-  module.
+- **Predicates and supertraits:** a step repeats the function's `#[use_type]` imports and
+  `#[extend_where]` predicates. It does not know a type of an `#[extend]` supertrait, as
+  `Self::Unit` (`E0220`); import the type with `#[use_type]`.
 
 A step called before the field it reads fails with an `E0599`. The error names the source trait but
 not the field:
