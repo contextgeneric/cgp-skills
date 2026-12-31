@@ -213,10 +213,10 @@ pub fn load_level(&self, path: &str) -> Result<u32, Error> {
 }
 ```
 
-Never put an attribute directly on a magic method. The rewrite drops it, so a call under a `#[cfg]`
-runs in every configuration, without an error. Put the attribute on a block around the call, as
-`#[cfg(feature = "strict")] { check().raise_error::<CheckError>()?; }`. A `let` and a statement that
-ends in `?` keep theirs.
+A magic method gives a `Result`, so other methods may follow it, as in
+`check().raise_error::<CheckError>().ok()`. An attribute on a magic method acts as on any other
+call, so a `#[cfg]` removes it. The bound of a removed call stays, so its source type has to exist
+in every configuration, and the context needs its raiser.
 
 The attribute imports the error as the bare `Error`, unless the item already imports it, plainly,
 pinned, or under an alias such as `AppError`. The import hides another type of that name, so under
