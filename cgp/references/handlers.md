@@ -385,8 +385,8 @@ These failures and limits hold since `cgp` v0.9.0:
   `&self` or `&mut self` with an elided or a method lifetime only as `'static`. A receiver borrowed
   for a lifetime parameter of the trait, as `&'a self` in `CanPrefix<'a>`, takes the enum's own
   lifetime.
-- **Lifetimes and futures:** a lifetime bound in a parameter list, and a returned
-  `impl Future<Output = T> + Send`, fail as they do under
+- **Lifetimes and futures:** a bound on the receiver's lifetime in a method's parameter list, and
+  a returned `impl Future<Output = T> + Send`, fail as they do under
   [`#[derive_dispatch]`](wiring.md#dispatching-an-enum-on-its-variants).
 
 On v0.8.0, each method generates a per-variant computer named `Compute` plus the method name, from
