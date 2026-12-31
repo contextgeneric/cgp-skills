@@ -160,8 +160,9 @@ newest first.
   `#[cgp_component]` there and write its provider by hand. For the last, write the trait by its
   path. See [abstract types](abstract-types.md). The associated type of a `#[cgp_getter]` or a
   `#[cgp_auto_getter]` trait takes the same bounds. On v0.8.0, `#[cgp_getter]` refuses all of
-  them, and `#[cgp_auto_getter]` and `#[blanket_trait]` refuse only the shared name. See
-  [functions and getters](functions-and-getters.md#cgp_auto_getter).
+  them, and `#[cgp_auto_getter]` refuses only the shared name. See
+  [functions and getters](functions-and-getters.md#cgp_auto_getter). An associated type of a
+  `#[blanket_trait]` trait may be named like the trait in its bound since v0.9.0 as well.
 - **`cgp` v0.9.0:** `#[use_provider]` takes a comma-separated list, and a bound that binds an
   associated type or has a `for<'a>`. On v0.8.0, write one attribute for each provider, and put
   such a bound into the `where` clause. See [higher-order providers](higher-order-providers.md).
