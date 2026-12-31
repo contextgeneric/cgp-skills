@@ -178,11 +178,12 @@ argument; wire the wrapper to `Display…` or `Debug…`, which copy the detail 
 ## When a backend is not needed
 
 The generic providers in `cgp-error-extra` already cover two of the four roles.
-`UseType<anyhow::Error>` sets the error type exactly as `UseAnyhowErrorType` does, and `RaiseFrom`
-raises a standard error exactly as `RaiseAnyhowError` does. A context that only raises standard
-errors and never wraps them needs no backend. A context whose errors form a closed set is often
-better served by its own error enum with `UseType<AppError>` and `RaiseFrom`, which keeps every
-variant matchable.
+`UseType<anyhow::Error>`, or since `cgp` v0.9.0 the statement
+[`type Error = anyhow::Error;`](abstract-types.md#binding-a-concrete-type-with-type), sets the
+error type exactly as `UseAnyhowErrorType` does, and `RaiseFrom` raises a standard error exactly
+as `RaiseAnyhowError` does. A context that only raises standard errors and never wraps them needs
+no backend. A context whose errors form a closed set is often better served by its own error enum
+with `UseType<AppError>` and `RaiseFrom`, which keeps every variant matchable.
 
 A backend adds what the generic providers lack. Its wrappers attach a detail to the error, where the
 generic `DiscardDetail` drops it and the generic `DebugError`/`DisplayError` forward it to

@@ -281,9 +281,10 @@ check_components! {
 ```
 
 The combined macro derives checks only for component keys in the plain `Component: Provider` form
-and its `->` variant. Advanced forms still generate delegation impls but remain silently unchecked.
-These include `open` with `@`-path keys, `=>` redirects, and namespace joins. The macro does not
-warn that a table is only partly checked.
+and its `->` variant, and since `cgp` v0.9.0 for a `type Name = String;` statement with a plain
+key, whose attributes stand in front of `type`. Advanced forms still generate delegation impls but
+remain silently unchecked. These include `open` with `@`-path keys, `=>` redirects, and namespace
+joins. The macro does not warn that a table is only partly checked.
 
 Per-layer higher-order checks also require a separate check block. They need concrete provider
 choices that the combined macro cannot infer from delegation alone.

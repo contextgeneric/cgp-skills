@@ -533,8 +533,8 @@ pub struct App {
 
 delegate_components! {
     App {
-        CurrencyTypeProviderComponent: UseType<String>,
-        QuantityTypeProviderComponent: UseType<u64>,
+        type currency_type_provider::Currency = String;
+        type quantity_type_provider::Quantity = u64;
     }
 }
 

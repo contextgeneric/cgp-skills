@@ -135,8 +135,11 @@ CgpGetterArgs -> CgpComponentArgs   // default provider: strip leading `Has`, ap
 
 `#[cgp_type]` derives the default provider name from the associated type: `type Scalar;` produces
 `ScalarTypeProvider` and `ScalarTypeProviderComponent`. It adds a `UseType<T>` blanket impl that
-supplies `T` and a `WithProvider` impl adapting the built-in `TypeProvider`. See
-[abstract-types](abstract-types.md).
+supplies `T` and a `WithProvider` impl adapting the built-in `TypeProvider`. Since `cgp` v0.9.0,
+the key stands in a public module beside the trait, `scalar_type_provider`, and is exported beside
+the trait too. The module also holds the short name `Scalar`, an alias of the key for a `type`
+statement. The module's name is that of the provider trait in snake case, so
+`#[cgp_type(ProvideScalar)]` gives `provide_scalar`. See [abstract-types](abstract-types.md).
 
 `#[cgp_getter]` derives its provider name by removing a leading `Has` and appending `Getter`, so
 `HasName` produces `NameGetter`. A trait whose name does not start with `Has` gets no default and
@@ -447,7 +450,9 @@ TargetType    -> Type
 
 TableBody     -> Statement* ( Mapping ( `,` Mapping )* `,`? )?
 
-Statement     -> OpenStmt | NamespaceStmt | ForStmt
+Statement     -> TypeStmt | OpenStmt | NamespaceStmt | ForStmt
+
+TypeStmt      -> `type` Key `=` Type `;`      // since cgp v0.9.0
 
 OpenStmt      -> `open` ( `{` ( Type ( `,` Type )* `,`? )? `}` | Type ) `;`
 
@@ -476,9 +481,9 @@ ProviderValue -> Type
 InnerTable    -> IDENTIFIER BoundFreeGenerics? `{` TableBody `}`
 ```
 
-Place every `open`, `namespace`, and `for` statement before mappings. The parser reads statements
-first, so one appearing after `Key: Value` fails to parse. A leading generic list applies to the
-target table, and `new` also declares the target struct.
+Place every `type`, `open`, `namespace`, and `for` statement before mappings. The parser reads
+statements first, so one appearing after `Key: Value` fails to parse. A leading generic list
+applies to the target table, and `new` also declares the target struct.
 
 Choose the mapping operator according to the lookup required. `:` selects a provider directly. `->`
 forwards the same key to another table and adds a `Value: DelegateComponent<Key>` bound. `=>`
@@ -521,6 +526,13 @@ Each plain `Key: Provider` mapping generates `DelegateComponent<Key>` with `Dele
 a forwarding `IsProviderFor` impl. The latter carries the selected provider’s dependencies through
 the target.
 
+Since `cgp` v0.9.0, `type Key = T;` generates what `Key: UseType<T>` does, with the bound
+`Key: IsTypeComponent` on the `DelegateComponent` impl. The bound refuses a key that is not that
+of an abstract type. For an `@`-path, it asks the first segment that is a type. A path without one
+is rejected with
+``this path names no component; a `type` statement binds the key of an abstract type``. See
+[abstract types](abstract-types.md#binding-a-concrete-type-with-type).
+
 `open Component;` delegates the component to `RedirectLookup<Target, PathCons<Component, Nil>>`. A
 corresponding `@Component.Value: Provider` entry stores the provider under
 `PathCons<Component, PathCons<Value, __Wildcard__>>`. The tail is a generic `__Wildcard__`, so the
@@ -537,7 +549,9 @@ DelegateAndCheck -> TableAttr? Generics? `new`? TargetType `{` TableBody `}`
 
 TableAttr        -> `#` `[` `check_trait` `(` IDENTIFIER `)` `]`
 
-TableBody        -> Statement* ( CheckedMapping ( `,` CheckedMapping )* `,`? )?
+TableBody        -> CheckedStatement* ( CheckedMapping ( `,` CheckedMapping )* `,`? )?
+
+CheckedStatement -> EntryAttr? TypeStmt | Statement
 
 CheckedMapping   -> EntryAttr? Mapping
 
@@ -547,9 +561,9 @@ EntryAttr        -> `#` `[` `check_params` `(` ( Type ( `,` Type )* `,`? )? `)` 
 
 The table accepts only the one `#[check_trait]` attribute. The wiring half accepts the same
 `Mapping`, `Key`, `ProviderValue`, and `Statement` forms as `delegate_components!`. The checking
-half derives assertions only for component-name keys: `SingleKey` or `MultiKey` under `:` or `->`.
-Path keys, `=>` redirects, and `open`, `namespace`, and `for` statements remain silently unchecked.
-Use separate wiring and check blocks for these forms.
+half derives assertions only for component-name keys: `SingleKey` or `MultiKey` under `:` or `->`,
+or in a `type` statement. Path keys, `=>` redirects, and `open`, `namespace`, and `for` statements
+remain silently unchecked. Use separate wiring and check blocks for these forms.
 
 The generated check trait defaults to `__CanUse{Context}`, distinct from `check_components!`’s
 `__Check{Context}`. Both can therefore appear in one module. Each mapping accepts at most one entry
@@ -781,6 +795,13 @@ locate the syntax to change:
 
 - **`expected :` near `open`, `namespace`, or `for`:** A statement usually appears after a mapping.
   Move all statements before the mappings.
+- **``expected `;` `` or ``expected `=` `` on a `type` statement:** The statement ends with `;` and
+  not with `,`, takes no bound on its left side, and needs the `@` in front of a path.
+- **"The name is defined multiple times" on a `#[cgp_type]` trait:** Since `cgp` v0.9.0, a module
+  or a type beside the trait clashes with the key's module when it has the same name (`E0428` or
+  `E0255`), and so does a key that `name:` calls like the type. A provider trait such as `Move`
+  gives no module name and is rejected. Give the item, the key, or the provider trait another
+  name.
 - **Unsupported entry attribute:** `delegate_components!` and `cgp_namespace!` reject attributes on
   entries. Remove the attribute or use the macro that supports it.
 - **Rejected const generic:** Component-trait parameters and provider-trait arguments must fit the

@@ -68,10 +68,14 @@ delegate_components! {
 }
 ```
 
-The example imports the shared `Error` into `CanValidate` and selects `String` for `App`. The
-standalone backends `cgp-error-anyhow`, `cgp-error-eyre`, and `cgp-error-std` provide error-type
-providers for their respective libraries; see [error backends](error-backends.md). A context can
-also choose the type directly with `impl HasErrorType for App { type Error = String; }`.
+The example imports the shared `Error` into `CanValidate` and selects `String` for `App`. Since
+`cgp` v0.9.0, the table can write `type error_type_provider::Error = String;` instead, after
+`use cgp::core::error::error_type_provider;`. Where the module does not name the abstract `Error`
+itself, import the short name `error_type_provider::Error` and write
+[`type Error = String;`](abstract-types.md#binding-a-concrete-type-with-type). The standalone
+backends `cgp-error-anyhow`, `cgp-error-eyre`, and `cgp-error-std` provide error-type providers
+for their respective libraries; see [error backends](error-backends.md). A context can also choose
+the type directly with `impl HasErrorType for App { type Error = String; }`.
 
 ## `CanRaiseError` and `CanWrapError`
 

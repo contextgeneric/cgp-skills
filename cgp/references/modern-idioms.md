@@ -296,6 +296,38 @@ The equality form is supported on `#[cgp_impl]` and `#[cgp_fn]`, and since `cgp`
 `#[cgp_module]` and `#[cgp_builder]`, where it produces an impl-side bound. `#[cgp_component]`
 rejects it.
 
+### Binding the concrete type
+
+Since `cgp` v0.9.0, bind an abstract type in a wiring table with a `type` statement. The older
+entry names the component's long key and the provider `UseType`:
+
+```rust
+use cgp::core::error::ErrorTypeProviderComponent;
+
+delegate_components! {
+    App {
+        ErrorTypeProviderComponent: UseType<AppError>,
+    }
+}
+```
+
+The statement names the type itself, by a short name of the key from its module:
+
+```rust
+use cgp::core::error::error_type_provider::Error;
+
+delegate_components! {
+    App {
+        type Error = AppError;
+    }
+}
+```
+
+Both forms compile in v0.9.0, and only the first one on v0.8.0. Keep the entry for a provider
+other than `UseType`, such as `ErrorTypeProviderComponent: UseAnyhowErrorType`. Import the short
+name only where the context is wired. See [abstract
+types](abstract-types.md#binding-a-concrete-type-with-type).
+
 ## Supertraits
 
 Add supertraits that contribute methods with [`#[extend(...)]`](functions-and-getters.md). It

@@ -100,6 +100,28 @@ checks.
 A leading generic list applies the wiring to a family of types. For example,
 `delegate_components! { <T> MyContext<T> { … } }` defines entries for every `MyContext<T>`.
 
+### Binding an abstract type
+
+Since `cgp` v0.9.0, a `type` statement binds the abstract type of a `#[cgp_type]` trait, before the
+entries of the table:
+
+```rust
+use cgp::core::error::error_type_provider::Error;
+
+delegate_components! {
+    App {
+        type Error = AppError;
+
+        GreeterComponent: GreetHello,
+    }
+}
+```
+
+It means the same as `ErrorTypeProviderComponent: UseType<AppError>`, which v0.8.0 needs. The left
+side is a key by its short or its full name, a list, or an `@`-path. See [abstract
+types](abstract-types.md#binding-a-concrete-type-with-type) for the forms, where to import the
+short name, and the errors.
+
 ### What the macro generates
 
 Each entry generates a `DelegateComponent` impl for lookup and an `IsProviderFor` impl for
@@ -360,7 +382,7 @@ notifications by email or by Slack carries the fields of both providers and the 
 use std::sync::Arc;
 
 use cgp::core::component::{AsDyn, UseDyn};
-use cgp::core::error::{ErrorRaiserComponent, ErrorTypeProviderComponent};
+use cgp::core::error::{ErrorRaiserComponent, error_type_provider};
 use cgp::extra::error::RaiseFrom;
 
 #[cgp_component(Notifier)]
@@ -380,8 +402,8 @@ pub struct App {
 delegate_components! {
     App {
         open ErrorRaiserComponent;
+        type error_type_provider::Error = String;
 
-        ErrorTypeProviderComponent: UseType<String>,
         @ErrorRaiserComponent.String: RaiseFrom,
         NotifierComponent: UseDyn<Symbol!("notifier")>,
     }
@@ -460,7 +482,7 @@ implements the provider trait for `UseDispatch<Inner = UseContext>`, which comes
 
 ```rust
 use cgp::core::component::UseDispatch;
-use cgp::core::error::ErrorTypeProviderComponent;
+use cgp::core::error::error_type_provider;
 
 #[cgp_component(Encoder)]
 #[derive_dispatch]
@@ -478,8 +500,8 @@ pub enum FooBar {
 delegate_components! {
     App {
         open EncoderComponent;
+        type error_type_provider::Error = String;
 
-        ErrorTypeProviderComponent: UseType<String>,
         @EncoderComponent.Foo: EncodeFoo,
         @EncoderComponent.Bar: EncodeBar,
         @EncoderComponent.FooBar: UseDispatch,

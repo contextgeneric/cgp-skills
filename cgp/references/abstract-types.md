@@ -64,14 +64,71 @@ may also name the context as `Self`, a supertrait's type as `Self::Amount`, or a
 like the trait in its bound, as `type Error: Error;`. On v0.8.0, a bound may name only the type
 itself, as `Self::Name`, and other traits and types by a name that differs from the type's.
 
-`#[cgp_type]` differs from a plain component in one extra blanket impl, for the `UseType` provider
-described next. That impl lets a context pick a concrete type without writing a provider of its own.
+`#[cgp_type]` differs from a plain component in one extra blanket impl, for the [`UseType`
+provider](#wiring-a-concrete-type-with-usetype). That impl lets a context pick a concrete type
+without writing a provider of its own. Since `cgp` v0.9.0, the macro also gives the key a short
+name, described next.
+
+## Binding a concrete type with `type`
+
+Since `cgp` v0.9.0, a `type` statement in the wiring table selects the concrete type. Its left side
+is a short name of the key, `Name` for `NameTypeProviderComponent`. `#[cgp_type]` writes it into a
+module beside the trait, which is called like the provider trait in snake case:
+
+```rust
+use crate::types::name_type_provider::Name;
+
+delegate_components! {
+    Person {
+        type Name = String;
+    }
+}
+```
+
+The statement means the same as the entry `NameTypeProviderComponent: UseType<String>`, the form
+that v0.8.0 needs. It stands before the entries of the table and ends with `;`. The key can take
+any form that an entry takes:
+
+- **The full key, or a path of the module:** `type NameTypeProviderComponent = String;`, or
+  `type name_type_provider::Name = String;`. In the module of the trait itself, write the path
+  instead of an import.
+- **A key with arguments or parameters:** `type Value<NameTag> = String;`, or
+  `type <Tag> Value<Tag> = Vec<Tag>;`, with the parameter in front.
+- **A list:** `type [Width, Height] = u32;`.
+- **A path:** `type @cgp.core.error.Error = AppError;` in a context that joins a namespace, where
+  the plain form conflicts with the namespace's route (`E0119`), and `type @Label.u32 = String;`
+  under `open Label;`.
+
+Keep `:` for any other provider, and in the body of a `for` loop.
+
+**Import the short name only in the module that wires the context.** In a signature, a `Name` from
+that module is the key. The trait compiles, and the error comes later, as "expected
+`NameTypeProviderComponent`". Editors offer this import for an unknown `Error` or `Name` in
+ordinary code too, so look for the `…_type_provider` in its path, and write `#[use_type]` instead.
+
+A wrong name on the left side fails in the statement:
+
+- **Another type of that name,** as `std::fmt::Error`: `E0277`,
+  `` `std::fmt::Error` is not the key of an abstract type ``. Import the short name, or write
+  `type error_type_provider::Error = AppError;`.
+- **A trait of that name,** as `std::error::Error`: `E0782`, "expected a type, found a trait".
+- **A name that is not in scope:** `E0425`. rustc proposes the import for a type of the same crate,
+  and not for `Error`, which is at `cgp::core::error::error_type_provider::Error`.
+
+Two mistakes compile. `type Name = Name;` binds the type to its own key, so give the concrete type
+its path, as `type Name = model::Name;`. A wrong key that names a parameter, as
+`type <T> Other<T> = Vec<T>;`, has no effect. A [check](checking.md) of the component finds that
+its wiring is missing.
+
+`IsTypeComponent`, from `cgp::core::component`, marks a key that the statement accepts. A component
+from `#[cgp_component]` whose provider trait has an impl for `UseType` can implement it by hand.
 
 ## Wiring a concrete type with `UseType`
 
-Wire an abstract-type component to `UseType<T>` to select `T` as its concrete type. `#[cgp_type]`
-generates a blanket provider impl for `UseType<__Type__>` that sets the associated type to
-`__Type__`, so the context can name its choice directly in the table:
+Wire an abstract-type component to `UseType<T>` to select `T` as its concrete type. This is the
+form on `cgp` v0.8.0, and the provider behind the `type` statement. `#[cgp_type]` generates a
+blanket provider impl for `UseType<__Type__>` that sets the associated type to `__Type__`, so the
+context can name its choice directly in the table:
 
 ```rust
 delegate_components! {

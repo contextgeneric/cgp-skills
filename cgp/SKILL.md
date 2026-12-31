@@ -314,6 +314,10 @@ Most CGP code is readable once you recognize a handful of shapes:
 - `delegate_components! { Person { GreeterComponent: GreetHello } }` wires the `Person` context. It
   says "for the `Greeter` component, `Person` uses the `GreetHello` provider." After this, `Person`
   implements `CanGreet`.
+- Since `cgp` v0.9.0, `type Error = AppError;` in a wiring table binds the abstract type `Error` to
+  `AppError`. The left side is a short name of the component's key, imported from a module such as
+  `cgp::core::error::error_type_provider`. In older code, read
+  `ErrorTypeProviderComponent: UseType<AppError>`.
 - `check_components! { Person { GreeterComponent } }` is a compile-time assertion that the wiring is
   complete and all transitive dependencies are satisfied.
 - Since `cgp` v0.9.0, `#[cgp_module] pub mod transfers { … }` turns an inline module into one
@@ -355,6 +359,7 @@ generated code and legacy implementations, and some advanced cases still require
 | log from a function or provider (since `cgp` v0.9.0) | `#[handle_log]` and its magic macros, such as `log_info!` | `log_enabled` and `log` calls written by hand |
 | require an inner provider | `#[use_provider(P: Trait)]` | `where P: Trait<Self>` |
 | name an abstract type (e.g. `Error`) | `#[use_type(Trait.Type)]` + the bare alias | `: Trait` supertrait + `Self::Type` |
+| choose the concrete type of an abstract type in a wiring table (since `cgp` v0.9.0) | `type Name = String;`, with the short name from `name_type_provider` | `NameTypeProviderComponent: UseType<String>`, which v0.8.0 needs |
 | pass several args to `#[uses]` / `#[use_type]` | one attribute, comma-separated | repeating the same attribute |
 | bind several inner providers with `#[use_provider]` (since `cgp` v0.9.0) | one attribute, comma-separated | one attribute per provider, which v0.8.0 needs |
 | add a supertrait that contributes methods | `#[extend(Trait)]` | native `pub trait …: Supertrait` |
@@ -394,9 +399,9 @@ explicit imports:
 | `cgp::core::field::functions` | since `cgp` v0.9.0, the copy helper `copy_value` |
 | `cgp::core::field::types` | the list types `Cons`, `Nil`, `Either`, and `Void` behind `Product!` and `Sum!`, `Field`, `Index`, `Life`, `MRef`, and the `Chars` and `Symbol` types behind `Symbol!` |
 | `cgp::core::base::traits` | `StaticFormat`, `ConcatPath` (and `cgp::core::base::types` for `PathCons`); since `cgp` v0.9.0, the kind traits `ErrorImplKind` and `DisplayImplKind` (and `cgp::core::base::types` for `IsImplemented` and `IsUnimplemented`) |
-| `cgp::core::component` | `DelegateComponent`, `IsProviderFor`, `CanUseComponent`, `RedirectLookup`, `UseContext`, `WithProvider`, `WithContext`, `UseFields`, `DefaultImpls1`, `DefaultImpls2`; since `cgp` v0.9.0, `UseDyn`, `AsDyn`, and `UseDispatch` |
+| `cgp::core::component` | `DelegateComponent`, `IsProviderFor`, `CanUseComponent`, `RedirectLookup`, `UseContext`, `WithProvider`, `WithContext`, `UseFields`, `DefaultImpls1`, `DefaultImpls2`; since `cgp` v0.9.0, `UseDyn`, `AsDyn`, `UseDispatch`, and the marker `IsTypeComponent` |
 | `cgp::core::types` | `HasType`, `TypeProvider` |
-| `cgp::core::error` / `cgp::extra::error` | the error wiring keys, and the generic error providers; since `cgp` v0.9.0, the keys `ErrorRaiserWithContextComponent` and `ErrorWrapperWithContextComponent` and the providers `RaiseErrorWithoutContext` and `WrapErrorWithoutContext` in `cgp::core::error` |
+| `cgp::core::error` / `cgp::extra::error` | the error wiring keys, and the generic error providers; since `cgp` v0.9.0, the keys `ErrorRaiserWithContextComponent` and `ErrorWrapperWithContextComponent`, the providers `RaiseErrorWithoutContext` and `WrapErrorWithoutContext`, and the module `error_type_provider` with the short key `Error` in `cgp::core::error` |
 | `cgp::core::log` | since `cgp` v0.9.0, the loggers', the filter's, and the common fields' wiring keys `LoggerComponent`, `LoggerWithContextComponent`, `LogFilterComponent`, and `CommonLogFieldsGetterComponent`, their provider traits `Logger`, `LoggerWithContext`, `LogFilter`, and `CommonLogFieldsGetter`, the level types `LevelTrace` to `LevelError`, the providers `IgnoreLog`, `LogWithoutContext`, `EnableLog`, and `NoCommonLogFields`, `LogSite`, `LogFields`, and the value types `LogValue`, `LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and `LogOption` |
 | `cgp::extra::handler` | the whole handler family: the consumer traits (`CanCompute`, `CanTryCompute`, `CanHandle`, `CanProduce`, and their `Ref` and async forms), the provider traits (`Computer`, `TryComputer`, `AsyncComputer`, `Handler`, `Producer`, and their `Ref` forms) with every marker, the promotion bundles `PromoteComputer`, `PromoteTryComputer`, `PromoteAsyncComputer`, `PromoteHandler`, `PromoteProducer`, and, since `cgp` v0.9.0, `PromoteTryProducer`, and the providers `Promote`, `PromoteAsync`, `PromoteRef`, `TryPromote`, `ReturnInput`, `ComposeHandlers`, `PipeHandlers`, and `UseInputDelegate` |
 | `cgp::extra::dispatch` | every dispatch combinator, the value matchers `MatchWithValueHandlers` and `MatchFirstWithValueHandlers` with their `Ref` and `Mut` forms included |
@@ -639,13 +644,13 @@ reusable unit. A leading **generic list** (`delegate_components! { <T> MyContext
 whole family of contexts at once.
 
 Further **operators** stand where the `:` does, and you will meet them when reading real wiring.
-`Key -> OtherTable` forwards the key to *that table's* own entry for the same key instead of naming a
-provider. `Key => @path` redirects the lookup along a type-level path, and the `open` statement
-below is its sugared special case. Those operators, the `@`-path key forms, and the `namespace` and
-`for` statements belong to one shared body grammar that `cgp_namespace!` and
-`delegate_and_check_components!` reuse in full. [wiring](references/wiring.md) and
-[macro-grammar](references/macro-grammar.md) carry it, and all of the forms combine inside a single
-block.
+`Key -> OtherTable` forwards the key to *that table's* own entry for the same key instead of
+naming a provider. `Key => @path` redirects the lookup along a type-level path, and the `open`
+statement below is its sugared special case. Those operators, the `@`-path key forms, and the
+`namespace`, `for`, and, since `cgp` v0.9.0, `type` statements belong to one shared body grammar
+that `cgp_namespace!` and `delegate_and_check_components!` reuse in full.
+[wiring](references/wiring.md) and [macro-grammar](references/macro-grammar.md) carry it, and all
+of the forms combine inside a single block.
 
 The target of `delegate_components!` is therefore not always a context. It is either a concrete
 context (as `Person` is above) or an aggregate provider (as `MyComponents` is). This distinction
@@ -767,7 +772,7 @@ implements the provider trait for `UseDispatch<Inner = UseContext>`, from `cgp::
 
 ```rust
 use cgp::core::component::UseDispatch;
-use cgp::core::error::ErrorTypeProviderComponent;
+use cgp::core::error::error_type_provider;
 
 #[cgp_component(Encoder)]
 #[derive_dispatch]
@@ -779,8 +784,8 @@ pub trait CanEncode<T> {
 delegate_components! {
     App {
         open EncoderComponent;
+        type error_type_provider::Error = String;
 
-        ErrorTypeProviderComponent: UseType<String>,
         @EncoderComponent.Foo: EncodeFoo,
         @EncoderComponent.Bar: EncodeBar,
         @EncoderComponent.FooBar: UseDispatch,
@@ -839,7 +844,8 @@ both macros can appear once per module without clashing. Override the name with
 
 Use `delegate_and_check_components!` for basic wiring or a starter context. It helps newcomers
 avoid omitting checks and encountering delayed wiring errors. It derives checks only for plain
-`Component: Provider` entries, so advanced mappings need more control.
+`Component: Provider` entries and, since `cgp` v0.9.0, for `type` statements with a plain key, so
+advanced mappings need more control.
 
 Keep `delegate_components!` and `check_components!` separate in larger or more advanced codebases.
 Separate checks support `open` and namespaced wiring, concrete parameters for generic keys, and
@@ -1057,17 +1063,25 @@ pub trait HasNameType {
 ```
 
 This defaults the provider name to the type name plus `TypeProvider` (here `NameTypeProvider`,
-marker `NameTypeProviderComponent`) and also generates a `UseType` blanket impl. A context fixes the
-type by wiring the component to `UseType<ConcreteType>`:
+marker `NameTypeProviderComponent`) and also generates a `UseType` blanket impl. Since `cgp`
+v0.9.0, a context fixes the type with a `type` statement, which stands before the entries of its
+table:
 
 ```rust
+use crate::types::name_type_provider::Name;
+
 delegate_components! {
     Person {
-        NameTypeProviderComponent: UseType<String>,
+        type Name = String;
     }
 }
 // or directly: impl HasNameType for Person { type Name = String; }
 ```
+
+The `Name` here is a short name of the key, from a module that `#[cgp_type]` writes beside the
+trait, called like the provider trait in snake case. Import it only in the module that wires the
+context. In other code, a bare `Name` from that module is the key and not the abstract type. On
+v0.8.0, write the entry `NameTypeProviderComponent: UseType<String>`, which works in both versions.
 
 The direct impl is just as valid, and it shows that abstract types are ordinary associated-type
 traits.
@@ -1185,13 +1199,13 @@ delegate_components! {
 
 **Imports:** `HasErrorType`, `CanRaiseError`, and `CanWrapError` come from the prelude. The wiring
 keys (`ErrorTypeProviderComponent`, `ErrorRaiserComponent`, `ErrorWrapperComponent`) live under
-`cgp::core::error`, and the generic error providers (`RaiseFrom`, `DebugError`, …) under
-`cgp::extra::error`, so import the specific names you wire. Standalone backends (`cgp-error-anyhow`,
-`cgp-error-eyre`, `cgp-error-std`) set a concrete error type and supply matching raisers and
-wrappers. Since `cgp` v0.9.0, each backend's `UseAnyhowError`, `UseEyreError`, or
-`UseBoxedStdError` is an aggregate provider that a context in `DefaultNamespace` wires as
-`@cgp.core.error: UseAnyhowError`; load [error backends](references/error-backends.md) before wiring
-one.
+`cgp::core::error`, with the short key `error_type_provider::Error` since `cgp` v0.9.0, and the
+generic error providers (`RaiseFrom`, `DebugError`, …) under `cgp::extra::error`, so import the
+specific names you wire. Standalone backends (`cgp-error-anyhow`, `cgp-error-eyre`,
+`cgp-error-std`) set a concrete error type and supply matching raisers and wrappers. Since `cgp`
+v0.9.0, each backend's `UseAnyhowError`, `UseEyreError`, or `UseBoxedStdError` is an aggregate
+provider that a context in `DefaultNamespace` wires as `@cgp.core.error: UseAnyhowError`; load
+[error backends](references/error-backends.md) before wiring one.
 
 ---
 
@@ -1404,9 +1418,9 @@ Choose the remaining references by task:
   attributes, getter macros, `UseField`/`WithField`, and
   `ChainGetters`.
 - **[Abstract types](references/abstract-types.md):** Load for associated-type abstraction. Covers
-  `#[cgp_type]`, `HasType`/`TypeProvider`, `UseType`/`UseDelegatedType` wiring, `#[use_type]` imports,
-  plain and open imports of a `#[cgp_module]` type since `cgp` v0.9.0, and
-  `WithType`/`WithDelegatedType` adapters.
+  `#[cgp_type]`, `HasType`/`TypeProvider`, the `type` statement since `cgp` v0.9.0,
+  `UseType`/`UseDelegatedType` wiring, `#[use_type]` imports, plain and open imports of a
+  `#[cgp_module]` type since `cgp` v0.9.0, and `WithType`/`WithDelegatedType` adapters.
 - **[Higher-order providers](references/higher-order-providers.md):** Load before composing
   providers. Covers inner-provider bounds, the context parameter, `#[use_provider]`, explicit
   provider calls, `UseContext` defaults, generic components, and cross-context dependencies.

@@ -227,7 +227,7 @@ a partial record, runs the function on it, and inserts the function's value into
 `BuildField`. The function reads the fields that earlier steps built as `#[implicit]` arguments:
 
 ```rust
-use cgp::core::error::{ErrorRaiserComponent, ErrorTypeProviderComponent};
+use cgp::core::error::{ErrorRaiserComponent, error_type_provider};
 use cgp::core::field::traits::FinalizeBuild;
 use cgp::extra::error::RaiseFrom;
 
@@ -265,7 +265,8 @@ pub struct App {
 
 delegate_components! {
     App {
-        ErrorTypeProviderComponent: UseType<String>,
+        type error_type_provider::Error = String;
+
         ErrorRaiserComponent: RaiseFrom,
     }
 }
