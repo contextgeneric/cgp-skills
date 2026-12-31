@@ -167,9 +167,10 @@ builder that requires every field remains the default. On an all-optional builde
 still `IsOptional`; `finalize_optional` needs none. Each unset field gets the default of its own
 type, and the `Default` impl of the record is not used. Since `cgp` v0.9.0, the error of
 `finalize_optional` is a `MissingField` with the `name` of the first unset field, which prints as
-`missing field: port`. On v0.8.0, it is the name of the last one, a `&'static str`.
-`finalize_optional` takes no tuple struct in either version. An optional builder takes neither
-`build_from` nor a [builder step](#builder-steps), so call those before `to_optional`.
+`missing field: port`. Build one with `MissingField::new("port")`, as in a test. On v0.8.0, it is
+the name of the last one, a `&'static str`. `finalize_optional` takes no tuple struct in either
+version. An optional builder takes neither `build_from` nor a [builder step](#builder-steps), so
+call those before `to_optional`.
 
 ## The extensible builder pattern
 

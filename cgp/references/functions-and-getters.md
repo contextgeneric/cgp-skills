@@ -811,10 +811,15 @@ pub trait HasName {
     type Name: Display;
     fn name(&self) -> &Self::Name;
 }
-// → impl<__Context__, Name> HasName for __Context__
-//   where Name: Display, __Context__: HasField<Symbol!("name"), Value = Name>
-//   { type Name = Name; … }
+// → impl<__Context__, __Type__> HasName for __Context__
+//   where __Type__: Display, __Context__: HasField<Symbol!("name"), Value = __Type__>
+//   { type Name = __Type__; … }
 ```
+
+The bound may name `Self`, a supertrait's type, as `type Reason: Into<Self::Error>`, or an imported
+type. Since `cgp` v0.9.0, the type may also be named like the trait in its bound, as
+`type Error: Error`. On v0.8.0, the impl's parameter has the type's own name, `Name` above, and
+hides that trait (`E0404`): write the bound by its path, as `type Error: core::error::Error`.
 
 A getter can read from another type by accepting a typed reference as its first argument. The first
 argument need not be `self`, so the context can name a type whose field the getter reads:
@@ -866,8 +871,8 @@ the qualified path needs to be repeated.
 
 Reserve `#[cgp_getter]` for contexts that must select a getter’s source field or provider through
 [wiring](wiring.md). It defines a full [component](components.md) and accepts the same method
-forms as `#[cgp_auto_getter]`. The bound of an associated type cannot name `Self`, a supertrait's
-type, or an import there, as in `type Name: Into<Self::Error>` (`E0220`), which
+forms as `#[cgp_auto_getter]`. On v0.8.0, the bound of an associated type cannot name `Self`, a
+supertrait's type, or an import there, as in `type Name: Into<Self::Error>` (`E0220`), which
 `#[cgp_auto_getter]` accepts. Prefer implicit arguments or auto-getters for routine access.
 
 The provider name defaults to the trait name with a leading `Has` removed and `Getter` appended.
