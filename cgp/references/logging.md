@@ -140,9 +140,9 @@ Keep these limits in mind when writing a `#[handle_log]` body:
 - **Scope:** the rewrite reaches closures, `async` blocks, another magic macro's fields or message,
   and macro calls whose body parses as comma-separated expressions, such as `vec![…]`. A nested item
   keeps its own magic macros as written.
-- **Attributes:** an attribute on a magic macro acts as on any other call, so a `#[cfg]` removes the
-  call. Its bounds stay, so the context still wires the level's filter and logger. To leave out a
-  level, wire its filter to `IgnoreLog`.
+- **Attributes:** the bounds of a call stay when a `#[cfg]` removes the call, so the context still
+  has to wire the level's filter and logger. To leave out a whole level, wire its filter to
+  `IgnoreLog`. Otherwise, an attribute has the same effect on a magic macro as on any other call.
 - **Names:** every bare magic macro name in the body is rewritten, whatever macro is in scope, so a
   user's own `macro_rules! log_info` is not called there. A macro named by a path, such as
   `log::info!` or `tracing::info!`, keeps its meaning.

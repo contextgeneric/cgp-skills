@@ -163,10 +163,10 @@ newest first.
   them, and `#[cgp_auto_getter]` refuses only the shared name. See
   [functions and getters](functions-and-getters.md#cgp_auto_getter). An associated type of a
   `#[blanket_trait]` trait may be named like the trait in its bound since v0.9.0 as well.
-- **`cgp` v0.9.0:** an attribute on a path of a type that `#[use_type]` imports, such as
-  `#[cfg(feature = "strict")] Quantity::ZERO` as an array element, has its effect. On v0.8.0, the
-  attribute is lost without an error, and the element stays: put the attribute on a `let` or on a
-  block around the expression. See [abstract types](abstract-types.md).
+- **`cgp` v0.9.0:** an attribute works on a path of a type that `#[use_type]` imports, as on the
+  array element `#[cfg(feature = "strict")] Quantity::ZERO`. On v0.8.0, the macro drops the
+  attribute without an error, so the element stays. Put the attribute on a `let` or a block around
+  the expression there. See [abstract types](abstract-types.md).
 - **`cgp` v0.9.0:** `#[use_provider]` takes a comma-separated list, and a bound that binds an
   associated type or has a `for<'a>`. On v0.8.0, write one attribute for each provider, and put
   such a bound into the `where` clause. See [higher-order providers](higher-order-providers.md).
