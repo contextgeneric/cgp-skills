@@ -133,8 +133,8 @@ newest first.
 - **`cgp` v0.9.0:** the error of `finalize_optional` is a `MissingField` for the first unset field.
   On v0.8.0, it is the name of the last unset field, a `&'static str`. A sentence written around
   the error, as `format!("missing field: {error}")`, takes `error.name` since v0.9.0, or says the
-  words twice. The type is `#[non_exhaustive]`, so a test builds one with
-  `MissingField::new("port")`. See [extensible data](extensible-data.md).
+  words twice. The type is `#[non_exhaustive]`, so code outside `cgp` builds one
+  with `MissingField::new("port")`. See [extensible data](extensible-data.md).
 - **`cgp` v0.9.0:** `AppendProduct`, `ConcatProduct`, `MapField`, and `IsOwned` are gone, and
   `FieldsExtractor` is private. For the first two and for `IsOwned`, write the trait or the marker
   in the program. For `MapField`, call `<UseField<Tag>>::map_field(context, PhantomData::<()>, …)`
@@ -159,8 +159,9 @@ newest first.
   each fails with errors on the generated impls. For the first three, declare the trait with
   `#[cgp_component]` there and write its provider by hand. For the last, write the trait by its
   path. See [abstract types](abstract-types.md). The associated type of a `#[cgp_getter]` or a
-  `#[cgp_auto_getter]` trait follows the same rules, except that `#[cgp_auto_getter]` refuses
-  only the shared name on v0.8.0. See [functions and getters](functions-and-getters.md#cgp_auto_getter).
+  `#[cgp_auto_getter]` trait takes the same bounds. On v0.8.0, `#[cgp_getter]` refuses all of
+  them, and `#[cgp_auto_getter]` refuses only the shared name. See
+  [functions and getters](functions-and-getters.md#cgp_auto_getter).
 - **`cgp` v0.9.0:** `#[use_provider]` takes a comma-separated list, and a bound that binds an
   associated type or has a `for<'a>`. On v0.8.0, write one attribute for each provider, and put
   such a bound into the `where` clause. See [higher-order providers](higher-order-providers.md).

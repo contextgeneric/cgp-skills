@@ -818,8 +818,9 @@ pub trait HasName {
 
 The bound may name `Self`, a supertrait's type, as `type Reason: Into<Self::Error>`, or an imported
 type. Since `cgp` v0.9.0, the type may also be named like the trait in its bound, as
-`type Error: Error`. On v0.8.0, the impl's parameter has the type's own name, `Name` above, and
-hides that trait (`E0404`): write the bound by its path, as `type Error: core::error::Error`.
+`type Error: Error`. On v0.8.0, such a type fails with an `E0404`, because the impl's parameter has
+the type's own name and hides the trait. Write the bound by its path there, as
+`type Error: core::error::Error`.
 
 A getter can read from another type by accepting a typed reference as its first argument. The first
 argument need not be `self`, so the context can name a type whose field the getter reads:
