@@ -877,9 +877,11 @@ supertrait's type, or an import there, as in `type Name: Into<Self::Error>` (`E0
 `#[cgp_auto_getter]` accepts. Prefer implicit arguments or auto-getters for routine access.
 
 The provider name defaults to the trait name with a leading `Has` removed and `Getter` appended.
-`HasName` therefore produces `NameGetter` and `NameGetterComponent`. Override the provider name with
-an argument such as `#[cgp_getter(GetName)]`. A trait whose name does not start with `Has` has no
-default and must pass one, or it fails with ``the `provider` key must be given``.
+`HasName` therefore produces `NameGetter` and `NameGetterComponent`. Override the provider name
+with an argument such as `#[cgp_getter(GetName)]`. A trait whose name does not start with `Has`
+has no default and must pass one, or it fails with ``the `provider` key must be given``. Since
+`cgp` v0.9.0, `Has` counts only as a word, so `trait Hashes` has no default either. On v0.8.0, its
+default is `hesGetter`.
 
 The generated `UseField<Tag>` impl lets wiring select a field independently of the method name.
 `UseField` is a zero-sized provider containing only `PhantomData`; it is named in wiring and never
