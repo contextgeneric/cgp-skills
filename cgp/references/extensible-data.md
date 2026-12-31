@@ -335,7 +335,8 @@ The partial record's markers order the steps, as they order `build_field` calls:
 - **`Result` fields:** a source that returns `Result<T, E>` builds a field of type `T`. For a
   field whose own type is a `Result`, return an alias of another name.
 - **Predicates and supertraits:** a step repeats the function's `#[use_type]` imports and
-  `#[extend_where]` predicates. It does not know a type of an `#[extend]` supertrait, as
+  `#[extend_where]` predicates. A composite over the step states such a predicate in its own
+  `where` clause (`E0277` without it). A step does not know a type of an `#[extend]` supertrait, as
   `Self::Unit` (`E0220`); import the type with `#[use_type]`.
 
 A step called before the field it reads fails with an `E0599`. The error names the source trait but
