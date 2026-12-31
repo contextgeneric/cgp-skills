@@ -121,8 +121,9 @@ Keep two limits in mind when you write such code:
   `fn describe<'a, T: ToFieldsRef>(value: &'a T) where T::FieldsRef<'a>: Describe`. A bound for
   every lifetime, `for<'a> T::FieldsRef<'a>: Describe`, rejects a type that holds a borrow
   (`E0597` or `E0477`).
-- **`Into` bounds on the type:** `struct User<Name: Into<String>> { name: Name }` fails in the
-  derive (`E0308`). Put the bound on the functions that need it.
+- **`Into` bounds on the type:** since `cgp` v0.9.0, the derive accepts
+  `struct User<Name: Into<String>> { name: Name }`. On v0.8.0, it fails there (`E0308`), so put the
+  bound on the functions that need it.
 
 Derive `HasField` as well when code needs access to individual fields by tag. `HasField<Tag>`
 supplies the per-field access used by getters, while `HasFields` describes the complete

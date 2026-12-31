@@ -111,6 +111,9 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
+- **`cgp` v0.9.0:** `#[derive(HasFields)]` accepts a type whose parameter has an `Into` bound, as
+  `struct User<Name: Into<String>> { name: Name }`. On v0.8.0, the derive fails there with an
+  `E0308`: put the bound on the functions that need it. See [extensible data](extensible-data.md).
 - **`cgp` v0.9.0:** the runners and the runtime have paths in `DefaultNamespace`, under
   `@cgp.extra.run` and `@cgp.extra.runtime`. In a context that joins it, a bare key of theirs and an
   impl of `CanSendRun` on the context fail with `E0119`. On v0.8.0, they have no path. See
