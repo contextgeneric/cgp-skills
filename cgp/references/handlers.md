@@ -387,7 +387,9 @@ These failures and limits hold since `cgp` v0.9.0:
   lifetime.
 - **Lifetimes and futures:** a bound on the receiver's lifetime in a method's parameter list, and
   a returned `impl Future<Output = T> + Send`, fail as they do under
-  [`#[derive_dispatch]`](wiring.md#dispatching-an-enum-on-its-variants).
+  [`#[derive_dispatch]`](wiring.md#dispatching-an-enum-on-its-variants). The future of an async
+  method that returns a borrow of its payload, as `async fn label(&self) -> &str`, is not provably
+  `Send`, so return an owned value to spawn it. On v0.8.0, that future is `Send`.
 
 On v0.8.0, each method generates a per-variant computer named `Compute` plus the method name, from
 a private helper function named `__compute_` plus the method name plus `__`. The enum impl uses

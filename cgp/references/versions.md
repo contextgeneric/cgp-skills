@@ -115,6 +115,13 @@ newest first.
   provider, as `#[cgp_getter(HashGetter)]`. On v0.8.0, its provider trait is `hesGetter` by default,
   which `#[cgp_getter(hesGetter)]` keeps in both. See
   [functions and getters](functions-and-getters.md#cgp_getter-and-usefield).
+- **`cgp` v0.9.0:** under `#[cgp_auto_dispatch]`, the future of an async method that returns a
+  borrow of its payload is not provably `Send`, so spawning it fails with "not general enough". On
+  v0.8.0, it is `Send`. Return an owned value, which works in both. See
+  [handlers](handlers.md#dispatching-over-extensible-data).
+- **`cgp` v0.9.0:** `self` in a `#[cgp_impl]` method always means the context. On v0.8.0, a local
+  variable `_ctx` takes its place without an error where the context is called `_Ctx`, so give one
+  of the two another name. See [components](components.md).
 - **`cgp` v0.9.0:** `#[derive(HasFields)]` accepts a type whose parameter has an `Into` bound, as
   `struct User<Name: Into<String>> { name: Name }`. On v0.8.0, the derive fails there with an
   `E0308`: put the bound on the functions that need it. See [extensible data](extensible-data.md).
