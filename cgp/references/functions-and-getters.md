@@ -624,9 +624,11 @@ context and every module generic, as `Amount<Context>` or `Tag<Context, T>`:
   typed `<App as Transfers>::Amount` overflows with `E0275`, and so does `Amount<App>` when a type
   trait behind it has `Send` as a supertrait; see [abstract
   types](abstract-types.md#fields-of-a-contexts-own-abstract-types).
-- **Inside the module:** write the bare name everywhere. In a signature or a body's type position, a
-  public type becomes `Self::Amount` and a private one its alias over `Self`; in a struct literal or
-  a pattern, `transfers_types::Amount`, whose parameters the compiler infers.
+- **Inside the module:** write the bare name everywhere, also in an attribute, as
+  `#[handle_error(TransferError)]` or `#[bounds(PartialEq<Quote>)]`; `TransferError<Self>` there
+  has one argument too many (`E0107`). In a signature or a body's type position, a public type
+  becomes `Self::Amount` and a private one its alias over `Self`; in a struct literal or a
+  pattern, `transfers_types::Amount`, whose parameters the compiler infers.
 - **`Self` and unused parameters:** `Self` in a module type's body is the context. The macro adds no
   field, so hold every parameter a type does not use in `PhantomData`, as
   `pub struct Wrapper { pub inner: T, pub context: PhantomData<(Self, U)> }`; a missing one fails
@@ -674,10 +676,6 @@ These cases are rejected, unsupported, or worth recognizing in a diagnostic:
   `Items::<Self>::new()`. A path such as `self::Amount` fails with `E0107`.
 - **Nested items:** a nested `fn` or `struct` in a body cannot name a module type that captures
   (`E0107`, or `E0423` for a constructor). Use a private function of the module.
-- **A module type in another attribute of the module:** `#[handle_error(TransferError)]`, a pin as
-  `{Error = TransferError}`, `#[use_provider]`, `#[generics]`, `#[impl_generics]`, and `#[bounds]`
-  need the context, as `TransferError<Self>`, and fail with `E0107` without it. `#[uses]`,
-  `#[extend]`, and `#[extend_where]` take the bare name.
 - **Unsized types:** a module type cannot hold `Box<Text>` for an abstract `type Text: ?Sized`
   (`E0277`). Give the struct a parameter `B: ?Sized`, and write `Page<Text>` in the functions.
 - **A clashing supertrait:** a supertrait from `#[extend]` that declares the same associated type
@@ -688,7 +686,9 @@ These cases are rejected, unsupported, or worth recognizing in a diagnostic:
   its `#[cfg]`.
 - **A private type that names `Self`,** directly or through another module type, needs
   `where Self: Sized` on each function whose signature names it (`E0277`, "the size for values of
-  type `Self` cannot be known at compilation time"); a body that only builds or reads it needs none.
+  type `Self` cannot be known at compilation time"); a body that only builds or reads it needs
+  none. In the argument of an import or in a `#[generics]` bound, such a type needs
+  `#[extend(Sized)]` on the module.
 - **Diagnostics** name the inner items, as `transfers_types::Amount<String, u64>` for `Amount<App>`.
 
 To build or read a module type in code outside the module, import it with `#[use_type]`, plain or
