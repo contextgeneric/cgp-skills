@@ -115,10 +115,8 @@ A wrong name on the left side fails in the statement:
 - **A name that is not in scope:** `E0425`. rustc proposes the import for a type of the same crate,
   and not for `Error`, which is at `cgp::core::error::error_type_provider::Error`.
 
-Two mistakes compile. `type Name = Name;` binds the type to its own key, so give the concrete type
-its path, as `type Name = model::Name;`. A wrong key that names a parameter, as
-`type <T> Other<T> = Vec<T>;`, has no effect. A [check](checking.md) of the component finds that
-its wiring is missing.
+This mistake compiles: `type Name = Name;` binds the type to its own key. Give the concrete type
+its path, as `type Name = model::Name;`.
 
 `IsTypeComponent`, from `cgp::core::component`, marks a key that the statement accepts. A component
 from `#[cgp_component]` whose provider trait has an impl for `UseType` can implement it by hand.
