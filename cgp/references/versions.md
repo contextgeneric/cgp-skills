@@ -111,13 +111,13 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
-- **`cgp` v0.9.0:** a wiring table binds an abstract type with `type Error = AppError;`, by a short
-  name of the key, from a module that `#[cgp_type]` writes beside the trait, as
+- **`cgp` v0.9.0:** a wiring table binds an abstract type with `type Error = AppError;`, by a
+  short name of the key, from a module that `#[cgp_type]` writes beside the trait, as
   `cgp::core::error::error_type_provider`. On v0.8.0, write
-  `ErrorTypeProviderComponent: UseType<AppError>`, which works in both. The module can clash. So
-  since v0.9.0, a module or a type beside the trait cannot be called `error_type_provider`, a key
-  cannot be named like its type, as `name: Scalar` for `type Scalar`, and a provider trait's name
-  cannot give a keyword in snake case, as `Move` or `Gen`. See [abstract
+  `ErrorTypeProviderComponent: UseType<AppError>`, which works in both. Since v0.9.0, three kinds
+  of names do not compile: a module or a type beside the trait that is called like the module, a
+  key that is named like its type, as `name: Scalar` for `type Scalar`, and a provider trait whose
+  name gives a keyword in snake case, as `Move` or `Gen`. See [abstract
   types](abstract-types.md#binding-a-concrete-type-with-type).
 - **`cgp` v0.9.0:** `#[cgp_getter]` removes `Has` only as a word, so `trait Hashes` has to name
   its provider, as `#[cgp_getter(HashGetter)]`. On v0.8.0, its provider trait is `hesGetter` by

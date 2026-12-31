@@ -527,9 +527,9 @@ a forwarding `IsProviderFor` impl. The latter carries the selected provider’s 
 the target.
 
 Since `cgp` v0.9.0, `type Key = T;` generates what `Key: UseType<T>` does, with the bound
-`Key: IsTypeComponent` on the `DelegateComponent` impl. The bound refuses a key that is not that
-of an abstract type. For an `@`-path, it asks the first segment that is a type. A path without one
-is rejected with
+`Key: IsTypeComponent` on the `DelegateComponent` impl. The bound refuses any other key than that
+of an abstract type. In an `@`-path, it applies to the first segment that is a type. A path
+without one is rejected with
 ``this path names no component; a `type` statement binds the key of an abstract type``. See
 [abstract types](abstract-types.md#binding-a-concrete-type-with-type).
 
