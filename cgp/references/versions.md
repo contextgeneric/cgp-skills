@@ -111,10 +111,10 @@ Guidance that differs between supported releases is marked where it appears with
 introduced it, as in "Since `cgp` v0.9.0:", beside the older form. Each such change is listed here,
 newest first.
 
-- **`cgp` v0.9.0:** `#[cgp_getter]` cuts `Has` off only as a word, so `trait Hashes` has to name its
-  provider, as `#[cgp_getter(HashGetter)]`. On v0.8.0, its provider trait is `hesGetter` by default,
-  which `#[cgp_getter(hesGetter)]` keeps in both. See
-  [functions and getters](functions-and-getters.md#cgp_getter-and-usefield).
+- **`cgp` v0.9.0:** `#[cgp_getter]` removes `Has` only as a word, so `trait Hashes` has to name
+  its provider, as `#[cgp_getter(HashGetter)]`. On v0.8.0, its provider trait is `hesGetter` by
+  default, which `#[cgp_getter(hesGetter)]` keeps in both. See [functions and
+  getters](functions-and-getters.md#cgp_getter-and-usefield).
 - **`cgp` v0.9.0:** under `#[cgp_auto_dispatch]`, the future of an async method that returns a
   borrow of its payload is not provably `Send`, so spawning it fails with "not general enough". On
   v0.8.0, it is `Send`. Return an owned value, which works in both. See
