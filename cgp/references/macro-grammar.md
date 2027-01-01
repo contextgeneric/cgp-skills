@@ -802,6 +802,10 @@ locate the syntax to change:
   `E0255`), and so does a key that `name:` calls like the type. A provider trait such as `Move`
   gives no module name and is rejected. Give the item, the key, or the provider trait another
   name.
+- **"`error_type_provider` is ambiguous" (`E0659`) on a `#[cgp_type]` trait:** Since `cgp` v0.9.0, a
+  glob import that brings in the module of another key clashes with the trait's own module of that
+  name, as `use cgp::core::error::*;` does beside an own `HasErrorType`. Import the names one by
+  one, or name the provider trait, as `#[cgp_type(AppErrorTypeProvider)]`.
 - **Unsupported entry attribute:** `delegate_components!` and `cgp_namespace!` reject attributes on
   entries. Remove the attribute or use the macro that supports it.
 - **Rejected const generic:** Component-trait parameters and provider-trait arguments must fit the
