@@ -187,8 +187,9 @@ type as `UseType<T>` through the adapter.
 
 ## Sharing types between contexts
 
-Put the types under a common prefix, bind them in one bundle, and let each context forward the
-prefix to it. This is the recommended way to choose a group of types together:
+To share a group of types between contexts, register them under a common prefix, bind them in one
+aggregate provider, and forward the prefix to it in each context. Prefer this form to repeated
+bindings and to `UseDelegatedType`:
 
 ```rust
 #[cgp_type]
@@ -219,30 +220,33 @@ delegate_components! {
 }
 ```
 
-A new type under the prefix needs a statement in `AppTypes` alone. The entry covers longer prefixes
-too, such as `@app.types.finance`. A context cannot override one of the types, since its own
-statement under the prefix conflicts with the entry (`E0119`). Give types that vary a prefix of
-their own, and forward the longer prefixes apart. On v0.8.0, write the entries of the bundle with
-`UseType`, as `QuantityTypeProviderComponent: UseType<u64>`. See [namespaces](namespaces.md) for
-prefixes.
+A new type under the prefix needs only a statement in `AppTypes`. The entry also covers longer
+prefixes, such as `@app.types.finance`. On v0.8.0, bind the types in `AppTypes` with `UseType`, as
+`QuantityTypeProviderComponent: UseType<u64>`. See [namespaces](namespaces.md) for prefixes.
 
-The error type stands under `@cgp.core.error`, so the entry for `@app.types` leaves it out. Bind it
-in the bundle too, and forward its key alone, as
-`@cgp.core.error.ErrorTypeProviderComponent: AppTypes`. Check the types on a context, with
-`check_components!`, and not on the bundle.
+**A context cannot replace a single type of the shared table.** Its own statement under the prefix
+conflicts with the entry (`E0119`). Give a longer prefix to types that contexts choose separately,
+and forward only the longer prefixes that a context shares.
 
-For types without a prefix, the context names their keys in a list, as
+**The entry for `@app.types` leaves out the error type,** which stands under `@cgp.core.error`. Bind
+it in `AppTypes` too, and forward its key alone, as
+`@cgp.core.error.ErrorTypeProviderComponent: AppTypes`.
+
+Check the types on a context that forwards the prefix, with `check_components!`, and not on
+`AppTypes`.
+
+For types without a prefix, list their keys in the context, as
 `[UserIdTypeProviderComponent, QuantityTypeProviderComponent]: AppTypes`.
 
 ## Choosing types with `UseDelegatedType`
 
-`UseDelegatedType<Components>` chooses types from a table that maps tags straight to types. To
-share types between contexts, prefer [a bundle behind a prefix](#sharing-types-between-contexts).
-The provider looks up each concrete type in an inner `DelegateComponent` table. Wired directly as
-`TypeProviderComponent: UseDelegatedType<Table>`, the key is the `Tag` of `HasType<Tag>`; wired to
-a `#[cgp_type]` component through `WithDelegatedType<Table>`, the key is the component's marker,
-such as `ScalarTypeProviderComponent`. One provider can then supply several abstract-type
-components. For a single concrete type per component, bind the type itself.
+`UseDelegatedType<Components>` chooses types from a table that maps tags directly to types. To share
+types between contexts, prefer [a common prefix](#sharing-types-between-contexts). The provider
+looks up each concrete type in an inner `DelegateComponent` table. Wired directly as
+`TypeProviderComponent: UseDelegatedType<Table>`, the key is the `Tag` of `HasType<Tag>`; wired to a
+`#[cgp_type]` component through `WithDelegatedType<Table>`, the key is the component's marker, such
+as `ScalarTypeProviderComponent`. One provider can then supply several abstract-type components. For
+a single concrete type per component, bind the type itself.
 
 `UseDelegatedType` reads the same kind of table as `UseDelegate`, but returns a type. Its
 `WithProvider` alias is `WithDelegatedType`. See [wiring](wiring.md) for the corresponding per-value

@@ -153,9 +153,6 @@ in the namespace; the same restriction applies to a child namespace redefining a
 
 ### Forwarding a path to an aggregate provider
 
-This is also the recommended way to [share abstract types between
-contexts](abstract-types.md#sharing-types-between-contexts), as `@app.types: AppTypes`.
-
 A context that joins a namespace can forward a whole path to an aggregate provider in one entry, so
 the bundle supplies every component registered under that path. With the user components registered
 under `@app.core.user` and the post components under `@app.core.post`, a bundle keyed by the bare
@@ -182,6 +179,9 @@ The lookup reaches the bundle keyed by the bare component name: the namespace re
 lookup of `UserCreatorComponent` to `@app.core.user.UserCreatorComponent`, the `@app.core.user` entry
 matches it, and `UserComponents` is then asked for `UserCreatorComponent` itself. So a bundle keyed by
 bare names needs no `namespace` line.
+
+Forwarding a prefix, as `@app.types: AppTypes`, is also the recommended way to [share abstract types
+between contexts](abstract-types.md#sharing-types-between-contexts).
 
 **A bundle keyed by paths must join the namespace itself.** A bundle that groups several paths under
 a parent, so a context can forward `@app.core` to it, receives the same bare name and matches none of
