@@ -185,15 +185,59 @@ Prefer a descriptive trait such as `HasNameType` for routine use. It exposes `Se
 key of its own. `WithType<T>`, an alias in the [WithProvider family](wiring.md), supplies the same
 type as `UseType<T>` through the adapter.
 
+## Sharing types between contexts
+
+Put the types under a common prefix, bind them in one bundle, and let each context forward the
+prefix to it. This is the recommended way to choose a group of types together:
+
+```rust
+#[cgp_type]
+#[prefix(@app.types in DefaultNamespace)]
+pub trait HasUserIdType {
+    type UserId;
+}
+
+#[cgp_type]
+#[prefix(@app.types in DefaultNamespace)]
+pub trait HasQuantityType {
+    type Quantity;
+}
+
+delegate_components! {
+    new AppTypes {
+        type user_id_type_provider::UserId = String;
+        type quantity_type_provider::Quantity = u64;
+    }
+}
+
+delegate_components! {
+    App {
+        namespace DefaultNamespace;
+
+        @app.types: AppTypes,
+    }
+}
+```
+
+A new type under the prefix needs a statement in `AppTypes` alone. The entry covers longer prefixes
+too, such as `@app.types.finance`. A context cannot override one of the types, since its own
+statement under the prefix conflicts with the entry (`E0119`). Give types that vary a prefix of
+their own, and forward the longer prefixes apart. On v0.8.0, write the entries of the bundle with
+`UseType`, as `QuantityTypeProviderComponent: UseType<u64>`. See [namespaces](namespaces.md) for
+prefixes.
+
+For types without a prefix, the context names their keys in a list, as
+`[UserIdTypeProviderComponent, QuantityTypeProviderComponent]: AppTypes`.
+
 ## Choosing types with `UseDelegatedType`
 
-Use `UseDelegatedType<Components>` when a group of related types must be selected together. It
-looks up each concrete type in an inner `DelegateComponent` table. Wired directly as
+`UseDelegatedType<Components>` chooses types from a table that maps tags straight to types. To
+share types between contexts, prefer [a bundle behind a prefix](#sharing-types-between-contexts).
+The provider looks up each concrete type in an inner `DelegateComponent` table. Wired directly as
 `TypeProviderComponent: UseDelegatedType<Table>`, the key is the `Tag` of `HasType<Tag>`; wired to
 a `#[cgp_type]` component through `WithDelegatedType<Table>`, the key is the component's marker,
 such as `ScalarTypeProviderComponent`. One provider can then supply several abstract-type
-components or use choices recorded elsewhere. For a single concrete type per component, prefer
-`UseType<T>`.
+components. For a single concrete type per component, bind the type itself.
 
 `UseDelegatedType` reads the same kind of table as `UseDelegate`, but returns a type. Its
 `WithProvider` alias is `WithDelegatedType`. See [wiring](wiring.md) for the corresponding per-value

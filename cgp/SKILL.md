@@ -360,6 +360,7 @@ generated code and legacy implementations, and some advanced cases still require
 | require an inner provider | `#[use_provider(P: Trait)]` | `where P: Trait<Self>` |
 | name an abstract type (e.g. `Error`) | `#[use_type(Trait.Type)]` + the bare alias | `: Trait` supertrait + `Self::Type` |
 | choose the concrete type of an abstract type in a wiring table (since `cgp` v0.9.0) | `type Name = String;`, with the short name from `name_type_provider` | `NameTypeProviderComponent: UseType<String>`, which v0.8.0 needs |
+| share the choice of abstract types between contexts | a common `#[prefix(@app.types in DefaultNamespace)]` on the types, and one entry `@app.types: AppTypes` for a bundle that binds them | repeating the bindings in each context, or a `UseDelegatedType` table |
 | pass several args to `#[uses]` / `#[use_type]` | one attribute, comma-separated | repeating the same attribute |
 | bind several inner providers with `#[use_provider]` (since `cgp` v0.9.0) | one attribute, comma-separated | one attribute per provider, which v0.8.0 needs |
 | add a supertrait that contributes methods | `#[extend(Trait)]` | native `pub trait …: Supertrait` |
@@ -1418,9 +1419,10 @@ Choose the remaining references by task:
   attributes, getter macros, `UseField`/`WithField`, and
   `ChainGetters`.
 - **[Abstract types](references/abstract-types.md):** Load for associated-type abstraction. Covers
-  `#[cgp_type]`, `HasType`/`TypeProvider`, the `type` statement since `cgp` v0.9.0,
-  `UseType`/`UseDelegatedType` wiring, `#[use_type]` imports, plain and open imports of a
-  `#[cgp_module]` type since `cgp` v0.9.0, and `WithType`/`WithDelegatedType` adapters.
+  `#[cgp_type]`, `HasType`/`TypeProvider`, the `type` statement since `cgp` v0.9.0, types that
+  contexts share under a prefix, `UseType`/`UseDelegatedType` wiring, `#[use_type]` imports, plain
+  and open imports of a `#[cgp_module]` type since `cgp` v0.9.0, and `WithType`/`WithDelegatedType`
+  adapters.
 - **[Higher-order providers](references/higher-order-providers.md):** Load before composing
   providers. Covers inner-provider bounds, the context parameter, `#[use_provider]`, explicit
   provider calls, `UseContext` defaults, generic components, and cross-context dependencies.
