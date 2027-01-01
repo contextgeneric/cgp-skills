@@ -115,8 +115,14 @@ A wrong name on the left side fails in the statement:
 - **A name that is not in scope:** `E0425`. rustc proposes the import for a type of the same crate,
   and not for `Error`, which is at `cgp::core::error::error_type_provider::Error`.
 
-This mistake compiles: `type Name = Name;` binds the type to its own key. Give the concrete type
-its path, as `type Name = model::Name;`.
+Since `cargo-cgp` v0.2.0, `cargo cgp check` reports the first two as `[CGP-E063]`, with the path
+of the right key in a `help`, and the last as `[CGP-E041]`, with the import as a fix. It also
+names the type in two other errors. A context that binds no `Name` reads
+``the abstract type `Name` of `HasNameType` is not bound on `Person` ``, and a type without the
+bound of `Name` reads as `[CGP-E006]`, which says what the type is bound to and what it requires.
+
+This mistake compiles where the abstract type has no bound: `type Name = Name;` binds the type to
+its own key. Give the concrete type its path, as `type Name = model::Name;`.
 
 `IsTypeComponent`, from `cgp::core::component`, marks a key that the statement accepts. A component
 from `#[cgp_component]` whose provider trait has an impl for `UseType` can implement it by hand.
