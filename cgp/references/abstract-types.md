@@ -226,6 +226,11 @@ their own, and forward the longer prefixes apart. On v0.8.0, write the entries o
 `UseType`, as `QuantityTypeProviderComponent: UseType<u64>`. See [namespaces](namespaces.md) for
 prefixes.
 
+The error type stands under `@cgp.core.error`, so the entry for `@app.types` leaves it out. Bind it
+in the bundle too, and forward its key alone, as
+`@cgp.core.error.ErrorTypeProviderComponent: AppTypes`. Check the types on a context, with
+`check_components!`, and not on the bundle.
+
 For types without a prefix, the context names their keys in a list, as
 `[UserIdTypeProviderComponent, QuantityTypeProviderComponent]: AppTypes`.
 
@@ -512,6 +517,9 @@ delegate_components! {
     }
 }
 ```
+
+Where the types have [a common prefix](#sharing-types-between-contexts), one entry for the prefix
+takes the place of the entries for each key.
 
 An impl by hand on the context, `impl HasQuantityType for App { type Quantity = u64; }`, in place
 of the wiring entry avoids both failures as well, and so does the concrete type in the field. A
