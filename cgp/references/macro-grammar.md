@@ -136,10 +136,11 @@ CgpGetterArgs -> CgpComponentArgs   // default provider: strip leading `Has`, ap
 `#[cgp_type]` derives the default provider name from the associated type: `type Scalar;` produces
 `ScalarTypeProvider` and `ScalarTypeProviderComponent`. It adds a `UseType<T>` blanket impl that
 supplies `T` and a `WithProvider` impl adapting the built-in `TypeProvider`. Since `cgp` v0.9.0,
-the key stands in a public module beside the trait, `scalar_type_provider`, and is exported beside
-the trait too. The module also holds the short name `Scalar`, an alias of the key for a `type`
-statement. The module's name is that of the provider trait in snake case, so
-`#[cgp_type(ProvideScalar)]` gives `provide_scalar`. See [abstract-types](abstract-types.md).
+the macro also exports a public module beside the trait, `scalar_type_provider`. It holds the
+short name `Scalar`, an alias of the key for a `type` statement. The module's name is that of the
+provider trait in snake case, so `#[cgp_type(ProvideScalar)]` gives `provide_scalar`. The key
+itself stands in a private module, `__has_scalar_type`, and is exported beside the trait. See
+[abstract-types](abstract-types.md).
 
 `#[cgp_getter]` derives its provider name by removing a leading `Has` and appending `Getter`, so
 `HasName` produces `NameGetter`. A trait whose name does not start with `Has` gets no default and
@@ -797,15 +798,15 @@ locate the syntax to change:
   Move all statements before the mappings.
 - **``expected `;` `` or ``expected `=` `` on a `type` statement:** The statement ends with `;` and
   not with `,`, takes no bound on its left side, and needs the `@` in front of a path.
-- **"The name is defined multiple times" on a `#[cgp_type]` trait:** Since `cgp` v0.9.0, a module
-  or a type beside the trait clashes with the key's module when it has the same name (`E0428` or
-  `E0255`), and so does a key that `name:` calls like the type. A provider trait such as `Move`
-  gives no module name and is rejected. Give the item, the key, or the provider trait another
-  name.
-- **"`error_type_provider` is ambiguous" (`E0659`) on a `#[cgp_type]` trait:** Since `cgp` v0.9.0, a
-  glob import that brings in the module of another key clashes with the trait's own module of that
-  name, as `use cgp::core::error::*;` does beside an own `HasErrorType`. Import the names one by
-  one, or name the provider trait, as `#[cgp_type(AppErrorTypeProvider)]`.
+- **"The name is defined multiple times" on a `#[cgp_type]` trait:** Since `cgp` v0.9.0, a module,
+  a type, or an import beside the trait clashes with the public module when it has the same name
+  (`E0255` or `E0252`), and so do two traits with one name in snake case, as `HasHTTPType` and
+  `HasHttpType` (`E0428`). Ignore the help to write `as`. A provider trait such as `Move` gives no
+  module name and is rejected. Give the item or the trait another name.
+- **"`__has_error_type` is ambiguous" (`E0659`) on a `#[cgp_type]` trait:** Since `cgp` v0.9.0, a
+  glob import of an outer module clashes when that module has a `#[cgp_type]` trait of the same
+  name, as `use super::*;` does in a module that declares the parent's trait again. Import the
+  names one by one, or rename the trait.
 - **Unsupported entry attribute:** `delegate_components!` and `cgp_namespace!` reject attributes on
   entries. Remove the attribute or use the macro that supports it.
 - **Rejected const generic:** Component-trait parameters and provider-trait arguments must fit the
