@@ -493,6 +493,31 @@ promotion. `CanProduce` takes no input and does not carry the attribute. For a c
 an owned or a borrowed input, the dispatched future of an async member is `Send` when each variant's
 is.
 
+Since `cgp` v0.9.0, `CanComputeRef` and `CanTryComputeRef` also carry
+[`#[derive_dyn_dispatch]`](wiring.md#trait-objects-as-values), so inputs of several types can share
+one `Box`. The trait object names the code and the output:
+
+```rust
+use cgp::core::component::UseDynDispatch;
+use cgp::extra::handler::{ComputerRefComponent, DynDispatchComputerRef};
+
+pub type AnyShow = Box<dyn DynDispatchComputerRef<App, Show, Output = String>>;
+
+delegate_components! {
+    App {
+        open ComputerRefComponent;
+
+        @ComputerRefComponent.Show.u64: ShowNumber,
+        @ComputerRefComponent.Show.String: ShowText,
+        @ComputerRefComponent.Show.AnyShow: UseDynDispatch,
+    }
+}
+```
+
+`DynDispatchTryComputerRef` serves `CanTryComputeRef` in the same way. The other handler traits take
+their input by value or are async under CGP's `#[async_trait]`, which the attribute does not
+support.
+
 **Legacy form (read but don't write):** older code wires the same dispatch through a nested
 `UseInputDelegate` table. It still works, since the handler components keep
 `#[derive_delegate(UseInputDelegate<Input>)]`:

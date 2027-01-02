@@ -845,10 +845,11 @@ A getter may accept one additional `PhantomData` argument, as in
 does not use it for field lookup. Other additional argument types are rejected. `#[cgp_getter]` uses
 the same parser and accepts both method forms.
 
-A context with a matching `HasField` impl gains the auto-getter without wiring. The field name
-must match the method name, and the generated implementation cannot be replaced. A default body on
-the method is accepted and never used. The attributes of a component, `#[prefix]`,
-`#[derive_delegate]`, `#[derive_dyn]`, and `#[derive_dispatch]`, are accepted and do nothing;
+A context with a matching `HasField` impl gains the auto-getter without wiring. The field name must
+match the method name, and the generated implementation cannot be replaced. A default body on the
+method is accepted and never used. The attributes of a component, `#[prefix]`, `#[derive_delegate]`,
+and `#[derive_dyn]`, are accepted and do nothing. So are `#[derive_dispatch]` and
+`#[derive_dyn_dispatch]`, apart from an error for a method without a `#[dispatch]` marker.
 `#[cgp_getter]` takes the first two and refuses the others. Use `#[cgp_getter]` only when the
 context needs to choose a different source field or provider.
 

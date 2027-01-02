@@ -203,7 +203,9 @@ provider at every `Gen<T>`.
 Since `cgp` v0.9.0, list in a `#[check_providers(...)]` table each provider that a
 [`UseDyn` field](wiring.md#choosing-a-provider-at-runtime) may hold. A check of the `UseDyn` entry
 itself verifies only the field, so a provider the context cannot satisfy would otherwise fail first
-where its value form becomes the trait object.
+where its value form becomes the trait object. For a `Box` wired to
+[`UseDynDispatch`](wiring.md#trait-objects-as-values), list each value type that it may hold in
+`check_components!` beside the `Box`.
 
 ## Wiring and checking together with `delegate_and_check_components!`
 

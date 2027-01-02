@@ -4,16 +4,17 @@ description: >-
   Read, write, debug, and explain Context-Generic Programming (CGP) code in Rust.
   Use it for code that imports `cgp::prelude::*` or uses CGP's macros: the
   component, provider, function, type, and getter attributes (`#[cgp_component]`,
-  `#[cgp_impl]`, `#[cgp_fn]`, `#[cgp_module]`, `#[cgp_type]`, `#[cgp_getter]`, and the other
-  `#[cgp_*]` attributes), `#[implicit]` owned reads and getters, `#[handle_error]` with
-  `raise_error!` and `.wrap_error()` magic methods, `#[handle_log]` with `log_info!`,
-  `#[derive_dyn]`, `#[derive_dispatch]`, `#[builder]` steps, `cgp_namespace!`, wiring and
-  checking macros like `delegate_components!` and `check_components!`, and type-level macros
-  like `Symbol!`. Use it too for CGP's field traits and derives, providers, handlers, and
-  error and logging backends; for terms like consumer trait, provider, wiring, or
-  impl-side dependency; for errors mentioning `IsProviderFor` or `DelegateComponent`; and
-  modular, dependency-injected traits with several implementations, even without naming
-  CGP.
+  `#[cgp_impl]`, `#[cgp_fn]`, `#[cgp_module]`, `#[cgp_type]`, `#[cgp_getter]`, and
+  the other `#[cgp_*]` attributes), `#[implicit]` owned reads and getters,
+  `#[handle_error]` with `raise_error!` and `.wrap_error()`, `#[handle_log]` with
+  `log_info!`, `#[derive_dyn]`, `#[derive_dispatch]`, `#[derive_dyn_dispatch]`,
+  `#[builder]` steps, `cgp_namespace!`, wiring macros like `delegate_components!`
+  and `check_components!`, and type-level macros like `Symbol!`. Use it too for
+  CGP's field traits and derives, providers, handlers, and error and logging
+  backends; for terms like consumer trait, provider, wiring, or impl-side
+  dependency; for errors mentioning `IsProviderFor` or `DelegateComponent`; and
+  modular, dependency-injected traits with several implementations, even without
+  naming CGP.
 license: Apache-2.0
 ---
 
@@ -334,6 +335,9 @@ Most CGP code is readable once you recognize a handful of shapes:
 - Since `cgp` v0.9.0, `#[derive_dispatch]` on a component, with `#[dispatch]` on one argument or
   the receiver of each method, and `@EncoderComponent.FooBar: UseDispatch` in a table mean a
   `FooBar` value reaches the provider wired for its current variant's payload.
+- Since `cgp` v0.9.0, `#[derive_dyn_dispatch]` on a component, with `#[dispatch]` on one borrowed
+  argument of each method, and `@EncoderComponent.Box<dyn DynDispatchEncoder<App>>: UseDynDispatch`
+  in a table mean a boxed value reaches the provider wired for the type inside the box.
 
 A consumer trait can also be implemented directly on a context like any normal Rust trait
 (`impl CanGreet for Person { … }`). CGP traits are a superset of vanilla traits, and the macros
@@ -369,6 +373,7 @@ generated code and legacy implementations, and some advanced cases still require
 | build a context field by field from functions, each reading the fields built before it (since `cgp` v0.9.0) | `#[builder(field => method)]` on a `#[cgp_fn]`, chained with `#[cgp_builder]` | a constructor written by hand for each context |
 | choose a component's provider at runtime, from configuration or a test (since `cgp` v0.9.0) | `#[derive_dyn]` on the component, a field holding `dyn Dyn{Provider}<Context>`, and `UseDyn<Tag>` wiring | a hand-written provider that matches on an enum or calls a `dyn Trait` field |
 | send an enum value to the provider of its variant's payload (since `cgp` v0.9.0) | `#[derive_dispatch]` on the component, `#[dispatch]` on each method's argument or receiver, and `UseDispatch` wiring | a hand-written provider that matches the variants |
+| keep values of several types in one list, where other crates add types (since `cgp` v0.9.0) | `#[derive_dyn_dispatch]` on the component, `#[dispatch]` on each method's borrowed argument, and `UseDynDispatch` wiring for the pointer's type, such as `Box<dyn DynDispatch{Provider}<Context>>` | a hand-written dyn-compatible trait beside the component, with a provider that calls it |
 | dispatch a component per type, on any of its parameters | the `open` statement (or a namespace), one path segment per parameter | `#[derive_delegate]` + `UseDelegate<new …>` or `UseInputDelegate<new …>` tables |
 | verify a context is fully wired | separate `check_components!` (or `delegate_and_check_components!` for a basic starter context) | leaving a context's wiring unchecked |
 | build a field/list/string/path type | `Symbol!` / `Product!` / `Sum!` / `Path!` sugar | hand-written `Cons`/`Nil`/`Chars`/`Either`/`PathCons` |
@@ -400,7 +405,7 @@ explicit imports:
 | `cgp::core::field::functions` | since `cgp` v0.9.0, the copy helper `copy_value` |
 | `cgp::core::field::types` | the list types `Cons`, `Nil`, `Either`, and `Void` behind `Product!` and `Sum!`, `Field`, `Index`, `Life`, `MRef`, and the `Chars` and `Symbol` types behind `Symbol!` |
 | `cgp::core::base::traits` | `StaticFormat`, `ConcatPath` (and `cgp::core::base::types` for `PathCons`); since `cgp` v0.9.0, the kind traits `ErrorImplKind` and `DisplayImplKind` (and `cgp::core::base::types` for `IsImplemented` and `IsUnimplemented`) |
-| `cgp::core::component` | `DelegateComponent`, `IsProviderFor`, `CanUseComponent`, `RedirectLookup`, `UseContext`, `WithProvider`, `WithContext`, `UseFields`, `DefaultImpls1`, `DefaultImpls2`; since `cgp` v0.9.0, `UseDyn`, `AsDyn`, `UseDispatch`, and the marker `IsTypeComponent` with `TypeKey` |
+| `cgp::core::component` | `DelegateComponent`, `IsProviderFor`, `CanUseComponent`, `RedirectLookup`, `UseContext`, `WithProvider`, `WithContext`, `UseFields`, `DefaultImpls1`, `DefaultImpls2`; since `cgp` v0.9.0, `UseDyn`, `AsDyn`, `UseDispatch`, `UseDynDispatch`, and the marker `IsTypeComponent` with `TypeKey` |
 | `cgp::core::types` | `HasType`, `TypeProvider` |
 | `cgp::core::error` / `cgp::extra::error` | the error wiring keys, and the generic error providers; since `cgp` v0.9.0, the keys `ErrorRaiserWithContextComponent` and `ErrorWrapperWithContextComponent`, the providers `RaiseErrorWithoutContext` and `WrapErrorWithoutContext`, and the module `error_type_provider` with the short key `Error` in `cgp::core::error` |
 | `cgp::core::log` | since `cgp` v0.9.0, the loggers', the filter's, and the common fields' wiring keys `LoggerComponent`, `LoggerWithContextComponent`, `LogFilterComponent`, and `CommonLogFieldsGetterComponent`, their provider traits `Logger`, `LoggerWithContext`, `LogFilter`, and `CommonLogFieldsGetter`, the level types `LevelTrace` to `LevelError`, the providers `IgnoreLog`, `LogWithoutContext`, `EnableLog`, and `NoCommonLogFields`, `LogSite`, `LogFields`, and the value types `LogValue`, `LogPrimitive`, `LogAny`, `LogDisplay`, `LogDebug`, and `LogOption` |
@@ -455,14 +460,14 @@ never write these blanket impls. They are the routing machinery, and it is enoug
 as a table lookup.
 
 That lookup is resolved **entirely at compile time**. The table is a set of trait impls, so the
-compiler picks the provider during type resolution and monomorphizes the call to a direct, statically
-dispatched one. CGP wiring is therefore zero-cost. "Table lookup" is a useful mental model, but the
-generated code involves neither a runtime table nor dynamic dispatch nor a vtable. The one exception
-is a component a context wires to `UseDyn`, since `cgp` v0.9.0, which calls the provider stored in a
-field through its vtable. In real generated
-code the context parameter is named `__Context__` and the provider parameter `__Provider__`, reserved
-identifiers chosen so they never clash with your types. The names `Context`/`Provider` here are for
-readability.
+compiler picks the provider during type resolution and monomorphizes the call to a direct,
+statically dispatched one. CGP wiring is therefore zero-cost. "Table lookup" is a useful mental
+model, but the generated code involves neither a runtime table nor dynamic dispatch nor a vtable.
+Two providers are the exception, since `cgp` v0.9.0, and call through a vtable: `UseDyn` calls the
+provider stored in a field, and `UseDynDispatch` finds the provider by the type behind a trait
+object. In real generated code the context parameter is named `__Context__` and the provider
+parameter `__Provider__`, reserved identifiers chosen so they never clash with your types. The names
+`Context`/`Provider` here are for readability.
 
 The attribute's argument sets the generated names. The bare `#[cgp_component(Greeter)]` form names
 only the provider trait. The component marker defaults to that name plus `Component`
@@ -799,9 +804,46 @@ delegate_components! {
 When every method marks its receiver, the enum is the context. The entry
 `AreaCalculatorComponent: UseDispatch` in the enum's own table makes it call each payload's
 implementation. A variant without a provider fails at `check_components!` with an error that names
-the payload. Load
-[wiring](references/wiring.md#dispatching-an-enum-on-its-variants) before using it, for the accepted
-shapes and the limits.
+the payload. Load [wiring](references/wiring.md#dispatching-an-enum-on-its-variants) before using
+it, for the accepted shapes and the limits.
+
+### Trait objects as values
+
+Since `cgp` v0.9.0, `#[derive_dyn_dispatch]` on a component lets one pointer type, such as a `Box`,
+hold values of several types, including types that other crates add. It generates
+`DynDispatch{Provider}<Context>`, which every value the context can pass to the component
+implements, and the provider `UseDynDispatch`, which calls the provider wired for the type behind
+the pointer. Each method marks one argument `&P` or `&mut P` with `#[dispatch]`:
+
+```rust
+use cgp::core::component::UseDynDispatch;
+
+#[cgp_component(Encoder)]
+#[derive_dyn_dispatch]
+pub trait CanEncode<Value> {
+    fn encode(&self, #[dispatch] value: &Value) -> String;
+}
+
+pub type AnyValue = Box<dyn DynDispatchEncoder<App>>;
+
+delegate_components! {
+    App {
+        open EncoderComponent;
+
+        @EncoderComponent.Foo: EncodeFoo,
+        @EncoderComponent.Bar: EncodeBar,
+        @EncoderComponent.AnyValue: UseDynDispatch,
+    }
+}
+
+// let values: Vec<AnyValue> = vec![Box::new(foo), Box::new(bar)];
+// App.encode(&values[1]) returns App.encode(&bar), through EncodeBar.
+```
+
+`#[derive_dyn]` leaves the *provider* to runtime, and `#[derive_dyn_dispatch]` the *type of the
+value*. Name every value type in `check_components!`, because a check of the `Box` does not cover
+what it may hold. Load [wiring](references/wiring.md#trait-objects-as-values) before using it, for
+the accepted traits, the keys, and the limits.
 
 ---
 
@@ -1402,8 +1444,9 @@ Choose the remaining references by task:
   `delegate_components!` forms, `open` and its dispatch on a later parameter such as a handler's
   input, direct consumer impls, `UseContext` cycles, legacy `UseDelegate` tables, adapters such
   as `WithProvider`, `WithField`, `WithType`, `WithContext`, and `UseDefault`, and, since `cgp`
-  v0.9.0, a provider chosen at runtime through `#[derive_dyn]`, `UseDyn`, and `AsDyn`, and an enum
-  sent to its variant's provider through `#[derive_dispatch]` and `UseDispatch`.
+  v0.9.0, a provider chosen at runtime through `#[derive_dyn]`, `UseDyn`, and `AsDyn`, an enum sent
+  to its variant's provider through `#[derive_dispatch]` and `UseDispatch`, and a trait object as a
+  value through `#[derive_dyn_dispatch]` and `UseDynDispatch`.
 - **[Checking](references/checking.md):** Load when wiring fails to compile. Explains lazy wiring,
   check traits, `CanUseComponent`, and the `#[check_trait]`, `#[check_providers]`, `#[check_params]`,
   and `#[skip_check]` options for locating missing dependencies.
@@ -1498,7 +1541,7 @@ generated blanket impls out of the explanation unless the user asks about intern
 analogies can help explain type-level tables, lists, and strings, but make their limits explicit:
 CGP resolves wiring at compile time and generates direct static calls. If comparing it to a vtable,
 state that CGP resolves calls statically, without a runtime table, dynamic dispatch, or lookup cost,
-apart from a component wired to `UseDyn`, which calls the provider a field holds through its vtable.
+apart from an entry with `UseDyn` or `UseDynDispatch`, whose calls go through a vtable.
 
 State that component traits can contain multiple items whenever component grouping comes up.
 Single-method examples must not imply a macro restriction: component traits can contain methods,

@@ -22,10 +22,11 @@ reads it. Rust's coherence rules permit at most one applicable impl for each `Se
 lookup has an unambiguous result.
 
 Component entries map `…Component` markers to provider types. The compiler resolves these
-associations and emits statically dispatched calls, without a runtime table or vtable lookup. An
-entry that names `UseDyn` resolves the same way, and the provider it selects then calls a trait
-object stored in a field, as [Choosing a provider at runtime](#choosing-a-provider-at-runtime)
-describes.
+associations and emits statically dispatched calls, without a runtime table or vtable lookup. Two
+entries resolve the same way and then call through a vtable. `UseDyn` calls a trait object stored in
+a field, as [Choosing a provider at runtime](#choosing-a-provider-at-runtime) describes, and
+`UseDynDispatch` one that is the value itself, as [Trait objects as
+values](#trait-objects-as-values) describes.
 
 A component entry connects the context to the selected provider through generated blanket impls.
 Once the provider's dependencies are satisfied, the context implements the consumer trait and calls
@@ -608,6 +609,109 @@ the attribute. These limits remain, without a message of the macro:
 - **A supertrait's type projected by hand** beside an own type of the same name gives `E0425` on
   `__Context__`. Import it with `#[use_type(HasOtherUnit.{Unit as OtherUnit})]`.
 
+## Trait objects as values
+
+Since `cgp` v0.9.0, a context can wire a pointer to a trait object like any other value type, so one
+list can hold values of several types. Use it where an enum cannot name every type, such as where
+other crates add types. Mark the component with `#[derive_dyn_dispatch]` beside `#[cgp_component]`,
+and mark one argument of each method with `#[dispatch]`. The attribute generates three items:
+
+- **`DynDispatch{Provider}<Context>`:** a dyn-compatible trait whose receiver is the marked value.
+  `#[derive_dyn_dispatch(Name)]` names it otherwise.
+- **A blanket impl of it** for every value type that the context can pass to the component.
+- **An impl for `UseDynDispatch`:** the provider trait, for every pointer to such a trait object. It
+  comes from `cgp::core::component`, outside the prelude.
+
+```rust
+use cgp::core::component::UseDynDispatch;
+
+#[cgp_component(Encoder)]
+#[derive_dyn_dispatch]
+pub trait CanEncode<Value> {
+    fn encode(&self, #[dispatch] value: &Value) -> String;
+}
+
+#[cgp_impl(new EncodeList)]
+#[uses(CanEncode<Value>)]
+impl<Value> Encoder<Vec<Value>> {
+    fn encode(&self, values: &Vec<Value>) -> String {
+        let items: Vec<String> = values.iter().map(|value| self.encode(value)).collect();
+        format!("[{}]", items.join(","))
+    }
+}
+
+pub type AnyValue = Box<dyn DynDispatchEncoder<App>>;
+
+delegate_components! {
+    App {
+        open EncoderComponent;
+
+        @EncoderComponent.String: EncodeText,
+        @EncoderComponent.u64: EncodeNumber,
+        @EncoderComponent.<Value> Vec<Value>: EncodeList,
+        @EncoderComponent.AnyValue: UseDynDispatch,
+    }
+}
+
+check_components! {
+    App {
+        EncoderComponent: [String, u64, Vec<AnyValue>],
+    }
+}
+
+pub fn encode_all() -> String {
+    let values: Vec<AnyValue> = vec![Box::new("a".to_owned()), Box::new(1_u64)];
+
+    App.encode(&values)
+}
+```
+
+Each element reaches the provider that `App` wires for its type. The context still chooses: two
+contexts can encode a `String` in different ways, where a plain `Box<dyn Encode>` has one
+implementation per type. Each call makes one indirect call, and the provider behind it keeps its
+static wiring. Follow these rules:
+
+- **Name each value type in the check.** A check of the `Box` covers the pointer alone. A type
+  without an entry otherwise fails at its `Box::new`, with an `E0277` on
+  `RedirectLookup<App, …>: Encoder<App, bool>` that does not say that the entry is missing.
+- **The key is the whole pointer type.** `Box<dyn X>` and `Box<dyn X + Send>` need an entry each. A
+  borrowed trait object takes its lifetime, as
+  `@EncoderComponent.<'a> &'a (dyn DynDispatchEncoder<App> + 'a)`. One entry
+  `@EncoderComponent.<T: ?Sized> Box<T>` covers every `Box`, and conflicts with any other entry for
+  a `Box` (`E0119`).
+- **Any pointer works for `&P`,** such as `Box`, `Rc`, `Arc`, or `&`. One method with `&mut P` makes
+  every method need `DerefMut`, as `Box` has.
+- **Call the component,** as `app.encode(&boxed)`, never the generated `dyn_encode`. Never implement
+  the generated trait by hand, which conflicts with the blanket impl (`E0119`). Wire the type.
+- **Cast in an iterator chain,** as `.map(|n| Box::new(n) as _)`, since `Box::new` converts only
+  where the target type is known.
+- **Name an associated type in the trait object,** as
+  `dyn DynDispatchRenderer<App, Html, Output = String>`.
+- **Combine the traits for several components.** Rust allows one trait beside the auto traits in a
+  trait object (`E0225`). Write a trait `DynBlock<Context>` with
+  `DynDispatchEncoder<Context>`, `DynDispatchSizer<Context>`, and `Send` as its supertraits, mark it
+  with `#[blanket_trait]` from `cgp::core::macros`, and give each component an entry for
+  `Box<dyn DynBlock<App>>`.
+- **A bound on the value holds for the pointer too.** `Box` passes on many standard traits, such as
+  `Debug`. For a trait of your own, write `impl<T: ?Sized + Named> Named for Box<T>` beside it. A
+  supertrait such as `CanMeasure<Value>` needs an entry for the pointer as well. With
+  `Value: Clone`, the trait object fails with `E0038`, so put the bound on the providers.
+- **Combine it with the other two.** A component may carry `#[derive_dispatch]` and `#[derive_dyn]`
+  too. An enum can hold an `AnyValue` in one variant, and the entry for a value type can be a
+  `UseDyn` field.
+- **Do not box a provider's own value and pass it back.** The call finds the same provider until the
+  stack overflows, and the compiler accepts it.
+
+The macro rejects, with a message on the item, a marked receiver, a marked value taken by ownership,
+a method without exactly one marker, methods that mark different type parameters, the dispatched
+type elsewhere in a signature, and every item that a dyn-compatible trait cannot have, such as a
+method with type parameters. A component that acts on its own context needs no attribute, since
+`Box<dyn HasArea>` is valid as it is. `#[cgp_getter]` and `#[cgp_type]` reject the attribute.
+
+An `async fn` needs the `async-trait` crate below `#[cgp_component]`, as for [a provider chosen at
+runtime](#choosing-a-provider-at-runtime). Its default form also needs `Value: Sync` on the
+component, beside a `Sync` context.
+
 ## Related constructs
 
 Consult these references for the constructs used in wiring:
@@ -618,7 +722,8 @@ Consult these references for the constructs used in wiring:
   providers a `UseDyn` field may hold.
 - [Namespaces](namespaces.md): Shared tables and path-based dispatch.
 - [Higher-order providers](higher-order-providers.md): `UseContext`, provider composition, and legacy `UseDelegate` dispatch.
-- [Handlers](handlers.md): `UseDispatch` on the handler traits, and the dispatch combinators.
+- [Handlers](handlers.md): `UseDispatch` and `UseDynDispatch` on the handler traits, and the dispatch
+  combinators.
 
 ## Further reference
 
@@ -634,3 +739,5 @@ The knowledge base provides complete definitions and expansions:
   example.
 - [`#[derive_dispatch]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/derive_dispatch.md)
   and [`UseDispatch`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/use_dispatch.md).
+- [`#[derive_dyn_dispatch]`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/attributes/derive_dyn_dispatch.md)
+  and [`UseDynDispatch`](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/providers/use_dyn_dispatch.md).

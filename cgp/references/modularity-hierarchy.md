@@ -275,6 +275,7 @@ Choose a tier by the scope of the implementation choice:
 | A provider choice per context and target type, or an operation that needs the context beside the data | Tier 4: parameter-targeted component |
 | A different choice for one nested operation | Tier 5: higher-order provider |
 | A choice known only at runtime (since `cgp` v0.9.0) | [`#[derive_dyn]` and `UseDyn`](wiring.md#choosing-a-provider-at-runtime), on tier 3 or 4 |
+| One list of targets of several types, which other crates can add (since `cgp` v0.9.0) | [`#[derive_dyn_dispatch]` and `UseDynDispatch`](wiring.md#trait-objects-as-values), on tier 4 |
 
 Tiers 1 and 2 use plain Rust. Tier 3 preserves the consumer interface and supports both
 retrofitting a value trait and selecting implementations for an application. Tier 4 changes the

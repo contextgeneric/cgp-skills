@@ -119,8 +119,9 @@ component marker as the key.
 
 The macro also generates `UseContext` and `RedirectLookup` impls, a dispatcher impl for each
 `#[derive_delegate]`, prefix impls for `#[prefix]`, and since `cgp` v0.9.0, for `#[derive_dyn]`, a
-dyn-compatible trait with its `AsDyn` and `UseDyn` impls, and for `#[derive_dispatch]`, a hidden
-trait per method and a `UseDispatch` impl. Trait generics follow the context parameter in the
+dyn-compatible trait with its `AsDyn` and `UseDyn` impls, for `#[derive_dispatch]`, a hidden trait
+per method and a `UseDispatch` impl, and for `#[derive_dyn_dispatch]`, a dyn-compatible trait with
+its blanket impl and a `UseDynDispatch` impl. Trait generics follow the context parameter in the
 provider trait and make up the `Params` of `IsProviderFor`: `()` without parameters, one parameter
 alone, and a tuple of several. See [components](components.md) for a complete expansion.
 
@@ -284,6 +285,7 @@ table lists their accepted forms, effects, and hosts:
 | `#[derive_delegate(Wrapper<Param>)]` | Generates a parameter-keyed dispatcher impl | `cgp_component`, `cgp_type`, `cgp_getter` |
 | `#[derive_dyn]` or `#[derive_dyn(Name)]`, since `cgp` v0.9.0 | Generates a dyn-compatible trait, its `AsDyn` impl, and a `UseDyn` provider | `cgp_component`; `cgp_type` and `cgp_getter` reject it |
 | `#[derive_dispatch]`, with `#[dispatch]` on an argument or the receiver of each method, since `cgp` v0.9.0 | Generates a `UseDispatch` provider that sends an enum to its variant's provider | `cgp_component`; `cgp_type` and `cgp_getter` reject it |
+| `#[derive_dyn_dispatch]` or `#[derive_dyn_dispatch(Name)]`, with `#[dispatch]` on a borrowed argument of each method, since `cgp` v0.9.0 | Generates a dyn-compatible trait for values and a `UseDynDispatch` provider for pointers to it | `cgp_component`; `cgp_type` and `cgp_getter` reject it |
 | `#[prefix(@Path in Namespace)]` | Registers a component path through `RedirectLookup` | `cgp_component`, `cgp_type`, `cgp_getter` |
 | `#[default_impl(Key in NamespacePath)]` | Registers a provider as a namespace default | `cgp_impl` |
 | `#[handle_error]` or `#[handle_error(Type, …)]`, since `cgp` v0.9.0 | Imports `Error` and rewrites the body's magic methods into error-trait calls | `cgp_fn`, `cgp_impl`, `cgp_module` |
@@ -374,6 +376,10 @@ are rejected. The macro checks the trait first and rejects, with a message on th
 without a `&self` receiver, a method with type or const parameters, `impl Trait` in an argument or
 return type, a generic associated type, and an associated const. See
 [wiring](wiring.md#choosing-a-provider-at-runtime).
+
+Since `cgp` v0.9.0, `#[derive_dyn_dispatch]` takes the same argument and may also appear once. It
+reads the `#[dispatch]` markers of `#[derive_dispatch]`, so a component may carry both. See
+[wiring](wiring.md#trait-objects-as-values).
 
 `#[prefix]` registers a component in a namespace and generates a `RedirectLookup` impl. Its path
 must not end in the component's marker, which the macro appends. Repeat it to register the

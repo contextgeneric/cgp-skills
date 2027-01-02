@@ -257,6 +257,12 @@ newest first.
   The handler traits with an input carry it. On v0.8.0, use a hand-written provider that matches
   the variants, a value matcher for `Computer` and `AsyncComputer`, or `#[cgp_auto_dispatch]` on a
   plain trait. See [wiring](wiring.md#dispatching-an-enum-on-its-variants).
+- **`cgp` v0.9.0:** `#[derive_dyn_dispatch]` on a component, with `#[dispatch]` on one borrowed
+  argument of each method, generates `DynDispatch{Provider}<Context>` and implements the provider
+  trait for `UseDynDispatch`, from `cgp::core::component`. A context then wires a pointer such as
+  `Box<dyn DynDispatchEncoder<App>>` like any other value type. `CanComputeRef` and
+  `CanTryComputeRef` carry it. On v0.8.0, write a dyn-compatible trait by hand, and a provider for
+  its `Box` that calls it. See [wiring](wiring.md#trait-objects-as-values).
 - **`cgp` v0.9.0:** builder functions build a context field by field. `#[builder(field => method)]`
   on a `#[cgp_fn]` or a `pub` `#[cgp_module]` function generates a step that inserts the function's
   value into a partial record. `#[cgp_builder]` with `#[use_builder]` and `#[finalize]` chains steps
