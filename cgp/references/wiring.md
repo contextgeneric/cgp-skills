@@ -676,11 +676,13 @@ static wiring. Follow these rules:
   `RedirectLookup<App, …>: Encoder<App, bool>` that does not say that the entry is missing.
 - **The key is the whole pointer type.** `Box<dyn X>` and `Box<dyn X + Send>` need an entry each. A
   borrowed trait object takes its lifetime, as
-  `@EncoderComponent.<'a> &'a (dyn DynDispatchEncoder<App> + 'a)`. One entry
+  `@EncoderComponent.<'a> &'a (dyn DynDispatchEncoder<App> + 'a)`. A `Box` without a lifetime holds
+  only `'static` values, so write `<'a> Box<dyn DynDispatchEncoder<App> + 'a>` for a value that
+  borrows. One entry
   `@EncoderComponent.<T: ?Sized> Box<T>` covers every `Box`, and conflicts with any other entry for
   a `Box` (`E0119`).
 - **Any pointer works for `&P`,** such as `Box`, `Rc`, `Arc`, or `&`. One method with `&mut P` makes
-  every method need `DerefMut`, as `Box` has.
+  every method need `DerefMut`, which `Box` and a `&mut` reference have.
 - **Call the component,** as `app.encode(&boxed)`, never the generated `dyn_encode`. Never implement
   the generated trait by hand, which conflicts with the blanket impl (`E0119`). Wire the type.
 - **Cast in an iterator chain,** as `.map(|n| Box::new(n) as _)`, since `Box::new` converts only
@@ -696,6 +698,12 @@ static wiring. Follow these rules:
   `Debug`. For a trait of your own, write `impl<T: ?Sized + Named> Named for Box<T>` beside it. A
   supertrait such as `CanMeasure<Value>` needs an entry for the pointer as well. With
   `Value: Clone`, the trait object fails with `E0038`, so put the bound on the providers.
+- **Let a crate register its own type.** A provider with
+  `#[default_impl(Star in DefaultImpls1<EncoderComponent>)]` needs no entry in a context that loads
+  these defaults in a [`for` loop](namespaces.md) beside the entry for the `Box`.
+- **Do not import a type from the value,** as `#[use_type(HasUnit.Unit in Value)]`, which gives
+  `E0425` on `Value` once a method names the type. Declare `type Unit;` on the component, which each
+  provider sets.
 - **Combine it with the other two.** A component may carry `#[derive_dispatch]` and `#[derive_dyn]`
   too. An enum can hold an `AnyValue` in one variant, and the entry for a value type can be a
   `UseDyn` field.
