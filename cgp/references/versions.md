@@ -78,10 +78,11 @@ https://raw.githubusercontent.com/contextgeneric/cgp-skills/main/cgp/references/
 
 ## `cargo-cgp`
 
-Compare `cargo cgp --version` with the newest `cargo-cgp` release in the table in the same way.
-When the tool is older, `cargo cgp update` upgrades a cargo install, and a Nix install updates by
-refreshing the flake, as `nix flake update cargo-cgp` does in a project whose flake has it as an
-input. When the tool is newer, fetch this file from `main` as above.
+Compare `cargo cgp --version` with the newest `cargo-cgp` release in the table in the same way. When
+the tool is older, `cargo cgp update` upgrades a cargo install, and a Nix install updates by naming
+the new release's tag in the flake reference: in the input's URL for a project whose flake has the
+tool as an input, and in a new `nix profile install` for a profile. `nix flake update` alone fetches
+the pinned tag again. When the tool is newer, fetch this file from `main` as above.
 
 ## Updating the skill
 
